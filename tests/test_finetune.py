@@ -186,6 +186,49 @@ def test_train_pe_smoke_max_steps(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     assert Path(best).is_file()
 
 
+def test_drop_blocks_and_checkpoint_roundtrip(tmp_path: Path) -> None:
+    from shawaf_vlm.finetune.prune import SkipBlocks, drop_blocks, tower_blocks
+
+    def build():
+        model = torch.nn.Module()
+        model.visual = torch.nn.Module()
+        model.visual.trunk = torch.nn.Module()
+        model.visual.trunk.blocks = torch.nn.ModuleList(torch.nn.Linear(4, 4) for _ in range(6))
+        model.text = torch.nn.Module()
+        model.text.transformer = torch.nn.Module()
+        model.text.transformer.resblocks = torch.nn.ModuleList(torch.nn.Linear(4, 4) for _ in range(8))
+        return model
+
+    model = build()
+    keep_ref = model.visual.trunk.blocks[5]
+    with SkipBlocks(model, "vision", [1, 2]):
+        assert type(tower_blocks(model, "vision")[1]).__name__ == "_Identity"
+    assert tower_blocks(model, "vision")[1] is not None and len(tower_blocks(model, "vision")) == 6
+
+    drop_blocks(model, "vision", [0, 3])
+    drop_blocks(model, "text", [7])
+    assert len(model.visual.trunk.blocks) == 4 and model.visual.trunk.blocks[3] is keep_ref
+    assert len(model.text.transformer.resblocks) == 7
+
+    ckpt = tmp_path / "pruned.pt"
+    save_finetune_checkpoint(
+        ckpt, model, base_key="pe_core_b16", base_checkpoint="x", epoch=0,
+        extra={"pruned": {"vision": [0, 3], "text": [7]}},
+    )
+    fresh = build()
+    load_finetuned_pe_state(ckpt, fresh, strict=True)
+    assert len(fresh.visual.trunk.blocks) == 4
+    assert torch.equal(fresh.visual.trunk.blocks[3].weight, keep_ref.weight)
+
+
+def test_distill_loss_zero_when_student_matches_teacher() -> None:
+    from shawaf_vlm.finetune.losses import distill_loss
+
+    img, txt = torch.randn(4, 8), torch.randn(4, 8)
+    assert float(distill_loss(img, txt, img, txt, logit_scale=10.0)) < 1e-5
+    assert float(distill_loss(img, txt, torch.randn(4, 8), txt, logit_scale=10.0)) > 0.0
+
+
 def test_identity_balanced_sampler_draws_per_identity() -> None:
     from shawaf_vlm.finetune.data import IdentityBalancedSampler
 

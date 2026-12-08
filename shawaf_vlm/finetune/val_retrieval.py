@@ -66,8 +66,28 @@ def val_retrieval_metrics(
 ) -> dict[str, float]:
     was_training = model.training
     model.eval()
-    use_cuda = device.startswith("cuda")
+    gallery, gallery_pids = encode_val_gallery(
+        model, samples, image_root=image_root, preprocess=preprocess,
+        device=device, batch_size=batch_size, num_workers=num_workers,
+    )
+    text, query_pids = encode_val_queries(model, tokenizer, samples, device=device, batch_size=batch_size)
+    if was_training:
+        model.train()
+    return score_retrieval(text, query_pids, gallery, gallery_pids)
 
+
+@torch.no_grad()
+def encode_val_gallery(
+    model,
+    samples: list[FinetuneSample],
+    *,
+    image_root,
+    preprocess,
+    device: str,
+    batch_size: int = 128,
+    num_workers: int = 2,
+) -> tuple[torch.Tensor, list[str]]:
+    use_cuda = device.startswith("cuda")
     loader = DataLoader(
         _ImageOnly(samples, image_root, preprocess),
         batch_size=batch_size,
@@ -86,7 +106,19 @@ def val_retrieval_metrics(
         groups.setdefault(gallery_key(sample), []).append(i)
     gallery = torch.stack([F.normalize(feats[idx].mean(0), dim=-1) for idx in groups.values()])
     gallery_pids = [samples[idx[0]].person_id for idx in groups.values()]
+    return gallery, gallery_pids
 
+
+@torch.no_grad()
+def encode_val_queries(
+    model,
+    tokenizer,
+    samples: list[FinetuneSample],
+    *,
+    device: str,
+    batch_size: int = 128,
+) -> tuple[torch.Tensor, list[str]]:
+    use_cuda = device.startswith("cuda")
     captions: list[str] = []
     query_pids: list[str] = []
     seen: set[tuple[str, str]] = set()
@@ -106,8 +138,15 @@ def val_retrieval_metrics(
         with torch.autocast("cuda", enabled=use_cuda):
             out = model.encode_text(tokens)
         text_chunks.append(F.normalize(out.float(), dim=-1).cpu())
-    text = torch.cat(text_chunks)
+    return torch.cat(text_chunks), query_pids
 
+
+def score_retrieval(
+    text: torch.Tensor,
+    query_pids: list[str],
+    gallery: torch.Tensor,
+    gallery_pids: list[str],
+) -> dict[str, float]:
     pid_index = {pid: i for i, pid in enumerate(sorted(set(gallery_pids) | set(query_pids)))}
     g = torch.tensor([pid_index[p] for p in gallery_pids])
     q = torch.tensor([pid_index[p] for p in query_pids])
@@ -122,13 +161,10 @@ def val_retrieval_metrics(
     precision = hits / ranks
     n_pos = matches.sum(1).clamp_min(1.0)
     mean_ap = ((precision * matches).sum(1) / n_pos).mean().item()
-
-    if was_training:
-        model.train()
     return {
         "val_r1": 100.0 * r1,
         "val_r5": 100.0 * r5,
         "val_map": 100.0 * mean_ap,
-        "val_queries": float(len(captions)),
+        "val_queries": float(len(query_pids)),
         "val_gallery": float(len(gallery_pids)),
     }

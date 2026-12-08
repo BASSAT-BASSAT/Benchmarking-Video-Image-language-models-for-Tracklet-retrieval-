@@ -24,7 +24,8 @@ from shawaf_vlm.finetune.data import (
     merge_sources,
 )
 from shawaf_vlm.finetune.lora import apply_lora, lora_export_state_dict
-from shawaf_vlm.finetune.losses import identity_infonce
+from shawaf_vlm.finetune.losses import distill_loss, identity_infonce
+from shawaf_vlm.finetune.prune import drop_blocks, tower_blocks
 from shawaf_vlm.finetune.val_retrieval import subsample_val, val_retrieval_metrics
 
 
@@ -68,6 +69,15 @@ class FinetuneConfig:
     samples_per_identity: int | None = 2
     # Cap val identities so per-epoch retrieval eval stays a few minutes.
     val_max_identities: int | None = 1500
+    # Start from these weights (e.g. a fine-tuned best.pt) instead of the stock model.
+    init_checkpoint: str | None = None
+    # Depth pruning: block indices (in the init model's numbering) to remove before training.
+    prune_vision_blocks: list[int] = field(default_factory=list)
+    prune_text_blocks: list[int] = field(default_factory=list)
+    # Towers left untouched ("vision" keeps gallery embeddings identical to init_checkpoint).
+    freeze_towers: list[str] = field(default_factory=list)
+    # >0: distil from the unpruned init_checkpoint (embedding cosine + similarity KL).
+    distill_weight: float = 0.0
 
 
 BASE_CHECKPOINTS = {
@@ -85,7 +95,11 @@ def train_pe(config: FinetuneConfig) -> Path:
     (output / "config.json").write_text(json.dumps(asdict(config), indent=2), encoding="utf-8")
 
     device = _resolve_device(config.device)
-    model, preprocess, tokenizer, base_ckpt, start_epoch = _build_trainable_pe(config, device)
+    model, preprocess, tokenizer, base_ckpt, start_epoch, pruned = _build_trainable_pe(config, device)
+    teacher = _build_teacher(config, device) if config.distill_weight > 0 else None
+    ckpt_extra = {"use_lora": config.use_lora, "lora_rank": config.lora_rank}
+    if pruned:
+        ckpt_extra["pruned"] = pruned
     train_rows = merge_sources([Path(p) for p in config.train_jsonl])
     if not train_rows:
         raise ValueError("No training rows — pass at least one train jsonl")
@@ -177,6 +191,13 @@ def train_pe(config: FinetuneConfig) -> Path:
             )
         return out
 
+    if val_rows and teacher is not None:
+        target = val_retrieval_metrics(
+            teacher, tokenizer, val_rows, image_root=config.image_root, preprocess=preprocess,
+            device=device, batch_size=max(config.batch_size, 64), num_workers=config.num_workers,
+        )
+        print(json.dumps({"teacher_unpruned": True, **target}), flush=True)
+
     if val_rows and start_epoch == 0:
         baseline = evaluate()
         print(json.dumps({"epoch": -1, "zero_shot": True, **baseline}), flush=True)
@@ -211,6 +232,13 @@ def train_pe(config: FinetuneConfig) -> Path:
                 text_feat = model.encode_text(tokens)
                 logit_scale = getattr(model, "logit_scale", torch.tensor(4.6052, device=device))
                 loss = identity_infonce(image_feat, text_feat, person_ids, logit_scale=logit_scale)
+                if teacher is not None:
+                    with torch.no_grad():
+                        t_image = teacher.encode_image(pixels)
+                        t_text = teacher.encode_text(tokens)
+                    loss = loss + config.distill_weight * distill_loss(
+                        image_feat, text_feat, t_image, t_text, logit_scale=logit_scale
+                    )
             scaler.scale(loss).backward()
             scaler.step(optimizer)
             scaler.update()
@@ -254,7 +282,7 @@ def train_pe(config: FinetuneConfig) -> Path:
             metrics=metrics,
             optimizer=opt,
             state_dict=export_sd,
-            extra={"use_lora": config.use_lora, "lora_rank": config.lora_rank},
+            extra=ckpt_extra,
         )
         if config.save_every_epoch:
             save_finetune_checkpoint(
@@ -266,6 +294,7 @@ def train_pe(config: FinetuneConfig) -> Path:
                 metrics=metrics,
                 optimizer=opt,
                 state_dict=export_sd,
+                extra=ckpt_extra,
             )
         improved = score > best_score if higher_better else score <= best_score
         if improved:
@@ -279,7 +308,7 @@ def train_pe(config: FinetuneConfig) -> Path:
                 epoch=epoch,
                 metrics=metrics,
                 state_dict=export_sd,
-                extra={"use_lora": config.use_lora, "lora_rank": config.lora_rank},
+                extra=ckpt_extra,
             )
             print(f"new best {config.select_metric}={score:.4f} → {best_path}", flush=True)
         else:
@@ -337,14 +366,31 @@ def _build_trainable_pe(config: FinetuneConfig, device: str):
 
     # Checkpoints hold merged plain PE weights, so load before LoRA wraps the Linears.
     start_epoch = 0
+    pruned: dict[str, list[int]] = {}
     if config.resume:
         meta = load_finetuned_pe_state(config.resume, model, strict=False)
         start_epoch = int(meta.get("epoch", 0)) + 1
+        pruned = dict((meta.get("extra") or {}).get("pruned") or {})
         print(
             f"resumed from {config.resume} at epoch {start_epoch} "
             f"(missing={len(meta['missing_keys'])} unexpected={len(meta['unexpected_keys'])})",
             flush=True,
         )
+    else:
+        if config.init_checkpoint:
+            meta = load_finetuned_pe_state(config.init_checkpoint, model, strict=True)
+            pruned = dict((meta.get("extra") or {}).get("pruned") or {})
+            print(f"initialised from {config.init_checkpoint} (epoch {meta.get('epoch')})", flush=True)
+        requested = {"vision": config.prune_vision_blocks, "text": config.prune_text_blocks}
+        requested = {tower: list(ix) for tower, ix in requested.items() if ix}
+        if requested:
+            if pruned:
+                raise ValueError("init_checkpoint is already pruned; prune from the unpruned model instead")
+            for tower, indices in requested.items():
+                before = len(tower_blocks(model, tower))
+                drop_blocks(model, tower, indices)
+                print(f"pruned {tower}: dropped {sorted(indices)} → {before - len(indices)}/{before} blocks", flush=True)
+            pruned = requested
 
     if config.grad_checkpoint and hasattr(model, "visual"):
         visual = model.visual
@@ -375,6 +421,11 @@ def _build_trainable_pe(config: FinetuneConfig, device: str):
         for name, param in model.named_parameters():
             if "logit_scale" in name:
                 param.requires_grad = False
+    for tower in config.freeze_towers:
+        prefix = "visual." if tower == "vision" else "text."
+        for name, param in model.named_parameters():
+            if name.startswith(prefix):
+                param.requires_grad = False
 
     trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
     total = sum(p.numel() for p in model.parameters())
@@ -389,7 +440,22 @@ def _build_trainable_pe(config: FinetuneConfig, device: str):
 
     model = model.to(device)
     model.train()
-    return model, preprocess, tokenizer, base_ckpt, start_epoch
+    return model, preprocess, tokenizer, base_ckpt, start_epoch, pruned
+
+
+def _build_teacher(config: FinetuneConfig, device: str) -> torch.nn.Module:
+    import open_clip
+
+    if not config.init_checkpoint:
+        raise ValueError("distill_weight > 0 needs init_checkpoint (the unpruned teacher)")
+    teacher, _ = open_clip.create_model_from_pretrained(BASE_CHECKPOINTS[config.base_key])
+    load_finetuned_pe_state(config.init_checkpoint, teacher, strict=True)
+    teacher = teacher.to(device).eval()
+    if device.startswith("cuda"):
+        teacher = teacher.half()
+    for param in teacher.parameters():
+        param.requires_grad = False
+    return teacher
 
 
 def _freeze_except_last_blocks(model: torch.nn.Module, last_n: int) -> None:

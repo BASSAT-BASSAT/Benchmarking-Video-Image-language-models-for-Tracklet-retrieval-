@@ -103,6 +103,11 @@ def load_finetuned_pe_state(
     payload = torch.load(path, map_location="cpu", weights_only=False)
     if not isinstance(payload, dict) or "state_dict" not in payload:
         raise ValueError(f"{path} is not a SHAWAF fine-tune checkpoint")
+    pruned = (payload.get("extra") or {}).get("pruned")
+    if pruned:
+        from shawaf_vlm.finetune.prune import apply_pruning
+
+        apply_pruning(model, pruned)
     missing, unexpected = model.load_state_dict(payload["state_dict"], strict=strict)
     meta = {k: v for k, v in payload.items() if k != "state_dict" and k != "optimizer"}
     meta["missing_keys"] = list(missing)

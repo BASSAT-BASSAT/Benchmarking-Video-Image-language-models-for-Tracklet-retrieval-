@@ -46,6 +46,31 @@ def identity_infonce(
     return 0.5 * (loss_i2t + loss_t2i)
 
 
+def distill_loss(
+    student_image: torch.Tensor,
+    student_text: torch.Tensor,
+    teacher_image: torch.Tensor,
+    teacher_text: torch.Tensor,
+    *,
+    logit_scale: torch.Tensor | float = 100.0,
+) -> torch.Tensor:
+    """Match the teacher's embeddings (cosine) and its in-batch text→image ranking (KL)."""
+
+    s_img = F.normalize(student_image.float(), dim=-1)
+    s_txt = F.normalize(student_text.float(), dim=-1)
+    t_img = F.normalize(teacher_image.float(), dim=-1)
+    t_txt = F.normalize(teacher_text.float(), dim=-1)
+    cosine = (1 - (s_img * t_img).sum(-1)).mean() + (1 - (s_txt * t_txt).sum(-1)).mean()
+    if isinstance(logit_scale, torch.Tensor):
+        scale = logit_scale.float().exp().clamp(max=100.0)
+    else:
+        scale = float(logit_scale)
+    teacher_probs = F.softmax(scale * (t_txt @ t_img.T), dim=-1)
+    student_logp = F.log_softmax(scale * (s_txt @ s_img.T), dim=-1)
+    kl = F.kl_div(student_logp, teacher_probs, reduction="batchmean")
+    return cosine + kl
+
+
 def _soft_cross_entropy(logits: torch.Tensor, targets: torch.Tensor) -> torch.Tensor:
     log_probs = F.log_softmax(logits, dim=-1)
     return -(targets * log_probs).sum(dim=-1).mean()
