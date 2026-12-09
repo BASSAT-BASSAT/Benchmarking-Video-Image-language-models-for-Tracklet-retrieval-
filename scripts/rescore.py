@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 import re
 import sys
 import time
@@ -50,6 +51,8 @@ OUT = ROOT / "results" / "rescore"
 def gallery_tag(args) -> str:
     tag = f"{args.model}:{args.fit or 'native'}/n{args.max_frames}"
     tag += f"+{args.select}" if args.select != "uniform" else ""
+    hw = os.environ.get("SHAWAF_PE_HW", "").strip()
+    tag += f"@{hw}" if hw else ""
     return tag if args.dataset == "alexandria:all" else f"{args.dataset}|{tag}"
 
 

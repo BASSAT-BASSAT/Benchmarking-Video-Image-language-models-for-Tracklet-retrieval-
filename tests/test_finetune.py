@@ -89,7 +89,8 @@ def test_person_caption_dataset_and_checkpoint_roundtrip(tmp_path: Path) -> None
         return TF.to_tensor(image.resize((16, 16)))
 
     ds = PersonCaptionDataset(samples, image_root=tmp_path, preprocess=preprocess, augment=False)
-    pixel, caption, pid = ds[0]
+    pixel, caption, pid, group = ds[0]
+    assert group == -1
     assert pixel.shape[0] == 3
     assert isinstance(caption, str) and caption
     assert int(pid) == 0
@@ -270,3 +271,103 @@ def test_lora_wraps_vision_attn_and_exports_merged_keys() -> None:
     exported = lora_export_state_dict(model)
     assert any(k.endswith("attn.qkv.weight") or k.endswith("qkv.weight") for k in exported)
     assert not any("lora_A" in k for k in exported)
+
+
+def test_pk_sampler_shards_global_batches_without_splitting_identities():
+    import random
+
+    from shawaf_vlm.finetune.data import FinetuneSample, IdentityBalancedSampler
+
+    rows = [FinetuneSample(f"{p}_{i}.jpg", f"p{p}", ("c",), "train", "rstpreid") for p in range(20) for i in range(3)]
+    bs, world = 4, 2
+    shards = [list(IdentityBalancedSampler(rows, 2, seed=1, contiguous=True, batch_size=bs, rank=r, world_size=world))
+              for r in range(world)]
+    assert len(shards[0]) == len(shards[1]) == (40 // (bs * world)) * bs
+    assert not set(shards[0]) & set(shards[1])
+    for shard in shards:
+        for start in range(0, len(shard), 2):  # every K=2 pair is one identity
+            assert rows[shard[start]].person_id == rows[shard[start + 1]].person_id
+    random.seed(0)
+
+
+def test_shorten_caption_keeps_first_sentence():
+    import random
+
+    from shawaf_vlm.finetune.data import shorten_caption
+
+    rng = random.Random(0)
+    out = {shorten_caption("A man in a grey jacket. He carries a bag. He walks.", rng) for _ in range(30)}
+    assert "A man in a grey jacket." in out
+    assert all(o.startswith("A man in a grey jacket") for o in out)
+
+
+def test_sdm_loss_prefers_matching_pairs():
+    import torch
+
+    from shawaf_vlm.finetune.losses import sdm_loss
+
+    torch.manual_seed(0)
+    image = torch.randn(8, 16)
+    ids = torch.arange(8) // 2
+    good = sdm_loss(image, image + 0.01 * torch.randn(8, 16), ids, logit_scale=20.0)
+    bad = sdm_loss(image, torch.randn(8, 16), ids, logit_scale=20.0)
+    assert good < bad
+
+
+def test_lora_weight_property_trains_through_direct_weight_reads():
+    import torch
+    import torch.nn.functional as F
+
+    from shawaf_vlm.finetune.lora import LoRALinear
+
+    layer = LoRALinear(torch.nn.Linear(6, 4), rank=2)
+    torch.nn.init.normal_(layer.lora_B)
+    x = torch.randn(3, 6)
+    # Same output whether a caller uses forward() or reads .weight (like nn.MultiheadAttention).
+    assert torch.allclose(layer(x), F.linear(x, layer.weight, layer.bias), atol=1e-6)
+    F.linear(x, layer.weight, layer.bias).sum().backward()
+    assert layer.lora_A.grad is not None and layer.lora_B.grad is not None
+
+
+def test_simple_resize_spec_accepts_pe_preprocess_and_rejects_letterbox():
+    from torchvision import transforms as T
+
+    from shawaf_vlm.models.frame_encoders import rect_preprocess, simple_resize_spec
+
+    pe = T.Compose([T.Resize((224, 224)), T.ToTensor(), T.Normalize([0.5] * 3, [0.5] * 3)])
+    assert simple_resize_spec(pe) == (224, 224, (0.5, 0.5, 0.5), (0.5, 0.5, 0.5))
+    assert simple_resize_spec(rect_preprocess(pe, (256, 128)))[:2] == (256, 128)
+    assert simple_resize_spec(T.Compose([T.Resize(224), T.CenterCrop(224), T.ToTensor()])) is None
+
+
+def test_positive_mask_groups_link_different_identities():
+    from shawaf_vlm.finetune.losses import positive_mask
+
+    ids = torch.tensor([0, 0, 1, 2])
+    groups = torch.tensor([-1, -1, 5, 5])
+    m = positive_mask(ids, groups)
+    assert m[0, 1] and m[2, 3] and m[3, 2]
+    assert not m[0, 2] and not m[1, 3]
+    # -1 never matches another -1 across identities
+    m2 = positive_mask(torch.tensor([0, 1]), torch.tensor([-1, -1]))
+    assert not m2[0, 1]
+
+
+def test_action_captions_are_clean_phrases():
+    import random
+
+    from shawaf_vlm.finetune.action_captions import (
+        ava_captions, ava_signature, hico_captions, hico_phrases, hico_signature,
+    )
+
+    rng = random.Random(0)
+    caps = ava_captions(["walk", "carry/hold (an object)"], rng, n=3)
+    assert caps and all(isinstance(c, str) and c for c in caps)
+    assert ava_signature(["walk"]) == ava_signature(["walk"])
+    pairs = [("sitting on", "chair"), ("lying on", "chair"), ("holding", "cell_phone"), ("talking on", "cell_phone")]
+    assert hico_phrases(pairs) == ["talking on a phone", "sitting on a chair"]  # one verb per object
+    assert hico_phrases([("riding", "x_y"), ("feeding", "x_y")]) == hico_phrases([("feeding", "x_y"), ("riding", "x_y")])
+    assert hico_phrases([("aa", "dog"), ("bb", "dog")]) == hico_phrases([("bb", "dog"), ("aa", "dog")])
+    for c in hico_captions(pairs, rng, n=3):
+        assert " and and " not in c and "lying" not in c
+    assert hico_signature(pairs) == hico_signature(list(reversed(pairs)))

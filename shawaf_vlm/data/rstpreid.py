@@ -9,6 +9,7 @@ from pathlib import Path
 from shawaf_vlm.data.tv_mars import CaptionQuery, GalleryTracklet, TVMarsSplits
 
 GDRIVE_FILE_ID = "1HTeDZUVrZr6nL56ZlkYBNqjSWh3IGV2X"
+HF_MIRROR = ("cjc/RSTPReid", "RSTPReid.zip")  # same RSTPReid.zip on the Hugging Face Hub
 RSTPREID_REPO = "https://github.com/NjtechCVLab/RSTPReid-Dataset"
 CAPTIONS_FILE = "data_captions.json"
 IMAGE_DIR = "imgs"
@@ -68,6 +69,16 @@ def download_rstpreid(
         return dest
 
     archive = dest / "RSTPReid.zip"
+    if not archive.is_file() and os.environ.get("SHAWAF_RSTPREID_SOURCE", "hf") == "hf":
+        try:
+            from huggingface_hub import hf_hub_download
+
+            print(f"RSTPReid : downloading {HF_MIRROR[0]} from the Hugging Face Hub", flush=True)
+            got = Path(hf_hub_download(HF_MIRROR[0], HF_MIRROR[1], repo_type="dataset", local_dir=str(dest)))
+            if got != archive:
+                got.replace(archive)
+        except Exception as exc:  # fall back to the authors' Google Drive link
+            print(f"RSTPReid : Hub download failed ({type(exc).__name__}: {exc}); trying Google Drive", flush=True)
     if not archive.is_file():
         try:
             import gdown

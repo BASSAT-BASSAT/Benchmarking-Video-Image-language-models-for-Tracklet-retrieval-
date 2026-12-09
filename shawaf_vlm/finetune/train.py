@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import json
+import os
 import time
 from dataclasses import asdict, dataclass, field
+from datetime import timedelta
 from pathlib import Path
 
 import torch
+import torch.distributed as dist
 from torch.utils.data import DataLoader
 
 try:
@@ -24,7 +27,7 @@ from shawaf_vlm.finetune.data import (
     merge_sources,
 )
 from shawaf_vlm.finetune.lora import apply_lora, lora_export_state_dict
-from shawaf_vlm.finetune.losses import distill_loss, identity_infonce
+from shawaf_vlm.finetune.losses import IdentityHead, distill_loss, identity_infonce, sdm_loss
 from shawaf_vlm.finetune.prune import drop_blocks, tower_blocks
 from shawaf_vlm.finetune.val_retrieval import subsample_val, val_retrieval_metrics
 
@@ -76,8 +79,27 @@ class FinetuneConfig:
     prune_text_blocks: list[int] = field(default_factory=list)
     # Towers left untouched ("vision" keeps gallery embeddings identical to init_checkpoint).
     freeze_towers: list[str] = field(default_factory=list)
-    # >0: distil from the unpruned init_checkpoint (embedding cosine + similarity KL).
+    # >0: distil from init_checkpoint (embedding cosine + similarity KL).
+    # A pruned init is self-distillation: same blocks, so inference cost does not change.
     distill_weight: float = 0.0
+    # Train (and later serve) at H x W instead of a square: person crops are ~1:2.
+    # [256, 128] = 128 tokens (~1.8x faster ingestion than 224x224), [224, 112] = 98 (~2.5x).
+    # Stored in the checkpoint; the eval encoder picks it up automatically.
+    input_hw: list[int] | None = None
+    # LoRA also on MLP fc1/fc2 (vision) and c_fc/c_proj (text): ~3x the adapter capacity.
+    lora_mlp: bool = False
+    # Fully train the vision attention-pool + projection head (~7 M params, no ingestion cost).
+    train_vision_head: bool = False
+    # Loss mix: identity-aware InfoNCE (itc) + IRRA SDM + shared identity classifier.
+    itc_weight: float = 1.0
+    sdm_weight: float = 0.0
+    id_weight: float = 0.0
+    # Keep each identity's K rows together in a batch (P x K) so batches hold positives.
+    pk_batches: bool = True
+    # Multi-GPU (torchrun): contrast against the other GPUs' samples too (global batch).
+    gather_features: bool = True
+    # Probability of training on just the first sentence(s) of a caption (eval queries are short).
+    short_caption_prob: float = 0.0
 
 
 BASE_CHECKPOINTS = {
@@ -86,20 +108,71 @@ BASE_CHECKPOINTS = {
 }
 
 
-def train_pe(config: FinetuneConfig) -> Path:
-    """Run fine-tuning and return the best checkpoint path."""
+def _dist_setup(config: FinetuneConfig) -> tuple[bool, int, int, str]:
+    """torchrun sets WORLD_SIZE/RANK/LOCAL_RANK; otherwise single process."""
 
+    world = int(os.environ.get("WORLD_SIZE", "1"))
+    if world <= 1:
+        return False, 0, 1, _resolve_device(config.device)
+    use_gpu = config.device.startswith("cuda") and torch.cuda.is_available()
+    if not dist.is_initialized():
+        # gloo on CPU is only for testing the multi-process logic.
+        dist.init_process_group("nccl" if use_gpu else "gloo", timeout=timedelta(hours=2))
+    local_rank = int(os.environ.get("LOCAL_RANK", "0"))
+    if not use_gpu:
+        return True, dist.get_rank(), world, "cpu"
+    torch.cuda.set_device(local_rank)
+    return True, dist.get_rank(), world, f"cuda:{local_rank}"
+
+
+class _TrainStep(torch.nn.Module):
+    """One module for DDP: both towers + the optional identity head run in forward()."""
+
+    def __init__(self, model: torch.nn.Module, id_head: torch.nn.Module | None) -> None:
+        super().__init__()
+        self.model = model
+        self.id_head = id_head
+
+    def forward(self, pixels, tokens):
+        image_feat = self.model.encode_image(pixels)
+        text_feat = self.model.encode_text(tokens)
+        return image_feat, text_feat
+
+
+def _gather(t: torch.Tensor, with_grad: bool) -> torch.Tensor:
+    if with_grad:
+        from torch.distributed.nn.functional import all_gather
+
+        return torch.cat(all_gather(t), dim=0)
+    parts = [torch.empty_like(t) for _ in range(dist.get_world_size())]
+    dist.all_gather(parts, t.contiguous())
+    return torch.cat(parts, dim=0)
+
+
+def train_pe(config: FinetuneConfig) -> Path:
+    """Run fine-tuning and return the best checkpoint path (multi-GPU under torchrun)."""
+
+    distributed, rank, world, device = _dist_setup(config)
+    is_main = rank == 0
+    log = print if is_main else (lambda *a, **k: None)
     torch.manual_seed(config.seed)
     output = Path(config.output_dir)
-    output.mkdir(parents=True, exist_ok=True)
-    (output / "config.json").write_text(json.dumps(asdict(config), indent=2), encoding="utf-8")
+    if is_main:
+        output.mkdir(parents=True, exist_ok=True)
+        (output / "config.json").write_text(json.dumps(asdict(config), indent=2), encoding="utf-8")
 
-    device = _resolve_device(config.device)
-    model, preprocess, tokenizer, base_ckpt, start_epoch, pruned = _build_trainable_pe(config, device)
+    model, preprocess, tokenizer, base_ckpt, start_epoch, pruned = _build_trainable_pe(config, device, log=log)
     teacher = _build_teacher(config, device) if config.distill_weight > 0 else None
-    ckpt_extra = {"use_lora": config.use_lora, "lora_rank": config.lora_rank}
+    ckpt_extra = {
+        "use_lora": config.use_lora,
+        "lora_rank": config.lora_rank,
+        "lora_mlp": config.lora_mlp,
+        "losses": {"itc": config.itc_weight, "sdm": config.sdm_weight, "id": config.id_weight},
+    }
     if pruned:
         ckpt_extra["pruned"] = pruned
+    if config.input_hw:
+        ckpt_extra["input_hw"] = [int(config.input_hw[0]), int(config.input_hw[1])]
     train_rows = merge_sources([Path(p) for p in config.train_jsonl])
     if not train_rows:
         raise ValueError("No training rows — pass at least one train jsonl")
@@ -108,10 +181,21 @@ def train_pe(config: FinetuneConfig) -> Path:
         image_root=config.image_root,
         preprocess=preprocess,
         augment=True,
-        seed=config.seed,
+        seed=config.seed + rank,
+        short_caption_prob=config.short_caption_prob,
     )
+    if distributed and not config.samples_per_identity:
+        raise ValueError("multi-GPU training needs samples_per_identity (identity-balanced sampler)")
     sampler = (
-        IdentityBalancedSampler(train_rows, config.samples_per_identity, seed=config.seed)
+        IdentityBalancedSampler(
+            train_rows,
+            config.samples_per_identity,
+            seed=config.seed,
+            contiguous=config.pk_batches,
+            batch_size=config.batch_size,
+            rank=rank,
+            world_size=world,
+        )
         if config.samples_per_identity
         else None
     )
@@ -124,16 +208,18 @@ def train_pe(config: FinetuneConfig) -> Path:
         collate_fn=collate_batch,
         pin_memory=device.startswith("cuda"),
         drop_last=True,
+        persistent_workers=config.num_workers > 0,
     )
-    print(
-        f"train rows {len(train_rows):,} identities "
-        f"{len({r.person_id for r in train_rows}):,} steps/epoch {len(train_loader)}",
+    n_ids = len(train_ds._pid_to_int)
+    log(
+        f"train rows {len(train_rows):,} identities {n_ids:,} steps/epoch {len(train_loader)} "
+        f"batch {config.batch_size} x {world} GPU(s) = {config.batch_size * world} global",
         flush=True,
     )
 
     val_loader = None
     val_rows: list = []
-    if config.val_jsonl:
+    if config.val_jsonl and is_main:
         val_rows = subsample_val(
             merge_sources([Path(p) for p in config.val_jsonl]),
             config.val_max_identities,
@@ -155,12 +241,36 @@ def train_pe(config: FinetuneConfig) -> Path:
                 collate_fn=collate_batch,
             )
 
-    params = [p for p in model.parameters() if p.requires_grad]
+    id_head = None
+    if config.id_weight > 0:
+        with torch.no_grad():
+            probe = model.encode_text(tokenizer(["a person"]).to(device))
+        dim = int(probe.shape[-1])
+        id_head = IdentityHead(dim, n_ids).to(device)
+        log(f"identity head: {dim} -> {n_ids} classes", flush=True)
+    step_module = _TrainStep(model, id_head)
+    if distributed:
+        from torch.nn.parallel import DistributedDataParallel as DDP
+
+        ids = [torch.cuda.current_device()] if device.startswith("cuda") else None
+        runner = DDP(step_module, device_ids=ids, find_unused_parameters=False)
+    else:
+        runner = step_module
+
+    params = [p for p in step_module.parameters() if p.requires_grad]
     optimizer = torch.optim.AdamW(params, lr=config.lr, weight_decay=config.weight_decay)
     total_steps = max(1, config.epochs * max(1, len(train_loader)))
     if config.max_steps:
         total_steps = min(total_steps, config.max_steps)
-    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=total_steps)
+    warmup = max(0, int(config.warmup_steps))
+
+    def lr_lambda(step: int) -> float:
+        if step < warmup:
+            return (step + 1) / max(1, warmup)
+        progress = (step - warmup) / max(1, total_steps - warmup)
+        return 0.5 * (1.0 + __import__("math").cos(__import__("math").pi * min(1.0, progress)))
+
+    scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lr_lambda)
     use_cuda = device.startswith("cuda")
     try:
         scaler = GradScaler("cuda", enabled=use_cuda)
@@ -174,6 +284,8 @@ def train_pe(config: FinetuneConfig) -> Path:
 
     def evaluate() -> dict[str, float]:
         out: dict[str, float] = {}
+        if not is_main:
+            return out
         if val_loader is not None:
             out["val_loss"] = _eval_loss(model, tokenizer, val_loader, device)
         if val_rows and config.select_metric != "val_loss":
@@ -191,34 +303,42 @@ def train_pe(config: FinetuneConfig) -> Path:
             )
         return out
 
+    def barrier() -> None:
+        if distributed:
+            dist.barrier()
+
     if val_rows and teacher is not None:
         target = val_retrieval_metrics(
             teacher, tokenizer, val_rows, image_root=config.image_root, preprocess=preprocess,
             device=device, batch_size=max(config.batch_size, 64), num_workers=config.num_workers,
         )
-        print(json.dumps({"teacher_unpruned": True, **target}), flush=True)
+        log(json.dumps({"teacher": True, "pruned": pruned or None, **target}), flush=True)
 
-    if val_rows and start_epoch == 0:
+    if start_epoch == 0 and config.val_jsonl:
         baseline = evaluate()
-        print(json.dumps({"epoch": -1, "zero_shot": True, **baseline}), flush=True)
-        if config.select_metric in baseline:
-            best_score = baseline[config.select_metric]
-            print(
-                f"zero-shot {config.select_metric}={best_score:.2f} — "
-                "best.pt is only written when fine-tuning beats this",
-                flush=True,
-            )
+        if is_main and baseline:
+            log(json.dumps({"epoch": -1, "zero_shot": True, **baseline}), flush=True)
+            if config.select_metric in baseline:
+                best_score = baseline[config.select_metric]
+                log(
+                    f"zero-shot {config.select_metric}={best_score:.2f} — "
+                    "best.pt is only written when fine-tuning beats this",
+                    flush=True,
+                )
+        barrier()
 
     global_step = 0
     history: list[dict] = []
     for epoch in range(start_epoch, config.epochs):
-        model.train()
+        runner.train()
         running = 0.0
+        parts_running: dict[str, float] = {}
         n_batches = 0
         t0 = time.perf_counter()
-        for pixels, captions, person_ids in train_loader:
+        for pixels, captions, person_ids, groups in train_loader:
             pixels = pixels.to(device, non_blocking=True)
             person_ids = person_ids.to(device)
+            groups = groups.to(device)
             tokens = tokenizer(captions)
             if hasattr(tokens, "to"):
                 tokens = tokens.to(device)
@@ -228,81 +348,65 @@ def train_pe(config: FinetuneConfig) -> Path:
             except TypeError:
                 amp_ctx = autocast(enabled=use_cuda)
             with amp_ctx:
-                image_feat = model.encode_image(pixels)
-                text_feat = model.encode_text(tokens)
-                logit_scale = getattr(model, "logit_scale", torch.tensor(4.6052, device=device))
-                loss = identity_infonce(image_feat, text_feat, person_ids, logit_scale=logit_scale)
-                if teacher is not None:
-                    with torch.no_grad():
-                        t_image = teacher.encode_image(pixels)
-                        t_text = teacher.encode_text(tokens)
-                    loss = loss + config.distill_weight * distill_loss(
-                        image_feat, text_feat, t_image, t_text, logit_scale=logit_scale
-                    )
+                image_feat, text_feat = runner(pixels, tokens)
+            logit_scale = getattr(model, "logit_scale", torch.tensor(4.6052, device=device))
+            if distributed and config.gather_features:
+                all_image = _gather(image_feat.float(), with_grad=True)
+                all_text = _gather(text_feat.float(), with_grad=True)
+                all_ids = _gather(person_ids, with_grad=False)
+                all_groups = _gather(groups, with_grad=False)
+            else:
+                all_image, all_text, all_ids, all_groups = image_feat.float(), text_feat.float(), person_ids, groups
+            parts: dict[str, torch.Tensor] = {}
+            if config.itc_weight > 0:
+                parts["itc"] = config.itc_weight * identity_infonce(
+                    all_image, all_text, all_ids, logit_scale=logit_scale, groups=all_groups
+                )
+            if config.sdm_weight > 0:
+                parts["sdm"] = config.sdm_weight * sdm_loss(
+                    all_image, all_text, all_ids, logit_scale=logit_scale, groups=all_groups
+                )
+            if id_head is not None:
+                parts["id"] = config.id_weight * id_head(image_feat, text_feat, person_ids)
+            if teacher is not None:
+                with torch.no_grad(), amp_ctx:
+                    t_image = teacher.encode_image(pixels)
+                    t_text = teacher.encode_text(tokens)
+                parts["distill"] = config.distill_weight * distill_loss(
+                    image_feat, text_feat, t_image, t_text, logit_scale=logit_scale
+                )
+            loss = sum(parts.values())
             scaler.scale(loss).backward()
             scaler.step(optimizer)
             scaler.update()
-            if global_step >= config.warmup_steps:
-                scheduler.step()
+            scheduler.step()
             running += float(loss.detach())
+            for key, value in parts.items():
+                parts_running[key] = parts_running.get(key, 0.0) + float(value.detach())
             n_batches += 1
             global_step += 1
             if config.log_every and global_step % config.log_every == 0:
-                print(
-                    f"epoch {epoch} step {global_step} loss {running / n_batches:.4f}",
+                detail = " ".join(f"{k} {v / n_batches:.3f}" for k, v in parts_running.items())
+                log(
+                    f"epoch {epoch} step {global_step} loss {running / n_batches:.4f} ({detail}) "
+                    f"lr {scheduler.get_last_lr()[0]:.2e} {(time.perf_counter() - t0) / n_batches:.2f}s/step",
                     flush=True,
                 )
             if config.max_steps and global_step >= config.max_steps:
                 break
         train_loss = running / max(n_batches, 1)
-        metrics = {"train_loss": train_loss, **evaluate()}
-        metrics.setdefault("val_loss", train_loss)
-        score = metrics.get(config.select_metric, metrics["val_loss"])
-        row = {
-            "epoch": epoch,
-            **metrics,
-            "seconds": time.perf_counter() - t0,
-            "step": global_step,
-        }
-        history.append(row)
-        print(json.dumps(row), flush=True)
-        opt = optimizer if config.save_optimizer else None
-        export_sd = (
-            lora_export_state_dict(model)
-            if config.use_lora
-            else None
-        )
-        last_path = output / "last.pt"
-        save_finetune_checkpoint(
-            last_path,
-            model,
-            base_key=config.base_key,
-            base_checkpoint=base_ckpt,
-            epoch=epoch,
-            metrics=metrics,
-            optimizer=opt,
-            state_dict=export_sd,
-            extra=ckpt_extra,
-        )
-        if config.save_every_epoch:
-            save_finetune_checkpoint(
-                output / f"epoch_{epoch:03d}.pt",
-                model,
-                base_key=config.base_key,
-                base_checkpoint=base_ckpt,
-                epoch=epoch,
-                metrics=metrics,
-                optimizer=opt,
-                state_dict=export_sd,
-                extra=ckpt_extra,
-            )
-        improved = score > best_score if higher_better else score <= best_score
-        if improved:
-            best_score = score
-            epochs_without_improve = 0
-            save_finetune_checkpoint(
-                best_path,
-                model,
+        barrier()
+        stop = False
+        if is_main:
+            metrics = {"train_loss": train_loss, **evaluate()}
+            metrics.setdefault("val_loss", train_loss)
+            score = metrics.get(config.select_metric, metrics["val_loss"])
+            row = {"epoch": epoch, **metrics, "seconds": time.perf_counter() - t0, "step": global_step}
+            history.append(row)
+            log(json.dumps(row), flush=True)
+            opt = optimizer if config.save_optimizer else None
+            export_sd = lora_export_state_dict(model) if config.use_lora else None
+            save_kwargs = dict(
                 base_key=config.base_key,
                 base_checkpoint=base_ckpt,
                 epoch=epoch,
@@ -310,40 +414,54 @@ def train_pe(config: FinetuneConfig) -> Path:
                 state_dict=export_sd,
                 extra=ckpt_extra,
             )
-            print(f"new best {config.select_metric}={score:.4f} → {best_path}", flush=True)
-        else:
-            epochs_without_improve += 1
-            print(
-                f"no {config.select_metric} improve ({epochs_without_improve}"
-                f"{'' if config.early_stop_patience is None else f'/{config.early_stop_patience}'})"
-                f" best={best_score:.4f}",
-                flush=True,
-            )
-        (output / "history.json").write_text(json.dumps(history, indent=2), encoding="utf-8")
-        if config.max_steps and global_step >= config.max_steps:
-            break
-        if (
-            config.early_stop_patience is not None
-            and epochs_without_improve >= config.early_stop_patience
-        ):
-            print(
-                f"early stop at epoch {epoch}: no val improve for "
-                f"{config.early_stop_patience} epoch(s); best={best_path}",
-                flush=True,
-            )
+            save_finetune_checkpoint(output / "last.pt", model, optimizer=opt, **save_kwargs)
+            if config.save_every_epoch:
+                save_finetune_checkpoint(output / f"epoch_{epoch:03d}.pt", model, optimizer=opt, **save_kwargs)
+            improved = score > best_score if higher_better else score <= best_score
+            if improved:
+                best_score = score
+                epochs_without_improve = 0
+                save_finetune_checkpoint(best_path, model, **save_kwargs)
+                log(f"new best {config.select_metric}={score:.4f} → {best_path}", flush=True)
+            else:
+                epochs_without_improve += 1
+                log(
+                    f"no {config.select_metric} improve ({epochs_without_improve}"
+                    f"{'' if config.early_stop_patience is None else f'/{config.early_stop_patience}'})"
+                    f" best={best_score:.4f}",
+                    flush=True,
+                )
+            (output / "history.json").write_text(json.dumps(history, indent=2), encoding="utf-8")
+            if config.max_steps and global_step >= config.max_steps:
+                stop = True
+            if config.early_stop_patience is not None and epochs_without_improve >= config.early_stop_patience:
+                log(
+                    f"early stop at epoch {epoch}: no val improve for "
+                    f"{config.early_stop_patience} epoch(s); best={best_path}",
+                    flush=True,
+                )
+                stop = True
+        if distributed:
+            flag = torch.tensor([1 if stop else 0], device=device)
+            dist.broadcast(flag, src=0)
+            stop = bool(flag.item())
+        if stop:
             break
 
-    if not best_path.is_file():
+    if is_main and not best_path.is_file():
         last = output / "last.pt"
         if not last.is_file():
             raise FileNotFoundError(f"No checkpoint written under {output}")
         if val_rows:
-            print(
+            log(
                 f"WARNING: no epoch beat zero-shot {config.select_metric}={best_score:.2f}; "
                 "best.pt is a copy of last.pt — expect no gain over the frozen model.",
                 flush=True,
             )
         best_path.write_bytes(last.read_bytes())
+    barrier()
+    if distributed:
+        dist.destroy_process_group()
     return best_path
 
 
@@ -354,10 +472,10 @@ def _resolve_device(requested: str) -> str:
     return requested
 
 
-def _build_trainable_pe(config: FinetuneConfig, device: str):
+def _build_trainable_pe(config: FinetuneConfig, device: str, log=print):
     import open_clip
 
-    from shawaf_vlm.models.frame_encoders import rebuild_preprocess
+    from shawaf_vlm.models.frame_encoders import enable_dynamic_img_size, rebuild_preprocess, rect_preprocess
 
     base_ckpt = BASE_CHECKPOINTS[config.base_key]
     model, preprocess = open_clip.create_model_from_pretrained(base_ckpt)
@@ -371,7 +489,7 @@ def _build_trainable_pe(config: FinetuneConfig, device: str):
         meta = load_finetuned_pe_state(config.resume, model, strict=False)
         start_epoch = int(meta.get("epoch", 0)) + 1
         pruned = dict((meta.get("extra") or {}).get("pruned") or {})
-        print(
+        log(
             f"resumed from {config.resume} at epoch {start_epoch} "
             f"(missing={len(meta['missing_keys'])} unexpected={len(meta['unexpected_keys'])})",
             flush=True,
@@ -380,7 +498,7 @@ def _build_trainable_pe(config: FinetuneConfig, device: str):
         if config.init_checkpoint:
             meta = load_finetuned_pe_state(config.init_checkpoint, model, strict=True)
             pruned = dict((meta.get("extra") or {}).get("pruned") or {})
-            print(f"initialised from {config.init_checkpoint} (epoch {meta.get('epoch')})", flush=True)
+            log(f"initialised from {config.init_checkpoint} (epoch {meta.get('epoch')})", flush=True)
         requested = {"vision": config.prune_vision_blocks, "text": config.prune_text_blocks}
         requested = {tower: list(ix) for tower, ix in requested.items() if ix}
         if requested:
@@ -389,8 +507,15 @@ def _build_trainable_pe(config: FinetuneConfig, device: str):
             for tower, indices in requested.items():
                 before = len(tower_blocks(model, tower))
                 drop_blocks(model, tower, indices)
-                print(f"pruned {tower}: dropped {sorted(indices)} → {before - len(indices)}/{before} blocks", flush=True)
+                log(f"pruned {tower}: dropped {sorted(indices)} → {before - len(indices)}/{before} blocks", flush=True)
             pruned = requested
+
+    if config.input_hw:
+        hw = (int(config.input_hw[0]), int(config.input_hw[1]))
+        if not enable_dynamic_img_size(model):
+            raise ValueError(f"{config.base_key} has no timm trunk; input_hw is not supported")
+        preprocess = rect_preprocess(preprocess, hw)
+        log(f"input {hw[0]}x{hw[1]} ({(hw[0] // 16) * (hw[1] // 16)} tokens at patch 16)", flush=True)
 
     if config.grad_checkpoint and hasattr(model, "visual"):
         visual = model.visual
@@ -404,18 +529,22 @@ def _build_trainable_pe(config: FinetuneConfig, device: str):
             model,
             rank=config.lora_rank,
             on_text=config.lora_on_text,
+            mlp=config.lora_mlp,
         )
-        print(
-            f"LoRA on {len(wrapped)} attention Linear(s) "
-            f"(vision{' + text' if config.lora_on_text else ' only'}, rank={config.lora_rank})",
+        log(
+            f"LoRA on {len(wrapped)} Linear(s) "
+            f"({'attn+mlp' if config.lora_mlp else 'attn'}, vision{' + text' if config.lora_on_text else ' only'}, "
+            f"rank={config.lora_rank})",
             flush=True,
         )
-        for name in wrapped[:8]:
-            print(f"  lora ← {name}", flush=True)
-        if len(wrapped) > 8:
-            print(f"  … +{len(wrapped) - 8} more", flush=True)
     elif config.unfreeze_last_blocks is not None:
         _freeze_except_last_blocks(model, config.unfreeze_last_blocks)
+
+    if config.train_vision_head:
+        for name, param in model.named_parameters():
+            if name.startswith("visual.trunk.attn_pool") or name.startswith("visual.trunk.head"):
+                if "lora_" not in name:
+                    param.requires_grad = True
 
     if config.freeze_logit_scale:
         for name, param in model.named_parameters():
@@ -429,7 +558,7 @@ def _build_trainable_pe(config: FinetuneConfig, device: str):
 
     trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
     total = sum(p.numel() for p in model.parameters())
-    print(
+    log(
         f"trainable params {trainable:,} / {total:,}"
         f" ({100.0 * trainable / max(total, 1):.1f}%)"
         f" unfreeze_last_blocks={config.unfreeze_last_blocks}"
@@ -447,7 +576,7 @@ def _build_teacher(config: FinetuneConfig, device: str) -> torch.nn.Module:
     import open_clip
 
     if not config.init_checkpoint:
-        raise ValueError("distill_weight > 0 needs init_checkpoint (the unpruned teacher)")
+        raise ValueError("distill_weight > 0 needs init_checkpoint (the frozen teacher)")
     teacher, _ = open_clip.create_model_from_pretrained(BASE_CHECKPOINTS[config.base_key])
     load_finetuned_pe_state(config.init_checkpoint, teacher, strict=True)
     teacher = teacher.to(device).eval()
@@ -502,16 +631,17 @@ def _eval_loss(model, tokenizer, loader, device: str) -> float:
     model.eval()
     total = 0.0
     n = 0
-    for pixels, captions, person_ids in loader:
+    for pixels, captions, person_ids, groups in loader:
         pixels = pixels.to(device)
         person_ids = person_ids.to(device)
+        groups = groups.to(device)
         tokens = tokenizer(captions)
         if hasattr(tokens, "to"):
             tokens = tokens.to(device)
         image_feat = model.encode_image(pixels)
         text_feat = model.encode_text(tokens)
         logit_scale = getattr(model, "logit_scale", torch.tensor(4.6052, device=device))
-        loss = identity_infonce(image_feat, text_feat, person_ids, logit_scale=logit_scale)
+        loss = identity_infonce(image_feat, text_feat, person_ids, logit_scale=logit_scale, groups=groups)
         total += float(loss)
         n += 1
     model.train()

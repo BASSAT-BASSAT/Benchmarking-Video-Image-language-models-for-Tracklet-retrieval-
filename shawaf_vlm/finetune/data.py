@@ -31,6 +31,10 @@ class FinetuneSample:
     split: str
     source: str
     base_dir: str = ""  # package folder that contains images/
+    # Samples with the same non-empty group are positives for each other even
+    # across person_ids: action crops whose captions say the same thing
+    # ("a person sitting and talking to someone") must not be in-batch negatives.
+    group: str = ""
 
 
 def load_jsonl(path: Path | str) -> list[FinetuneSample]:
@@ -62,6 +66,7 @@ def load_jsonl(path: Path | str) -> list[FinetuneSample]:
                     split=str(record.get("split") or "train"),
                     source=source,
                     base_dir=str(record.get("base_dir") or base_dir),
+                    group=str(record.get("group") or ""),
                 )
             )
     return rows
@@ -85,14 +90,19 @@ class PersonCaptionDataset(Dataset):
         preprocess,
         augment: bool = True,
         seed: int = 0,
+        short_caption_prob: float = 0.0,
     ) -> None:
         self.samples = list(samples)
+        self.short_caption_prob = float(short_caption_prob)
         self.image_root = Path(image_root)
         self.preprocess = preprocess
         self.augment = augment
         self._rng = random.Random(seed)
         self._pid_to_int = {
             pid: index for index, pid in enumerate(sorted({s.person_id for s in self.samples}))
+        }
+        self._group_to_int = {
+            g: index for index, g in enumerate(sorted({s.group for s in self.samples if s.group}))
         }
 
     def __len__(self) -> int:
@@ -108,8 +118,28 @@ class PersonCaptionDataset(Dataset):
         if self.augment:
             image = _train_augment(image, self._rng)
         caption = self._rng.choice(sample.captions)
+        if self.augment and self.short_caption_prob > 0 and self._rng.random() < self.short_caption_prob:
+            caption = shorten_caption(caption, self._rng)
         pixel = self.preprocess(image)
-        return pixel, caption, self.person_id_int(sample.person_id)
+        group = self._group_to_int.get(sample.group, -1) if sample.group else -1
+        return pixel, caption, self.person_id_int(sample.person_id), group
+
+
+def shorten_caption(caption: str, rng: random.Random) -> str:
+    """Keep the first sentence or two (eval queries are ~14 tokens; train captions ~32+).
+
+    "The man wears a grey jacket and blue jeans. He carries a black bag." ->
+    "The man wears a grey jacket and blue jeans."
+    """
+
+    parts = [p.strip() for p in caption.replace("!", ".").split(".") if p.strip()]
+    if len(parts) <= 1:
+        words = caption.split()
+        if len(words) <= 12:
+            return caption
+        return " ".join(words[: rng.randint(8, 12)])
+    keep = 1 if rng.random() < 0.7 else 2
+    return ". ".join(parts[:keep]) + "."
 
 
 def _resolve_image(sample: FinetuneSample, image_root: Path) -> Path:
@@ -157,31 +187,72 @@ class IdentityBalancedSampler(Sampler[int]):
     TVPReid windows yield dozens of near-duplicate frames per video while an
     RSTPReid identity has a handful of images; sampling per identity keeps the
     sources balanced and turns the extra frames into temporal augmentation.
+
+    ``contiguous=True`` keeps an identity's rows next to each other (P x K
+    batches), so every batch holds real positives for the identity-aware losses.
+    With ``world_size > 1`` each rank takes its slice of every global batch of
+    ``batch_size * world_size`` rows; ``batch_size`` must be a multiple of
+    ``per_identity`` so groups are not split across GPUs.
     """
 
-    def __init__(self, samples: list[FinetuneSample], per_identity: int = 2, seed: int = 0) -> None:
+    def __init__(
+        self,
+        samples: list[FinetuneSample],
+        per_identity: int = 2,
+        seed: int = 0,
+        *,
+        contiguous: bool = False,
+        batch_size: int | None = None,
+        rank: int = 0,
+        world_size: int = 1,
+    ) -> None:
         groups: dict[str, list[int]] = {}
         for index, sample in enumerate(samples):
             groups.setdefault(sample.person_id, []).append(index)
         self.groups = list(groups.values())
         self.per_identity = max(1, int(per_identity))
         self.seed = seed
+        self.contiguous = bool(contiguous)
+        self.batch_size = batch_size
+        self.rank = int(rank)
+        self.world_size = max(1, int(world_size))
+        if self.world_size > 1 and not batch_size:
+            raise ValueError("batch_size is required when world_size > 1")
         self._epoch = 0
 
-    def __len__(self) -> int:
+    def _global_len(self) -> int:
         return len(self.groups) * self.per_identity
+
+    def __len__(self) -> int:
+        if self.world_size == 1:
+            return self._global_len()
+        global_bs = self.batch_size * self.world_size
+        return (self._global_len() // global_bs) * self.batch_size
 
     def __iter__(self):
         rng = random.Random(self.seed + self._epoch)
         self._epoch += 1
-        picks: list[int] = []
+        chunks: list[list[int]] = []
         for members in self.groups:
             if len(members) >= self.per_identity:
-                picks.extend(rng.sample(members, self.per_identity))
+                chunks.append(rng.sample(members, self.per_identity))
             else:
-                picks.extend(rng.choice(members) for _ in range(self.per_identity))
-        rng.shuffle(picks)
-        return iter(picks)
+                chunks.append([rng.choice(members) for _ in range(self.per_identity)])
+        if self.contiguous:
+            rng.shuffle(chunks)
+            picks = [i for chunk in chunks for i in chunk]
+        else:
+            picks = [i for chunk in chunks for i in chunk]
+            rng.shuffle(picks)
+        if self.world_size == 1:
+            return iter(picks)
+        bs = self.batch_size
+        global_bs = bs * self.world_size
+        mine: list[int] = []
+        for start in range(0, (len(picks) // global_bs) * global_bs, global_bs):
+            offset = start + self.rank * bs
+            mine.extend(picks[offset : offset + bs])
+        return iter(mine)
 
 
 def collate_batch(batch):
@@ -190,4 +261,5 @@ def collate_batch(batch):
     pixels = torch.stack([item[0] for item in batch], dim=0)
     captions = [item[1] for item in batch]
     person_ids = torch.tensor([item[2] for item in batch], dtype=torch.long)
-    return pixels, captions, person_ids
+    groups = torch.tensor([item[3] if len(item) > 3 else -1 for item in batch], dtype=torch.long)
+    return pixels, captions, person_ids, groups

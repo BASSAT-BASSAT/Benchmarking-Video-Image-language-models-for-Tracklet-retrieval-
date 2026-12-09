@@ -37,6 +37,29 @@ class LoRALinear(nn.Module):
             self.base.bias.requires_grad_(False)
         self._merged = False
 
+    # Callers that bypass forward() read ``.weight`` directly: torch's
+    # nn.MultiheadAttention passes ``out_proj.weight`` to F.multi_head_attention_forward
+    # (open_clip text tower), and open_clip reads ``mlp.c_fc.weight.dtype``. Return the
+    # LoRA-updated weight so those adapters still train instead of silently doing nothing.
+    @property
+    def weight(self) -> torch.Tensor:
+        if self._merged or self.rank == 0:
+            return self.base.weight
+        delta = (self.lora_B @ self.lora_A) * self.scaling
+        return self.base.weight + delta.to(dtype=self.base.weight.dtype)
+
+    @property
+    def bias(self) -> torch.Tensor | None:
+        return self.base.bias
+
+    @property
+    def in_features(self) -> int:
+        return self.base.in_features
+
+    @property
+    def out_features(self) -> int:
+        return self.base.out_features
+
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         result = self.base(x)
         if self._merged or self.rank == 0:
@@ -86,12 +109,25 @@ def _is_text_attn_linear(name: str) -> bool:
     return bool(_ATTN_LEAF.search(n)) or n.endswith(".attn.proj")
 
 
-def discover_lora_targets(model: nn.Module, *, on_text: bool) -> list[str]:
+_MLP_LEAF = re.compile(r"\.mlp\.(fc1|fc2|c_fc|c_proj)$")
+
+
+def _is_mlp_linear(name: str, *, on_text: bool) -> bool:
+    n = name.replace("-", "_").lower()
+    if not _MLP_LEAF.search(n) or "attn_pool" in n:
+        return False
+    is_vision = n.startswith("visual") or ".visual." in f".{n}."
+    return is_vision or on_text
+
+
+def discover_lora_targets(model: nn.Module, *, on_text: bool, mlp: bool = False) -> list[str]:
     names: list[str] = []
     for name, module in model.named_modules():
         if not isinstance(module, nn.Linear):
             continue
         if _is_vision_attn_linear(name) or (on_text and _is_text_attn_linear(name)):
+            names.append(name)
+        elif mlp and _is_mlp_linear(name, on_text=on_text):
             names.append(name)
     return names
 
@@ -102,11 +138,12 @@ def apply_lora(
     rank: int = 8,
     alpha: float | None = None,
     on_text: bool = False,
+    mlp: bool = False,
 ) -> list[str]:
-    """Freeze the tower and wrap attention Linears with LoRA. Returns wrapped names."""
+    """Freeze the tower and wrap attention (and optionally MLP) Linears with LoRA."""
 
     alpha_v = float(alpha if alpha is not None else rank * 2)
-    targets = discover_lora_targets(model, on_text=on_text)
+    targets = discover_lora_targets(model, on_text=on_text, mlp=mlp)
     if not targets:
         raise RuntimeError(
             "No attention Linear modules matched for LoRA "
@@ -173,13 +210,13 @@ def lora_export_state_dict(model: nn.Module) -> dict[str, torch.Tensor]:
                 continue
             # LoRALinear stores base under ``...base.weight``; remap to original Linear keys.
             if ".base.weight" in key:
-                out[key.replace(".base.weight", ".weight")] = value.detach().cpu().contiguous()
+                out[key.replace(".base.weight", ".weight")] = value.detach().cpu().clone().contiguous()
             elif ".base.bias" in key:
-                out[key.replace(".base.bias", ".bias")] = value.detach().cpu().contiguous()
+                out[key.replace(".base.bias", ".bias")] = value.detach().cpu().clone().contiguous()
             elif "lora_" in key:
                 continue
             else:
-                out[key] = value.detach().cpu().contiguous()
+                out[key] = value.detach().cpu().clone().contiguous()
         return out
     finally:
         unmerge_lora_(model)

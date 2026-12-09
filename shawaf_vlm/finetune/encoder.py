@@ -46,8 +46,9 @@ class FinetunedPeCoreB16Encoder(PeCoreB16Encoder):
             num_workers=num_workers,
         )
         path = _checkpoint_from_env("SHAWAF_PE_B16_FT", checkpoint)
-        load_finetuned_pe_state(path, self.model, strict=False)
+        meta = load_finetuned_pe_state(path, self.model, strict=False)
         self.ft_checkpoint = str(path)
+        _apply_trained_input_hw(self, meta)
 
 
 class FinetunedPeCoreL14Encoder(PerceptionEncoder):
@@ -72,5 +73,17 @@ class FinetunedPeCoreL14Encoder(PerceptionEncoder):
             num_workers=num_workers,
         )
         path = _checkpoint_from_env("SHAWAF_PE_L14_FT", checkpoint)
-        load_finetuned_pe_state(path, self.model, strict=False)
+        meta = load_finetuned_pe_state(path, self.model, strict=False)
         self.ft_checkpoint = str(path)
+        _apply_trained_input_hw(self, meta)
+
+
+def _apply_trained_input_hw(encoder: PerceptionEncoder, meta: dict) -> None:
+    """Use the H x W the checkpoint was trained at, unless SHAWAF_PE_HW overrides it."""
+
+    if encoder.input_hw is not None:
+        return
+    hw = (meta.get("extra") or {}).get("input_hw")
+    if hw:
+        encoder.use_rect_input((int(hw[0]), int(hw[1])))
+        print(f"input {hw[0]}x{hw[1]} (from checkpoint)", flush=True)

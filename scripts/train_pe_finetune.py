@@ -15,12 +15,18 @@ Examples::
         --val finetune_data/rstpreid/val.jsonl \\
         --image-root finetune_data
 
+    # Any FinetuneConfig as JSON (what the Kaggle notebook does), 2 GPUs:
+    torchrun --nproc_per_node=2 scripts/train_pe_finetune.py --config cfg.json
+
 Never train on Alexandria or GroOT.
 """
 
 from __future__ import annotations
 
 import argparse
+import dataclasses
+import json
+import os
 import sys
 from pathlib import Path
 
@@ -33,10 +39,11 @@ from shawaf_vlm.finetune.train import FinetuneConfig, train_pe  # noqa: E402
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--config", type=Path, default=None, help="FinetuneConfig JSON (overrides every other flag)")
     parser.add_argument("--run", choices=("A", "B"), default="A")
-    parser.add_argument("--train", nargs="+", required=True, help="train.jsonl paths")
+    parser.add_argument("--train", nargs="+", default=None, help="train.jsonl paths")
     parser.add_argument("--val", nargs="*", default=[], help="val.jsonl paths")
-    parser.add_argument("--image-root", type=Path, required=True)
+    parser.add_argument("--image-root", type=Path, default=None)
     parser.add_argument("--output", type=Path, default=None)
     parser.add_argument("--epochs", type=int, default=None)
     parser.add_argument("--batch-size", type=int, default=None)
@@ -46,6 +53,19 @@ def main() -> None:
     parser.add_argument("--max-steps", type=int, default=None, help="Smoke / CI cap")
     parser.add_argument("--use-lora", action="store_true", help="Run B alternative: LoRA instead of last blocks")
     args = parser.parse_args()
+
+    if args.config is not None:
+        raw = json.loads(args.config.read_text(encoding="utf-8"))
+        known = {f.name for f in dataclasses.fields(FinetuneConfig)}
+        unknown = sorted(set(raw) - known)
+        if unknown:
+            raise SystemExit(f"Unknown FinetuneConfig keys: {unknown}")
+        best = train_pe(FinetuneConfig(**raw))
+        if int(os.environ.get("RANK", "0")) == 0:
+            print(f"best checkpoint: {best}", flush=True)
+        return
+    if not args.train or args.image_root is None:
+        parser.error("--train and --image-root are required without --config")
 
     use_lora = True if args.run == "A" else bool(args.use_lora)
     if args.run == "A":

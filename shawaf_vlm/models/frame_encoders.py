@@ -11,7 +11,7 @@ import os
 import sys
 import tarfile
 import zipfile
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 
 import numpy as np
@@ -401,6 +401,167 @@ def _stage(timer, name: str):
     return timer.stage(name)
 
 
+def enable_dynamic_img_size(model) -> bool:
+    """Rebuild an open_clip ``TimmModel`` trunk with ``dynamic_img_size=True``.
+
+    Lets PE take non-square inputs (abs pos embed resampled, RoPE recomputed
+    per grid). State-dict keys are unchanged, so checkpoints stay compatible.
+    Returns False when the model has no timm trunk.
+    """
+
+    import timm
+
+    visual = getattr(model, "visual", None)
+    old = getattr(visual, "trunk", None)
+    if old is None or not hasattr(old, "pretrained_cfg"):
+        return False
+    if getattr(old, "dynamic_img_size", False):
+        return True
+    arch = old.pretrained_cfg["architecture"]
+    num_classes = getattr(old.head, "out_features", 0) if hasattr(old, "head") else 0
+    # depth= keeps depth-pruned trunks loadable (blocks are renumbered 0..n-1).
+    new = timm.create_model(
+        arch, pretrained=False, dynamic_img_size=True, num_classes=num_classes, depth=len(old.blocks)
+    )
+    missing, unexpected = new.load_state_dict(old.state_dict(), strict=False)
+    if missing or unexpected:
+        raise RuntimeError(f"dynamic trunk mismatch: missing={missing} unexpected={unexpected}")
+    param = next(old.parameters())
+    new = new.to(device=param.device, dtype=param.dtype)
+    new.train(old.training)
+    visual.trunk = new
+    return True
+
+
+def rect_preprocess(preprocess, hw: tuple[int, int]):
+    """Same normalisation as ``preprocess`` but resize (stretch) straight to ``hw``."""
+
+    from torchvision import transforms as T
+
+    tail = [s for s in preprocess.transforms if not isinstance(s, (T.Resize, T.CenterCrop))]
+    tail = [s for s in tail if type(s).__name__ != "_Letterbox"]
+    resize = T.Resize((int(hw[0]), int(hw[1])), interpolation=T.InterpolationMode.BILINEAR, antialias=True)
+    return T.Compose([resize] + tail)
+
+
+def simple_resize_spec(preprocess):
+    """``(H, W, mean, std)`` if ``preprocess`` is Resize(tuple) [+ convert] + ToTensor + Normalize."""
+
+    from torchvision import transforms as T
+
+    steps = getattr(preprocess, "transforms", None)
+    if not steps:
+        return None
+    size, mean, std = None, None, None
+    for step in steps:
+        name = type(step).__name__
+        if isinstance(step, T.Resize):
+            if isinstance(step.size, int) or size is not None:
+                return None  # short-side resize (aspect kept) needs a crop: not handled
+            size = (int(step.size[0]), int(step.size[1]))
+        elif isinstance(step, T.Normalize):
+            mean, std = tuple(float(m) for m in step.mean), tuple(float(s) for s in step.std)
+        elif name in ("MaybeConvertMode", "MaybeToTensor", "ToTensor", "_convert_to_rgb", "function"):
+            continue
+        else:
+            return None
+    if size is None or mean is None:
+        return None
+    return size[0], size[1], mean, std
+
+
+def _normalize_gpu(batch, spec):
+    import torch
+
+    _, _, mean, std = spec
+    mean_t = torch.tensor(mean, device=batch.device, dtype=batch.dtype).view(1, 3, 1, 1)
+    std_t = torch.tensor(std, device=batch.device, dtype=batch.dtype).view(1, 3, 1, 1)
+    return (batch - mean_t) / std_t
+
+
+def _resize_uint8_list(tensors, spec):
+    """List of CHW uint8 CUDA tensors -> normalized float (N, 3, H, W)."""
+
+    import torch
+    import torch.nn.functional as F
+
+    h, w = spec[0], spec[1]
+    out = []
+    for t in tensors:
+        if t.shape[0] == 1:
+            t = t.expand(3, -1, -1)
+        x = t[None].float().div_(255.0)
+        if x.shape[-2:] != (h, w):
+            x = F.interpolate(x, size=(h, w), mode="bilinear", antialias=True, align_corners=False)
+        out.append(x)
+    return _normalize_gpu(torch.cat(out, dim=0), spec)
+
+
+def gpu_decode_resize(blobs: list[bytes], paths, spec, device: str):
+    import numpy as np
+    import torch
+    from torchvision.io import ImageReadMode, decode_jpeg
+
+    tensors = [None] * len(blobs)
+    jpeg_ix = [i for i, b in enumerate(blobs) if b[:2] == b"\xff\xd8"]
+    if jpeg_ix:
+        data = [torch.frombuffer(bytearray(blobs[i]), dtype=torch.uint8) for i in jpeg_ix]
+        try:
+            decoded = decode_jpeg(data, mode=ImageReadMode.RGB, device=device)
+        except RuntimeError:
+            decoded = [decode_jpeg(d, mode=ImageReadMode.RGB).to(device) for d in data]
+        for i, t in zip(jpeg_ix, decoded):
+            tensors[i] = t
+    for i, t in enumerate(tensors):
+        if t is None:  # PNG or anything else: PIL for this one
+            rgb = _open_rgb(Path(paths[i]))
+            tensors[i] = torch.from_numpy(np.asarray(rgb).copy()).permute(2, 0, 1).to(device)
+    return _resize_uint8_list(tensors, spec)
+
+
+def gpu_resize_pil(images, spec, device: str):
+    import numpy as np
+    import torch
+
+    tensors = [
+        torch.from_numpy(np.asarray(img.convert("RGB")).copy()).permute(2, 0, 1).to(device, non_blocking=True)
+        for img in images
+    ]
+    return _resize_uint8_list(tensors, spec)
+
+
+def torch_stack_preprocess(preprocess, images):
+    import torch
+
+    return torch.stack([preprocess(image) for image in images])
+
+
+@contextmanager
+def fp16_accumulation(enabled: bool):
+    import torch
+
+    flags = torch.backends.cuda.matmul
+    if not enabled or not hasattr(flags, "allow_fp16_accumulation"):
+        yield
+        return
+    previous = flags.allow_fp16_accumulation
+    flags.allow_fp16_accumulation = True
+    try:
+        yield
+    finally:
+        flags.allow_fp16_accumulation = previous
+
+
+def _parse_hw(raw: str) -> tuple[int, int] | None:
+    """``"224x112"`` -> ``(224, 112)`` (height, width); empty -> ``None``."""
+
+    raw = (raw or "").strip().lower()
+    if not raw:
+        return None
+    h, w = (int(v) for v in raw.split("x"))
+    return h, w
+
+
 def _collate_frames(batch):
     indices = [item[0] for item in batch]
     images = [item[1] for item in batch]
@@ -745,7 +906,90 @@ class PerceptionEncoder(_FrameEncoder):
         self.fit = fit or os.environ.get("SHAWAF_FIT", "native")
         self._resize_pos_embed(image_size)
         self.preprocess = rebuild_preprocess(self.preprocess, image_size, self.fit)
+        self.input_hw = None
+        hw = _parse_hw(os.environ.get("SHAWAF_PE_HW", ""))
+        if hw is not None:
+            self.use_rect_input(hw)
+        # fp16 accumulation: ~18% faster matmuls on GeForce, cosine to fp32-acc >= 0.9999.
+        # Scoped to this encoder's forward (see _encode_pixels), so other models are untouched.
+        self.fp16_acc = (
+            self.device.startswith("cuda")
+            and os.environ.get("SHAWAF_FP16_ACC", "1") == "1"
+            and hasattr(torch.backends.cuda.matmul, "allow_fp16_accumulation")
+        )
+        self.gpu_preprocess = self.device.startswith("cuda") and os.environ.get("SHAWAF_GPU_PREPROCESS", "0") == "1"
         self._maybe_compile()
+
+    def use_rect_input(self, hw: tuple[int, int]) -> None:
+        """Feed tall H x W crops instead of squares (fewer tokens, no squash).
+
+        Person crops are ~1:2. 256x128 = 128 tokens vs 196 at 224x224
+        (~1.8x faster forward); 224x112 = 98 tokens (~2.5x). Train at the same
+        shape (``FinetuneConfig.input_hw``) to recover accuracy.
+        """
+
+        hw = (int(hw[0]), int(hw[1]))
+        enable_dynamic_img_size(self.model)
+        self.preprocess = rect_preprocess(self.preprocess, hw)
+        self.input_hw = hw
+
+    def _uses_loader(self) -> bool:
+        if self._gpu_spec() is not None:
+            return True
+        return super()._uses_loader()
+
+    def _gpu_spec(self):
+        """``(H, W, mean, std)`` when preprocessing is a plain resize + normalize."""
+
+        if not getattr(self, "gpu_preprocess", False) or getattr(self, "prefit", None) is not None:
+            return None
+        return simple_resize_spec(self.preprocess)
+
+    def _encode_unique_loader(self, paths: list[Path], timer):
+        spec = self._gpu_spec()
+        if spec is None:
+            return super()._encode_unique_loader(paths, timer)
+        return self._encode_paths_gpu(paths, spec, timer)
+
+    def _encode_paths_gpu(self, paths: list[Path], spec, timer):
+        """Read JPEG bytes on threads, decode with nvjpeg and resize on the GPU.
+
+        Replaces PIL decode + resize (~4 ms/frame of CPU) with ~0.2 ms of GPU
+        work. Non-JPEG files fall back to PIL for that frame only.
+        """
+
+        import torch
+        from concurrent.futures import ThreadPoolExecutor
+
+        def read(path: Path):
+            return Path(path).read_bytes()
+
+        parts = []
+        step = max(int(self.frame_microbatch), 1)
+        with ThreadPoolExecutor(max_workers=loader_threads()) as pool:
+
+            def submit(start: int):
+                end = min(len(paths), start + step)
+                return start, end, pool.map(read, paths[start:end])
+
+            pending = submit(0)
+            while pending is not None:
+                start, end, blobs = pending
+                with _stage(timer, "load"):
+                    blobs = list(blobs)
+                pending = submit(end) if end < len(paths) else None
+                with _stage(timer, "forward"):
+                    pixels = gpu_decode_resize(blobs, paths[start:end], spec, self.device)
+                    parts.append(self._forward_with_backoff(pixels))
+                self.encoded_frames += end - start
+        return torch.cat(parts, dim=0)
+
+    def _encode_images(self, images: list[Image.Image]):
+        spec = self._gpu_spec()
+        if spec is None:
+            pixel_values = torch_stack_preprocess(self.preprocess, images)
+            return self._encode_pixels(pixel_values)
+        return self._encode_pixels(gpu_resize_pil(images, spec, self.device))
 
     def _resize_pos_embed(self, image_size: int | None) -> None:
         self._pos_embed_calls += 1
@@ -808,19 +1052,13 @@ class PerceptionEncoder(_FrameEncoder):
         self._compile_pending = False
         return out
 
-    def _encode_images(self, images: list[Image.Image]):
-        import torch
-
-        pixel_values = torch.stack([self.preprocess(image) for image in images])
-        return self._encode_pixels(pixel_values)
-
     def _encode_pixels(self, pixel_values):
         import torch
 
         pixel_values = pixel_values.to(device=self.device, non_blocking=True).to(
             dtype=next(self.model.parameters()).dtype,
         )
-        with torch.inference_mode():
+        with torch.inference_mode(), fp16_accumulation(getattr(self, "fp16_acc", False)):
             features = self._run_encode_image(pixel_values)
         return l2_normalize_torch(unwrap_features(features))
 
