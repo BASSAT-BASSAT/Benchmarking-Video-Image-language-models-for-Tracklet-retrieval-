@@ -159,7 +159,7 @@ training or calibration.
 | Split | Dataset | Rank-1 | mAP | Meaning R1 |
 |---|---|---:|---:|---:|
 | OOD | Alexandria | 51.2 | 66.3 | 62.8 |
-| OOD | GroOT combined | 29.4 | 41.0 | — |
+| OOD | GroOT combined | 29.7 | 41.2 | — |
 | In-domain | RSTPReid test | 52.8 | 43.0 | — |
 | In-domain | TVPReid PRID | 65.9 | 77.0 | — |
 | In-domain | TVPReid iLIDS | 46.7 | 59.5 | — |
