@@ -64,12 +64,16 @@ def discover_local_groot() -> Path | None:
     if env and _looks_like_groot_root(Path(env)):
         return Path(env)
 
+    # Prefer unambiguous GroOT markers (combined/appearance/action). Do NOT match
+    # Alexandria's ``all-test.jsonl`` under /kaggle/input — that caused SHAWAF_GROOT_ROOT
+    # to point at the private Alexandria dataset on Kaggle.
     kaggle_input = Path("/kaggle/input")
     if kaggle_input.is_dir():
-        for match in kaggle_input.rglob(f"*-{SPLIT}.jsonl"):
-            root = match.parent.parent
-            if _looks_like_groot_root(root):
-                return root
+        for marker in ("combined", "appearance", "action"):
+            for match in kaggle_input.rglob(f"{marker}-{SPLIT}.jsonl"):
+                root = match.parent.parent
+                if _looks_like_groot_root(root):
+                    return root
 
     repo_datasets = Path(__file__).resolve().parents[2] / "datasets" / "GroOT-MOT17"
     for candidate in (
@@ -130,12 +134,17 @@ def download_groot(
 
 
 def _looks_like_groot_root(path: Path) -> bool:
-    """True if at least one GroOT config split table is present (partial Hub pulls OK)."""
+    """True if a GroOT-specific split table is present (partial Hub pulls OK).
+
+    Require appearance/action/combined — not ``all`` alone — so Alexandria's
+    ``all-test.jsonl`` is never mistaken for GroOT-MOT17.
+    """
 
     metadata = path / "metadata"
     if not metadata.is_dir():
         return False
-    return any((metadata / f"{config}-{SPLIT}.jsonl").is_file() for config in CONFIGS)
+    markers = ("appearance", "action", "combined")
+    return any((metadata / f"{config}-{SPLIT}.jsonl").is_file() for config in markers)
 
 
 def _normalize_config(config: str) -> str:
