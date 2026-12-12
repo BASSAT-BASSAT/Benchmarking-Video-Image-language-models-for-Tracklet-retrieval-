@@ -356,8 +356,8 @@
         <tr><th>Split</th><th>Dataset</th><th>Rank-1</th><th>mAP</th><th>Meaning R1</th></tr>
       </thead>
       <tbody>
-        <tr><td>OOD</td><td>Alexandria</td><td class="keep-cell">51.16</td><td>66.34</td><td>62.79</td></tr>
-        <tr><td>OOD</td><td>GroOT combined</td><td class="keep-cell">29.36</td><td>41.04</td><td class="blank">-</td></tr>
+        <tr><td>OOD</td><td>Alexandria</td><td class="keep-cell">51.16</td><td>66.36</td><td>62.79</td></tr>
+        <tr><td>OOD</td><td>GroOT combined</td><td class="keep-cell">29.65</td><td>41.24</td><td class="blank">-</td></tr>
         <tr><td>In-domain</td><td>RSTPReid test</td><td>52.80</td><td>42.97</td><td class="blank">-</td></tr>
         <tr><td>In-domain</td><td>TVPReid PRID</td><td>65.85</td><td>76.99</td><td class="blank">-</td></tr>
         <tr><td>In-domain</td><td>TVPReid iLIDS</td><td>46.67</td><td>59.54</td><td class="blank">-</td></tr>
@@ -404,9 +404,9 @@
       <tbody>
         <tr>
           <td>Text −6 (blocks 3, 6, 7, 9, 13, 18)</td>
-          <td>Kaggle T4 text query <strong>13.6 ms</strong> (vs FT 18.3 ms). Peak ~778 MB. Vision ms/frame unchanged (~4.0).</td>
-          <td class="keep-cell">Alexandria hard 48.8 / meaning 61.2 · mAP 63.9 (GroOT pending re-pull)</td>
-          <td class="keep-cell">Useful for query latency; slight Alexandria drop vs full FT</td>
+          <td>Kaggle T4 text <strong>14.4 ms</strong> (vs FT 17.1). Peak 778 MB. Vision ~4.1 ms/frame.</td>
+          <td class="keep-cell">Alexandria 48.8 / meaning 61.2 / mAP 64.0 · GroOT 23.6 / 37.1</td>
+          <td class="keep-cell">Useful for query latency; modest OOD drop vs full FT</td>
         </tr>
         <tr>
           <td>Text −12 of 24</td>
@@ -428,7 +428,7 @@
         </tr>
       </tbody>
     </table>
-    <p class="note">Official ship remains the full fine-tuned PE-B. Text −6 (Hub <span class="path">…-a2-text-prune-t6</span>) on Kaggle T4: Alexandria hard 48.84 / meaning 61.24 vs full FT 51.16 / 62.79. GroOT combined still needs a clean Hub pull (see note under GPU).</p>
+    <p class="note">Official ship remains the full fine-tuned PE-B. Text −6 Hub eval (Kaggle T4): Alexandria 48.84 / 61.24 vs FT 51.16 / 62.79; GroOT combined 23.55 vs FT 29.65. Prefer full FT when GroOT matters; prune when query ms dominate.</p>
 
     <!-- ========== GPU ========== -->
     <h2 id="gpu">GPU and inference cost</h2>
@@ -443,14 +443,16 @@
         <tr><td>PE-B/16 frozen</td><td>853.8</td><td>3.31</td><td>0.053</td><td>949</td><td>12.2</td><td>11.7</td></tr>
         <tr><td class="keep-cell">PE-B fine-tuned</td><td>853.8</td><td>3.72</td><td>0.060</td><td>949</td><td>8.3</td><td>9.4</td></tr>
         <tr><td>PE-B text −6</td><td>709.7</td><td>3.54</td><td>0.057</td><td>805</td><td>7.6</td><td>17.7</td></tr>
+        <tr><td>PE-B FT (Kaggle T4 micro)</td><td class="blank">-</td><td>4.05</td><td>0.065</td><td>922</td><td>17.1</td><td class="blank">-</td></tr>
+        <tr><td>PE-B text −6 (Kaggle T4 micro)</td><td class="blank">-</td><td>4.08</td><td>0.065</td><td>778</td><td>14.4</td><td class="blank">-</td></tr>
         <tr><td>PE-L/14 frozen</td><td>1280.1</td><td>21.06</td><td>0.337</td><td>1523</td><td>9.9</td><td>31.5</td></tr>
         <tr><td>SigLIP 2 So400m</td><td>2166.8</td><td>53.14</td><td>0.850</td><td>2557</td><td>17.4</td><td class="blank">-</td></tr>
-        <tr><td>IRRA (Kaggle T4)</td><td class="blank">-</td><td>4.83</td><td>0.077</td><td>379</td><td>13.3</td><td class="blank">-</td></tr>
-        <tr><td>InternVideo2 CLIP-S</td><td class="blank" colspan="5">pos-embed fail at 16f on T4 microbench (needs 8f path)</td><td class="blank">-</td></tr>
-        <tr><td>EmbeddingGemma 2</td><td class="blank" colspan="5">pending Kaggle Part B (or gemma-gpu)</td><td class="blank">-</td></tr>
+        <tr><td>IRRA (Kaggle T4)</td><td class="blank">-</td><td>5.63</td><td>0.090</td><td>379</td><td>14.5</td><td class="blank">-</td></tr>
+        <tr><td>InternVideo2 CLIP-S</td><td class="blank" colspan="5">cost microbench open (pos-embed; encoder now auto-subsamples)</td><td class="blank">-</td></tr>
+        <tr><td>EmbeddingGemma 2</td><td class="blank" colspan="5">pending gemma-gpu / specialists Part B</td><td class="blank">-</td></tr>
       </tbody>
     </table>
-    <p class="note">Local RTX 5070 rows from <span class="path">deploy_cost.jsonl</span>. IRRA from Kaggle T4 <span class="path">q1_finalize/deploy_cost_specialists.jsonl</span>. GroOT OOD failed this run because discover mistook Alexandria for GroOT — fixed; re-run §1–3 after re-uploading the notebook.</p>
+    <p class="note">Local RTX 5070 from <span class="path">deploy_cost.jsonl</span>. Kaggle T4 OOD (Alexandria+GroOT) + IRRA from <span class="path">q1_finalize</span> 2026-12-12. InternVideo2 retrieval scores are in Act 1; only its cost cell is still open.</p>
   </main>
 
   <footer class="close">

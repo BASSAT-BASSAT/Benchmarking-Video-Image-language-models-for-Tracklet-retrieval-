@@ -243,6 +243,57 @@ class InternVideo2Encoder:
             except Exception:
                 pass
 
+    def _target_num_frames(self) -> int:
+        """Frame count implied by vision pos-embed (CLIP-S Hub weights are 4f)."""
+
+        import torch
+
+        # Prefer the loaded parameter: config often says 8 while pos_embed is 1+4*256.
+        for module in (
+            getattr(self.model, "vision_encoder", None),
+            getattr(self.model, "vision_model", None),
+            self.model,
+        ):
+            if module is None:
+                continue
+            pe = getattr(module, "pos_embed", None)
+            if isinstance(pe, torch.nn.Parameter) and pe.ndim >= 2 and pe.shape[1] > 1:
+                # img 224 / patch 14 → 256 spatial tokens per frame
+                spatial = 256
+                t = int((pe.shape[1] - 1) // spatial)
+                if t > 0:
+                    return t
+        cfg = getattr(self.model, "config", None)
+        for key in ("num_frames", "num_frames_test"):
+            value = getattr(cfg, key, None) if cfg is not None else None
+            if isinstance(value, int) and value > 0:
+                return value
+            nested = getattr(getattr(cfg, "model", None), "vision_encoder", None)
+            value = getattr(nested, "num_frames", None) if nested is not None else None
+            if isinstance(value, int) and value > 0:
+                return value
+        return 8
+
+    def _select_frame_paths(self, paths: list[Path]) -> list[Path]:
+        """Uniform-sample or repeat paths to the checkpoint's temporal length."""
+
+        target = self._target_num_frames()
+        if len(paths) == target:
+            return list(paths)
+        if len(paths) == 0:
+            raise ValueError("encode_videos got an empty frame list")
+        if len(paths) < target:
+            # Repeat last frame to pad (rare for tracklets).
+            out = list(paths)
+            while len(out) < target:
+                out.append(paths[-1])
+            return out
+        # Uniform indices over the clip.
+        import numpy as np
+
+        idx = np.linspace(0, len(paths) - 1, num=target)
+        return [paths[int(round(i))] for i in idx]
+
     def encode_videos(
         self,
         videos: list[list[Path]],
@@ -259,7 +310,7 @@ class InternVideo2Encoder:
             batch = videos[start : start + batch_size]
             transformed = []
             for paths in batch:
-                frames = frames_to_uint8_tchw(paths)
+                frames = frames_to_uint8_tchw(self._select_frame_paths(list(paths)))
                 video = self.model.transform(frames)
                 transformed.append(video)
 
