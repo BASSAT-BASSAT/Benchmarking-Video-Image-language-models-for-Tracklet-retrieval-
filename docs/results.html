@@ -1,0 +1,460 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SHAWAF - zero-shot, fine-tune PE-B, text prune</title>
+  <style>
+    @font-face {
+      font-family: "Barlow";
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+      src: url("../assets/fonts/barlow-400-latin.woff2") format("woff2");
+    }
+    @font-face {
+      font-family: "Barlow";
+      font-style: normal;
+      font-weight: 700;
+      font-display: swap;
+      src: url("../assets/fonts/barlow-700-latin.woff2") format("woff2");
+    }
+    @font-face {
+      font-family: "Barlow Condensed";
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+      src: url("../assets/fonts/barlow-condensed-400-latin.woff2") format("woff2");
+    }
+    @font-face {
+      font-family: "Barlow Condensed";
+      font-style: normal;
+      font-weight: 700;
+      font-display: swap;
+      src: url("../assets/fonts/barlow-condensed-700-latin.woff2") format("woff2");
+    }
+
+    :root {
+      --light: #d5dee6;
+      --light-deep: #c5d0da;
+      --ink: #1a1c1e;
+      --ink-soft: #3a4652;
+      --film: #161311;
+      --film-edge: #2a241f;
+      --paper: #f3f6f8;
+      --grease: #e2a51a;
+      --keep: #1f6b45;
+      --stain: #8d2f3c;
+      --shadow: 0 18px 40px rgba(22, 19, 17, 0.28);
+      --focus: 2px solid var(--grease);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--light);
+      color: var(--ink);
+      font-family: "Barlow", "Segoe UI", sans-serif;
+      font-size: 1.0625rem;
+      line-height: 1.5;
+      text-rendering: optimizeLegibility;
+    }
+    ::selection { background: var(--grease); color: var(--film); }
+    :focus-visible { outline: var(--focus); outline-offset: 3px; }
+    * { scrollbar-color: var(--film-edge) var(--light-deep); }
+    a { color: inherit; }
+
+    .can {
+      background: var(--film);
+      color: var(--paper);
+      padding: 1.75rem 1.25rem 1.5rem;
+    }
+    .can-inner, .sheet, .close {
+      width: min(1120px, calc(100% - 2rem));
+      margin-inline: auto;
+    }
+    h1 {
+      margin: 0.85rem 0 0.4rem;
+      max-width: 20ch;
+      font-family: "Barlow Condensed", "Arial Narrow", sans-serif;
+      font-weight: 700;
+      font-size: clamp(2.4rem, 5.5vw, 4.2rem);
+      line-height: 0.92;
+      letter-spacing: -0.03em;
+      text-wrap: balance;
+    }
+    .lede {
+      margin: 0;
+      max-width: 64ch;
+      color: #d5dde4;
+      font-size: 1.05rem;
+    }
+    .can-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem 1.25rem;
+      margin-top: 1.25rem;
+    }
+    .can a {
+      color: var(--grease);
+      font-weight: 700;
+      text-underline-offset: 0.18em;
+    }
+
+    .sheet { padding: 1.5rem 0 3rem; }
+    .strip-wrap { margin-top: -0.25rem; }
+    .strip {
+      display: flex;
+      gap: 0.65rem;
+      overflow-x: auto;
+      padding: 0.35rem 0 1.25rem;
+      scroll-snap-type: x mandatory;
+      animation: advance 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    @keyframes advance {
+      from { transform: translateX(-1.5rem); filter: blur(1.5px); }
+      to { transform: none; filter: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .strip { animation: none; }
+    }
+
+    .frame {
+      flex: 0 0 168px;
+      scroll-snap-align: start;
+      background: var(--film);
+      color: var(--paper);
+      text-decoration: none;
+      padding: 0.55rem 0.45rem 0.7rem;
+      box-shadow: var(--shadow);
+      position: relative;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      min-height: 228px;
+    }
+    .frame:hover { transform: translateY(-3px); }
+    .sprocket {
+      height: 10px;
+      background:
+        radial-gradient(circle at 8px 5px, var(--light) 3px, transparent 3.5px) 0 0 / 18px 10px repeat-x;
+    }
+    .gate {
+      margin: 0.45rem 0.15rem;
+      background: #0e0c0b;
+      padding: 0.7rem 0.55rem 0.6rem;
+      min-height: 132px;
+    }
+    .gate b {
+      display: block;
+      font-family: "Barlow Condensed", sans-serif;
+      font-size: 2.2rem;
+      line-height: 0.9;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+    }
+    .gate span {
+      display: block;
+      margin-top: 0.35rem;
+      color: #c5d0da;
+      font-size: 0.82rem;
+    }
+    .slate {
+      margin: 0.15rem 0.2rem 0;
+      font-family: "Barlow Condensed", sans-serif;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      font-size: 0.95rem;
+    }
+    .frame.keep .gate b { color: var(--grease); }
+    .frame.small .gate b { color: #f0d2a2; }
+    .mark {
+      position: absolute;
+      right: 10px;
+      bottom: 34px;
+      width: 46px;
+      height: 28px;
+      pointer-events: none;
+    }
+
+    h2 {
+      margin: 2.75rem 0 0.7rem;
+      font-family: "Barlow Condensed", sans-serif;
+      font-size: clamp(1.8rem, 3vw, 2.4rem);
+      letter-spacing: -0.03em;
+      line-height: 1;
+      text-wrap: balance;
+    }
+    p { max-width: 70ch; }
+    .note { color: var(--ink-soft); }
+    .path { font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+
+    .nums, .log {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--paper);
+      box-shadow: 0 10px 28px rgba(22, 19, 17, 0.12);
+      font-variant-numeric: tabular-nums;
+      margin: 0.75rem 0 1.25rem;
+    }
+    .nums th, .nums td, .log th, .log td {
+      text-align: left;
+      padding: 0.65rem 0.7rem;
+      border-bottom: 1px solid var(--light-deep);
+      vertical-align: top;
+    }
+    .nums td:not(:first-child), .nums th:not(:first-child) { text-align: right; }
+    .nums th, .log th {
+      font-family: "Barlow Condensed", sans-serif;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      font-size: 0.92rem;
+      background: #e7eef3;
+    }
+    .keep-cell { color: var(--keep); font-weight: 700; }
+    .open-cell { color: var(--stain); font-weight: 700; }
+    .blank { color: var(--ink-soft); }
+
+    .close { margin-bottom: 3rem; padding-top: 0.5rem; }
+
+    @media (max-width: 800px) {
+      .can { padding: 1rem 1rem 0.85rem; }
+      h1 { font-size: 2.05rem; max-width: 14ch; }
+      .strip {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        overflow: visible;
+        animation: none;
+      }
+      .frame { flex: none; min-height: 0; }
+      .gate { min-height: 0; }
+      .gate b { font-size: 1.75rem; }
+      .nums, .log { display: block; overflow-x: auto; }
+    }
+  </style>
+</head>
+<body>
+  <header class="can">
+    <div class="can-inner">
+      <h1>Zero-shot. Fine-tune. Prune the text.</h1>
+      <p class="lede">SHAWAF text-to-tracklet: score frozen models, fine-tune Perception Encoder B/16 on public person data, then cut text layers for cheaper queries. Alexandria and GroOT stay held out of training.</p>
+      <div class="can-actions">
+        <a href="#zero">1. Zero-shot</a>
+        <a href="#finetune">2. Fine-tuned PE-B</a>
+        <a href="#prune">3. Text prune</a>
+        <a href="#gpu">GPU and cost</a>
+        <a href="../README.md">README</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="sheet">
+    <div class="strip-wrap">
+      <div class="strip" id="strip" aria-label="Three chapters">
+        <a class="frame" href="#zero">
+          <i class="sprocket" aria-hidden="true"></i>
+          <div class="gate"><b>12+</b><span>Frozen models on Tier-A</span></div>
+          <p class="slate">1. Zero-shot</p>
+          <i class="sprocket" aria-hidden="true"></i>
+        </a>
+        <a class="frame keep" href="#finetune">
+          <i class="sprocket" aria-hidden="true"></i>
+          <div class="gate"><b>51.2</b><span>Alexandria hard · the ship</span></div>
+          <p class="slate">2. Fine-tuned PE-B</p>
+          <svg class="mark" viewBox="0 0 46 28" aria-hidden="true"><ellipse cx="24" cy="14" rx="16" ry="9" fill="none" stroke="#e2a51a" stroke-width="2.2" transform="rotate(-8 24 14)"/></svg>
+          <i class="sprocket" aria-hidden="true"></i>
+        </a>
+        <a class="frame keep" href="#prune">
+          <i class="sprocket" aria-hidden="true"></i>
+          <div class="gate"><b>6.8</b><span>ms query · text −6</span></div>
+          <p class="slate">3. Text prune</p>
+          <svg class="mark" viewBox="0 0 46 28" aria-hidden="true"><ellipse cx="24" cy="14" rx="16" ry="9" fill="none" stroke="#e2a51a" stroke-width="2.2" transform="rotate(-8 24 14)"/></svg>
+          <i class="sprocket" aria-hidden="true"></i>
+        </a>
+        <a class="frame" href="#gpu">
+          <i class="sprocket" aria-hidden="true"></i>
+          <div class="gate"><b>949</b><span>MB peak · PE-B FT</span></div>
+          <p class="slate">GPU cost</p>
+          <i class="sprocket" aria-hidden="true"></i>
+        </a>
+      </div>
+    </div>
+    <p class="note">Grease pencil: the fine-tuned PE-B we ship, and the text prune that shortens the query. Vision prune is in the log as a reject. Blank cells were not run.</p>
+
+    <!-- ========== 1 ZERO-SHOT ========== -->
+    <h2 id="zero">1. Zero-shot</h2>
+    <p>Frozen encoders, cosine similarity, best protocol and pool per cell. Full tables also live in <a href="full_benchmark_scores.md">full_benchmark_scores.md</a>.</p>
+
+    <p class="note" style="margin-bottom:0.35rem;font-family:'Barlow Condensed',sans-serif;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;">TVPReid (Rank-1 / mAP)</p>
+    <table class="nums">
+      <thead>
+        <tr><th>Model</th><th>PRID</th><th>iLIDS</th><th>Duke</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>IRRA</td><td class="keep-cell">66.55 / 76.09</td><td class="keep-cell">30.00 / 41.29</td><td class="keep-cell">38.06 / 50.79</td></tr>
+        <tr><td>EmbeddingGemma 2</td><td>42.25 / 55.52</td><td>20.67 / 32.48</td><td>29.77 / 39.48</td></tr>
+        <tr><td>PE-L/14</td><td>38.38 / 52.04</td><td>19.33 / 32.55</td><td>17.66 / 28.12</td></tr>
+        <tr><td>SigLIP 2 So400m</td><td>35.56 / 50.84</td><td>18.67 / 28.88</td><td>21.97 / 33.03</td></tr>
+        <tr><td>InternVideo2 CLIP-S</td><td>32.39 / 43.77</td><td>13.33 / 24.14</td><td>18.49 / 28.36</td></tr>
+        <tr><td>Qwen3-VL-Embedding-2B</td><td>24.65 / 37.00</td><td>11.33 / 21.37</td><td>13.18 / 22.73</td></tr>
+        <tr><td>LanguageBind</td><td>16.20 / 24.82</td><td>12.67 / 22.09</td><td>7.30 / 14.46</td></tr>
+        <tr><td>OpenAI CLIP ViT-L/14</td><td>10.92 / 20.05</td><td>9.33 / 17.48</td><td>5.14 / 10.10</td></tr>
+        <tr><td>Jina CLIP v2</td><td>7.75 / 14.41</td><td>11.33 / 19.47</td><td>4.15 / 9.80</td></tr>
+        <tr><td>X-CLIP</td><td>4.93 / 10.05</td><td>5.33 / 10.52</td><td>1.41 / 3.95</td></tr>
+      </tbody>
+    </table>
+
+    <p class="note" style="margin-bottom:0.35rem;font-family:'Barlow Condensed',sans-serif;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;">RSTPReid (Rank-1 / mAP)</p>
+    <table class="nums">
+      <thead><tr><th>Model</th><th>Rank-1 / mAP</th></tr></thead>
+      <tbody>
+        <tr><td>IRRA</td><td class="keep-cell">53.30 / 39.71</td></tr>
+        <tr><td>SigLIP 2 So400m</td><td>41.00 / 29.34</td></tr>
+        <tr><td>PE-L/14</td><td>37.40 / 29.09</td></tr>
+        <tr><td>EmbeddingGemma 2</td><td>35.30 / 24.97</td></tr>
+        <tr><td>InternVideo2 CLIP-S</td><td>27.00 / 21.34</td></tr>
+        <tr><td>LanguageBind</td><td>15.55 / 11.36</td></tr>
+        <tr><td>OpenAI CLIP ViT-L/14</td><td>11.05 / 8.21</td></tr>
+        <tr><td>X-CLIP</td><td>1.40 / 2.26</td></tr>
+      </tbody>
+    </table>
+
+    <p class="note" style="margin-bottom:0.35rem;font-family:'Barlow Condensed',sans-serif;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;">GroOT-MOT17 Rank-1 (appearance · action · combined)</p>
+    <table class="nums">
+      <thead><tr><th>Model</th><th>Appearance</th><th>Action</th><th>Combined</th></tr></thead>
+      <tbody>
+        <tr><td>PE-L/14</td><td>25.29</td><td>3.30</td><td class="keep-cell">29.36</td></tr>
+        <tr><td>IRRA</td><td>24.71</td><td>2.20</td><td class="keep-cell">29.36</td></tr>
+        <tr><td>SigLIP 2 So400m</td><td class="keep-cell">25.58</td><td>2.20</td><td>27.91</td></tr>
+        <tr><td>EmbeddingGemma 2</td><td>21.80</td><td>1.98</td><td>26.45</td></tr>
+        <tr><td>InternVideo2 CLIP-S</td><td>19.19</td><td>2.64</td><td>24.71</td></tr>
+        <tr><td>LanguageBind</td><td>14.83</td><td>2.20</td><td>16.28</td></tr>
+        <tr><td>OpenAI CLIP ViT-L/14</td><td>11.92</td><td>1.76</td><td>10.17</td></tr>
+        <tr><td>X-CLIP</td><td>2.62</td><td>0.44</td><td>2.91</td></tr>
+      </tbody>
+    </table>
+
+    <p class="note" style="margin-bottom:0.35rem;font-family:'Barlow Condensed',sans-serif;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;">Alexandria (held-out footage) · frozen baselines</p>
+    <table class="nums">
+      <thead><tr><th>Model</th><th>Hard Rank-1</th><th>Meaning Rank-1</th><th>mAP</th><th>s/person</th></tr></thead>
+      <tbody>
+        <tr><td>PE-L/14 (padded)</td><td>51.2</td><td class="keep-cell">64.3</td><td>65.8</td><td>0.293</td></tr>
+        <tr><td>PE-B/16 frozen</td><td>47.3</td><td>58.9</td><td>61.9</td><td>0.044</td></tr>
+      </tbody>
+    </table>
+    <p class="note">ActivityNet 1k sample (transfer only): PE-L mean Rank-1 55.0 · InternVideo2 CLIP-S 54.8 · SigLIP 2 46.1. See full_benchmark_scores.md.</p>
+
+    <!-- ========== 2 FINE-TUNE ========== -->
+    <h2 id="finetune">2. Fine-tuned PE-B</h2>
+    <p>LoRA on both towers (including text fused QKV), ITC + SDM, trained on RSTPReid + TVPReid <strong>train</strong> only. Fit <strong>native</strong>. Checkpoint: <span class="path">results/finetune/pe_b16_run_a2/best.pt</span> · registry <span class="path">pe_core_b16_ft</span>. Mixed val Rank-1 46.75 / mAP 46.31.</p>
+
+    <table class="nums">
+      <thead>
+        <tr><th>Split</th><th>Dataset</th><th>Rank-1</th><th>mAP</th><th>Meaning R1</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>OOD</td><td>Alexandria</td><td class="keep-cell">51.16</td><td>66.34</td><td>62.79</td></tr>
+        <tr><td>OOD</td><td>GroOT combined</td><td class="keep-cell">29.36</td><td>41.04</td><td class="blank">-</td></tr>
+        <tr><td>In-domain</td><td>RSTPReid test</td><td>52.80</td><td>42.97</td><td class="blank">-</td></tr>
+        <tr><td>In-domain</td><td>TVPReid PRID</td><td>65.85</td><td>76.99</td><td class="blank">-</td></tr>
+        <tr><td>In-domain</td><td>TVPReid iLIDS</td><td>46.67</td><td>59.54</td><td class="blank">-</td></tr>
+        <tr><td>In-domain</td><td>TVPReid Duke</td><td>40.55</td><td>54.32</td><td class="blank">-</td></tr>
+      </tbody>
+    </table>
+
+    <p class="note" style="margin-bottom:0.35rem;font-family:'Barlow Condensed',sans-serif;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;">Vs frozen PE on Alexandria</p>
+    <table class="nums">
+      <thead><tr><th>Model</th><th>Hard Rank-1</th><th>Meaning</th><th>mAP</th><th>Cost class</th></tr></thead>
+      <tbody>
+        <tr><td>PE-B frozen</td><td>47.3</td><td>58.9</td><td>61.9</td><td>~0.05 s/person</td></tr>
+        <tr><td class="keep-cell">PE-B fine-tuned</td><td class="keep-cell">51.2</td><td>62.8</td><td>66.3</td><td>~0.06 s/person</td></tr>
+        <tr><td>PE-L frozen (padded)</td><td>51.2</td><td>64.3</td><td>65.8</td><td>~0.34 s/person</td></tr>
+      </tbody>
+    </table>
+    <p>Fine-tuned PE-B matches PE-L hard Rank-1 on Alexandria within noise (n=129) at roughly PE-B ingestion cost.</p>
+
+    <p class="note" style="margin-bottom:0.35rem;font-family:'Barlow Condensed',sans-serif;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;">Vision INT8 PTQ (accuracy only; fake-quant is not TensorRT)</p>
+    <table class="nums">
+      <thead><tr><th>Dataset</th><th>FP16 Rank-1 / mAP</th><th>INT8 Rank-1 / mAP</th><th>Δ Rank-1</th></tr></thead>
+      <tbody>
+        <tr><td>Alexandria</td><td>50.4 / 65.7</td><td class="keep-cell">51.2 / 66.6</td><td class="keep-cell">+0.8</td></tr>
+        <tr><td>GroOT</td><td>29.1 / 40.8</td><td class="keep-cell">29.7 / 41.4</td><td class="keep-cell">+0.6</td></tr>
+      </tbody>
+    </table>
+    <table class="nums">
+      <thead><tr><th>Cost (paired)</th><th>FP16</th><th>INT8 fake-quant</th></tr></thead>
+      <tbody>
+        <tr><td>ms/frame</td><td class="keep-cell">3.18</td><td class="open-cell">7.38</td></tr>
+        <tr><td>Peak MB</td><td class="keep-cell">949</td><td class="open-cell">1061</td></tr>
+        <tr><td>GPU ms/frame (b1)</td><td class="keep-cell">7.4</td><td class="open-cell">74.9</td></tr>
+      </tbody>
+    </table>
+    <p class="note">INT8 passes the lossless accuracy gate. Ship FP16 for latency until a TensorRT engine exists.</p>
+
+    <!-- ========== 3 PRUNE ========== -->
+    <h2 id="prune">3. Text prune (query time)</h2>
+    <p>Depth pruning after fine-tune: drop transformer blocks, distill back. Vision stays frozen on text cuts so galleries stay valid. Ingestion is the vision tower; text prune only shortens the query.</p>
+    <table class="log">
+      <thead>
+        <tr><th>Cut</th><th>Query / frames</th><th>Held-out</th><th>Keep?</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Text −6 (blocks 3, 6, 7, 9, 13, 18)</td>
+          <td>Query 8.6 → <strong>6.8 ms</strong>. Frames unchanged. Weights 854 → 710 MB. Peak ~805 MB.</td>
+          <td class="keep-cell">Alexandria hard 56.6 / meaning 65.1 · GroOT 27.6</td>
+          <td class="keep-cell">Useful for query latency</td>
+        </tr>
+        <tr>
+          <td>Text −12 of 24</td>
+          <td>Val recovered to 46.0; not re-timed for deploy.</td>
+          <td>Alexandria 48.8 / meaning 59.7</td>
+          <td class="open-cell">No - held-out drop</td>
+        </tr>
+        <tr>
+          <td>Vision −2 (blocks 3, 7)</td>
+          <td>Frames 1.83 → 1.56 ms (~15%). Galleries must be re-encoded.</td>
+          <td class="open-cell">Alexandria 40.3 / meaning 48.1 (below frozen PE-B)</td>
+          <td class="open-cell">No</td>
+        </tr>
+        <tr>
+          <td>Self-distill of text −6</td>
+          <td>Same architecture; cost cannot change.</td>
+          <td>Alexandria hard 55.0 / meaning 65.9</td>
+          <td class="open-cell">No clear win</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="note">Official ship remains the full fine-tuned PE-B. Text −6 is the prune that helped query time without collapsing Alexandria. Held-out numbers below were from an earlier prune init; <strong>re-confirm on Kaggle</strong> with <span class="path">notebooks/kaggle_q1_finalize.ipynb</span> + Hub <span class="path">…-a2-text-prune-t6</span> (trained from the shipped FT).</p>
+
+    <!-- ========== GPU ========== -->
+    <h2 id="gpu">GPU and inference cost</h2>
+    <p>RTX 5070 laptop. Clip path: 16 JPEG frames through <span class="path">encode_videos</span> (decode included). Peak = allocated CUDA MB on that path. Empty / error cells were not measured in this env.</p>
+    <table class="nums">
+      <thead>
+        <tr><th>Model</th><th>Weights MB</th><th>ms/frame</th><th>s/person</th><th>Peak MB</th><th>Text ms</th><th>GPU ms b1</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>PE-T/16</td><td>132.6</td><td>3.41</td><td>0.055</td><td>218</td><td>7.8</td><td>11.0</td></tr>
+        <tr><td>PE-S/16</td><td>166.3</td><td>4.72</td><td>0.076</td><td>290</td><td>6.3</td><td>9.5</td></tr>
+        <tr><td>PE-B/16 frozen</td><td>853.8</td><td>3.31</td><td>0.053</td><td>949</td><td>12.2</td><td>11.7</td></tr>
+        <tr><td class="keep-cell">PE-B fine-tuned</td><td>853.8</td><td>3.72</td><td>0.060</td><td>949</td><td>8.3</td><td>9.4</td></tr>
+        <tr><td>PE-B text −6</td><td>709.7</td><td>3.54</td><td>0.057</td><td>805</td><td>7.6</td><td>17.7</td></tr>
+        <tr><td>PE-L/14 frozen</td><td>1280.1</td><td>21.06</td><td>0.337</td><td>1523</td><td>9.9</td><td>31.5</td></tr>
+        <tr><td>SigLIP 2 So400m</td><td>2166.8</td><td>53.14</td><td>0.850</td><td>2557</td><td>17.4</td><td class="blank">-</td></tr>
+        <tr><td>InternVideo2 / IRRA</td><td class="blank" colspan="5">pending Kaggle T4 re-bench</td><td class="blank">-</td></tr>
+        <tr><td>EmbeddingGemma 2</td><td class="blank" colspan="5">pending Kaggle Part B (or gemma-gpu)</td><td class="blank">-</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Source: <span class="path">results/finetune/eval/deploy_cost.jsonl</span> · quant pair: <span class="path">results/optimization/quality/a2/quant_cost.json</span>. InternVideo2 / IRRA / EmbeddingGemma + prune OOD: <span class="path">notebooks/kaggle_q1_finalize.ipynb</span> (Alexandria zip: <span class="path">build/kaggle_datasets/shawaf-alexandria-ood.zip</span>).</p>
+  </main>
+
+  <footer class="close">
+    <p>Story order is the experiment order. The ship is fine-tuned PE-B. Text prune is optional for query latency. Vision prune and PyTorch INT8 fake-quant are not deploy wins.</p>
+    <p class="note">Hard Rank-1 is the paper gate. Meaning Rank-1 is task-aligned when a caption can match more than one tracklet. Alexandria n=129.</p>
+  </footer>
+</body>
+</html>

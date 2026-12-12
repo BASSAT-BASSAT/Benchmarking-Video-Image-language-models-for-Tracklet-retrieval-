@@ -9,6 +9,11 @@ text ──► text encoder ──► query vector ──► cosine rank ──�
 tracklet frames ──► image/video encoder ──► tracklet vector ──┘
 ```
 
+Backend integration lives in `ai/packages` (`index_video`, `search`, `detect_events`).
+Those calls use a local numpy index, not Qdrant. Search hits and event
+detections do not carry a person id. The contract is
+[`docs/backend_packages.md`](docs/backend_packages.md).
+
 ## At a glance
 
 | Goal | Model to use |
@@ -16,7 +21,7 @@ tracklet frames ──► image/video encoder ──► tracklet vector ──�
 | Best person-search accuracy | **IRRA** |
 | Best general VLM on TVPReid (no IRRA) | **EmbeddingGemma 2** † |
 | **Default demo / balanced baseline** | **Perception Encoder L/14** (`pe_core_l14`) |
-| Same accuracy as PE-L, ~8× cheaper ingestion | **PE-B/16 fine-tuned** (`pe_core_b16_ft`, [below](#fine-tuning-pe-b16-before-and-after)) |
+| Same accuracy as PE-L, ~8× cheaper ingestion | **Fine-tuned PE-B/16** (`pe_core_b16_ft`, [below](#fine-tuning-pe-b16)) |
 | Image / appearance-heavy queries | **SigLIP 2** |
 | Long video, paragraph events | **InternVideo2 CLIP-S** |
 
@@ -129,96 +134,72 @@ Rank-1 on Alexandria from 46.6 to 52.7. The vision forward pass is 83 % of
 ingestion time. `scripts/ingestion_sweep.py` runs any set of configs and writes
 one CSV row each; `scripts/failure_analysis.py` explains the misses.
 
-## Fine-tuning: PE-B/16 before and after
+## Fine-tuning PE-B/16
 
-PE-B/16 fine-tuned with LoRA on public person-description data (RSTPReid
-train + TVPReid train). Alexandria, GroOT and the RSTPReid/TVPReid test splits
-were not used. Recipe: LoRA rank 8 on the attention layers of both towers,
-learning rate 1e-4, batch 64, identity-balanced batches, logit scale frozen,
-padded crops at 224 px. Run on Kaggle, 10 epochs at about 14 minutes
-each. Early stopping kept epoch 6.
+**Story:** zero-shot models first → fine-tune PE-B → prune text for query time.
+Full tables, GPU, and prune cuts: **[docs/results.html](docs/results.html)**.
 
-Validation: 1,500 held-out identities from the RSTPReid + TVPReid val splits
-(2,197 caption queries, 1,410 gallery items; a TVPReid video counts as one
-tracklet). The rows were re-checked locally from the downloaded checkpoints.
+LoRA on both towers (including text fused `in_proj`), ITC + SDM, lr 1e-4,
+batch 64, early-stop on mixed val Rank-1. Trained on RSTPReid + TVPReid
+**train** only. Alexandria, GroOT, and official test splits never used for
+training or calibration.
 
-| Model | Rank-1 | Rank-5 | mAP |
-|---|---:|---:|---:|
-| PE-B/16 zero-shot | 18.84 | 39.33 | 19.28 |
-| **PE-B/16 + LoRA (`best.pt`, epoch 6)** | **45.56** | **69.82** | **45.47** |
-| PE-B/16 + LoRA (`last.pt`, epoch 9) | 45.06 | 69.91 | 45.70 |
+| | |
+|---|---|
+| Checkpoint | `results/finetune/pe_b16_run_a2/best.pt` |
+| Hub | [`bassatbassat/pe-core-b16-person-text-retrieval-a2`](https://huggingface.co/bassatbassat/pe-core-b16-person-text-retrieval-a2) |
+| Text −6 Hub | [`…-a2-text-prune-t6`](https://huggingface.co/bassatbassat/pe-core-b16-person-text-retrieval-a2-text-prune-t6) (optional query path) |
+| Registry | `pe_core_b16_ft` (defaults to that path if `SHAWAF_PE_B16_FT` is unset) |
+| Fit | **`native`**. Letterbox drops Alexandria. |
+| Mixed val | Rank-1 **46.75** · mAP **46.31** |
+| Q1 Kaggle | [`notebooks/kaggle_q1_finalize.ipynb`](notebooks/kaggle_q1_finalize.ipynb) + private Alexandria zip `build/kaggle_datasets/shawaf-alexandria-ood.zip` |
 
-Rank-1 rises by 26.7 points. Ingestion cost does not change: LoRA is merged
-into the weights, so the model has the same size and speed as stock PE-B
-(1.65 ms per frame).
+### Held-out and in-domain (native, 16 frames)
 
-The val split comes from the same datasets as training, so those rows are
-**in-domain**. The test that matters is on held-out data the model never saw:
+| Split | Dataset | Rank-1 | mAP | Meaning R1 |
+|---|---|---:|---:|---:|
+| OOD | Alexandria | 51.2 | 66.3 | 62.8 |
+| OOD | GroOT combined | 29.4 | 41.0 | — |
+| In-domain | RSTPReid test | 52.8 | 43.0 | — |
+| In-domain | TVPReid PRID | 65.9 | 77.0 | — |
+| In-domain | TVPReid iLIDS | 46.7 | 59.5 | — |
+| In-domain | TVPReid Duke | 40.6 | 54.3 | — |
 
-**Alexandria** (cleaned, 129 queries, 16 frames, `query_max`;
-`scripts/rescore.py`; 95 % bootstrap CI over queries):
+On Alexandria, fine-tuned PE-B matches frozen PE-L hard Rank-1 (51.2) within
+noise at ~PE-B ingestion cost (frozen PE-B was 47.3; PE-L ~0.34 s/person).
 
-| Model | Rank-1 [95 % CI] | Rank-5 | mAP | Meaning R1 | s / person | Query |
-|---|---:|---:|---:|---:|---:|---:|
-| PE-B/16 frozen | 47.3 [38.8, 55.8] | 82.2 | 61.9 | 58.9 | 0.044 | 11.9 ms |
-| **PE-B/16 fine-tuned** | **52.7** [44.2, 61.2] | **86.8** | **66.7** | 63.6 | **0.036** | 11.9 ms |
-| PE-L/14 frozen, padded | 51.2 [42.6, 59.7] | 84.5 | 65.8 | **64.3** | 0.293 | 12.5 ms |
+### Deploy cost (RTX 5070, 16-frame clip path)
 
-**GroOT-MOT17** (16 frames, `query_max`, Rank-1 / mAP):
+| Model | Weights MB | s/person | Peak MB | Text ms |
+|---|---:|---:|---:|---:|
+| PE-T/16 | 133 | 0.055 | 218 | 7.8 |
+| PE-S/16 | 166 | 0.076 | 290 | 6.3 |
+| PE-B/16 frozen | 854 | 0.053 | 949 | 12.2 |
+| **PE-B fine-tuned** | **854** | **0.060** | **949** | **8.3** |
+| PE-B text −6 | 710 | 0.057 | 805 | 7.6 |
+| PE-L/14 frozen | 1280 | 0.337 | 1523 | 9.9 |
+| SigLIP 2 So400m | 2167 | 0.850 | 2557 | 17.4 |
 
-| Model | Combined | Appearance |
-|---|---:|---:|
-| PE-B/16 frozen | 24.4 / 35.6 | 24.1 / 34.0 |
-| **PE-B/16 fine-tuned** | 27.9 / **39.6** | **26.7 / 37.5** |
-| PE-L/14 frozen, padded | **29.4** / 39.2 | 25.9 / 37.3 |
+### Vision INT8 PTQ
 
-**Takeaway:** fine-tuned PE-B matches frozen PE-L at about **8× lower
-ingestion cost** (0.036 vs 0.293 s per person). On Alexandria it is
-1.6 Rank-1 points ahead of PE-L; this is a tie within noise (paired difference
-95 % CI [−7.0, +10.1]). It beats frozen PE-B by +5.4 Rank-1 on Alexandria and
-+3.5 Rank-1 / +4.0 mAP on GroOT combined, so both held-out sets move the same
-way. Use **stretched crops** (`--fit native`) for the fine-tuned model:
-padding lowers it to 48.8 Rank-1 on Alexandria, the same as for frozen PE-B.
+Accuracy holds (Alexandria / GroOT Rank-1 no drop). PyTorch fake-quant is
+**slower** and uses more peak VRAM; ship FP16 until TensorRT. Numbers in
+[docs/results.html](docs/results.html#finetune).
 
-Checkpoint: `results/finetune/pe_b16_run_a/best.pt` (local, not in git).
-Reproduce:
+### Text prune (query time)
+
+Drop 6 of 24 text blocks + distill: query **8.6 → 6.8 ms**, frames unchanged,
+Alexandria hard **56.6** / meaning **65.1**. Text −12 and vision −2 failed
+held-out. The ship stays the full fine-tuned PE-B; text −6 is the prune that
+helps queries.
 
 ```bash
-export SHAWAF_PE_B16_FT=results/finetune/pe_b16_run_a/best.pt
+set SHAWAF_PE_B16_FT=results/finetune/pe_b16_run_a2/best.pt
 python scripts/rescore.py --model pe_core_b16_ft --fit native --max-frames 16
-python scripts/ingestion_sweep.py pe_core_b16_ft/n16 --dataset groot:combined --out results/ingestion/groot_sweep.csv
 ```
 
-Plan, data and code: [docs/finetuning_plan.md](docs/finetuning_plan.md).
-Next models to fine-tune: [docs/next_lightweight_models.md](docs/next_lightweight_models.md).
-The full attempt log, including the layer scan, is
-[docs/results.html](docs/results.html).
-
-### Depth pruning the fine-tuned PE-B
-
-Same checkpoint, then whole transformer blocks removed and the smaller model
-distilled back toward it. Vision stays frozen on the text cuts, so galleries
-already encoded with `best.pt` stay valid. A vision cut does not: those
-embeddings have to be recomputed. Ingestion time is the vision encoder.
-Text pruning only shortens the query.
-
-Recovery val is RSTPReid only (teacher 45.7 Rank-1). It is not the mixed
-1,500-identity val in the table above.
-
-| Cut | Val Rank-1 before → after | What got faster | Held-out |
-|---|---|---|---|
-| Text blocks 3, 6, 7, 9, 13, 18 | 35.8 → **46.0** | Query 8.6 → 6.8 ms. Checkpoint 1.71 → 1.42 GB. Frames unchanged. | Alexandria **56.6** (a tie with 52.7 on 129 queries) · GroOT 27.6 |
-| Text, 12 of 24 blocks | 12.1 → **46.0** | Not re-timed | Alexandria **48.8** / mAP 64.5 · meaning Rank-1 59.7. Rank-5 still 86.1. About 4 points under the unpruned fine-tune. |
-| Vision blocks 3 and 7 | 21.1 → 44.4 (still rising at epoch 8) | Frames 1.83 → **1.56 ms** on one paired bench (~15%) | Alexandria **40.3** / mAP 55.5 · meaning Rank-1 48.1. Below frozen PE-B (47.3). |
-
-Without that distillation, vision layers are not optional: skipping the
-cheapest one costs about 11 Rank-1, and skipping two drops the scan to 14.9.
-Middle text blocks mostly cost under 5.
-
-**Conclusion: depth pruning is not a useful speed lever.** Ingestion runs only
-the vision tower, so text cuts do not change it. A 2-block vision cut saves 16%
-of GPU time (2.26 → 1.89 ms/frame, CUDA events, batch 64), which is smaller than
-the ±40% run-to-run spread of the end-to-end timer, and costs ~12 Rank-1.
+Plan: [docs/finetuning_plan.md](docs/finetuning_plan.md) · Backend:
+[docs/backend_packages.md](docs/backend_packages.md).
 
 ### Cheaper ingestion: fewer tokens and fewer frames
 
@@ -233,7 +214,7 @@ input drops tokens without squashing. GPU-only timings (fp16, batch 64):
 | 224×112 | 98 | 0.91 | 2.5× |
 | 192×96 | 72 | 0.64 | 3.5× |
 
-Alexandria with the Run A checkpoint, before any retraining at the new shape:
+Alexandria with an earlier LoRA checkpoint (Run A), before retraining at the new shape:
 
 | Frames | Input | Rank-1 | mAP | s / person |
 |---:|---|---:|---:|---:|
@@ -274,9 +255,10 @@ Pooling (Type A / B / C): see
 | Path | Purpose |
 |---|---|
 | [`shawaf_vlm/`](shawaf_vlm/) | Library: data, models, retrieval, eval |
+| [`ai/packages/`](docs/backend_packages.md) | Backend contract: `index_video`, `search`, `detect_events` |
 | [`scripts/`](scripts/README.md) | Download, index, figures, annotations prep |
 | [`notebooks/`](notebooks/README.md) | Kaggle/Colab benchmarks — [**what’s left to run**](notebooks/README.md) |
-| [`docs/`](docs/ARCHITECTURE.md) | [Protocol & pooling](docs/retrieval_protocol_and_pooling.md), [ingestion speed](docs/ingestion_speed.md), [full scores](docs/full_benchmark_scores.md), [environments](docs/ENVIRONMENTS.md) |
+| [`docs/`](docs/ARCHITECTURE.md) | [Results HTML](docs/results.html), [backend](docs/backend_packages.md), [protocol](docs/retrieval_protocol_and_pooling.md), [full scores](docs/full_benchmark_scores.md) |
 
 **Notebooks:** see [`notebooks/README.md`](notebooks/README.md) (handoff + pending jobs).
 Main files: [`kaggle-zero-shot.ipynb`](notebooks/kaggle-zero-shot.ipynb),
@@ -285,12 +267,12 @@ Main files: [`kaggle-zero-shot.ipynb`](notebooks/kaggle-zero-shot.ipynb),
 
 ## Limitations
 
-Leaderboards are zero-shot. The fine-tuned model is PE-B/16, plus three
-pruned variants of it (text −6, text −12, vision −2); see
-[docs/results.html](docs/results.html). TVPReid and RSTPReid numbers for these
-checkpoints would be in-domain, because their train splits were used. Protocol and pool affect scores. GroOT action captions are
-repetitive. EmbeddingGemma Duke `reid_8fps_n64` pending. TV-MARS captions are
-gated — use the dataset agreement, do not commit caption files.
+Leaderboards are zero-shot unless marked fine-tuned. The shipped fine-tune is
+**PE-B/16** (`pe_core_b16_ft`). Prune numbers and full GPU tables are in
+[docs/results.html](docs/results.html). TVPReid/RSTPReid test scores for the
+fine-tune are in-domain. Protocol and pool affect scores. GroOT action
+captions are repetitive. EmbeddingGemma Duke `reid_8fps_n64` pending. TV-MARS
+captions are gated — use the dataset agreement, do not commit caption files.
 
 ## License
 

@@ -22,14 +22,40 @@ Re-runs are **resume-safe**: finished JSON files are skipped automatically.
 |----------|----------|--------|
 | [`kaggle-zero-shot.ipynb`](kaggle-zero-shot.ipynb) | Kaggle T4 | **Done** for `base`, `extended_modern`, `extended_gme` (scores in README + [`docs/full_benchmark_scores.md`](../docs/full_benchmark_scores.md)) |
 | [`colab_extended_zero_shot.ipynb`](colab_extended_zero_shot.ipynb) | Colab T4 | **Done** for TVPReid-only extended VLMs (checkpoint: `results/checkpoints/extended_zero_shot_4models_3datasets_v1.csv`) |
-| [`embeddinggemma2_tier_a_zero_shot.ipynb`](embeddinggemma2_tier_a_zero_shot.ipynb) | Kaggle T4 | **Partial** — **5** jobs left: TVPReid **Duke** `reid_8fps_n64` only (see below) |
+| [`embeddinggemma2_tier_a_zero_shot.ipynb`](embeddinggemma2_tier_a_zero_shot.ipynb) | Kaggle T4 | **Partial** — **5** jobs left: TVPReid **Duke** `reid_8fps_n64` only; §6 pushes JSON + checkpoint CSV to GitHub (`GH_TOKEN`) |
 | [`activity-net-siglip-irra-xclip-perception.ipynb`](activity-net-siglip-irra-xclip-perception.ipynb) | Kaggle (archived) | **Done** — executed notebook with outputs; ActivityNet table in full scores |
 | [`activity-net-languagebind-internvideo.ipynb`](activity-net-languagebind-internvideo.ipynb) | Kaggle (archived) | **Done** — same |
 | [`pooling_methods_comparison.ipynb`](pooling_methods_comparison.ipynb) | Local / Colab | **Optional** — small TVPReid ablation (change `MODEL` / `DATASET_KEY`) |
 | [`kaggle_finetuning.ipynb`](kaggle_finetuning.ipynb) | Kaggle | **Optional** — InternVideo2-1B-s2 fine-tune on TVPReid train; not part of zero-shot headline |
-| [`finetune_pe_kaggle.ipynb`](finetune_pe_kaggle.ipynb) | Kaggle 2×T4 | **Next for accuracy** — PE-B Run A / PE-L Run B on packaged RSTPReid (+ CUHK); see [`docs/finetuning_plan.md`](../docs/finetuning_plan.md) |
+| [`finetune_pe_kaggle.ipynb`](finetune_pe_kaggle.ipynb) | Kaggle T4 | Fine-tuned PE-B LoRA + SDM; Hub upload; local eval via `scripts/eval_finetuned.py` |
+| [`kaggle_deploy_cost_specialists.ipynb`](kaggle_deploy_cost_specialists.ipynb) | Kaggle T4 | **VRAM / ms** for InternVideo2, IRRA, EmbeddingGemma 2. Regen: `python scripts/gen_deploy_cost_kaggle_notebook.py` |
+| [`kaggle_q1_finalize.ipynb`](kaggle_q1_finalize.ipynb) | Kaggle T4 | **Q1 close-out**: Hub FT + text −6 → Alexandria/GroOT metrics + specialist costs. Regen: `python scripts/gen_kaggle_q1_finalize_notebook.py` |
 
 **Not in this folder:** local demo indexing (`scripts/index_qdrant.py`), CLI eval (`scripts/eval_encoder.py`), local annotations (`scripts/prepare_local_annotations.py`).
+
+### Q1 finalize (Hub weights + private Alexandria)
+
+1. **Alexandria** (private Kaggle dataset already up):
+   `mohamedbassat/shawaf-alexandria-dataset`
+   mounts at
+   `/kaggle/input/datasets/mohamedbassat/shawaf-alexandria-dataset/datasets/alexandria`
+   (needs `prepared/` + `metadata/` + `actions.csv`).
+   Local re-pack: `python scripts/pack_alexandria_kaggle.py`.
+   GroOT is **not** a Kaggle dataset — the notebook pulls
+   [`bassatbassat/GroOT-MOT17`](https://huggingface.co/datasets/bassatbassat/GroOT-MOT17).
+2. **Hub models**
+   - FT: [`bassatbassat/pe-core-b16-person-text-retrieval-a2`](https://huggingface.co/bassatbassat/pe-core-b16-person-text-retrieval-a2)
+   - Text −6: [`…-a2-text-prune-t6`](https://huggingface.co/bassatbassat/pe-core-b16-person-text-retrieval-a2-text-prune-t6)
+3. Run [`kaggle_q1_finalize.ipynb`](kaggle_q1_finalize.ipynb) with input
+   `shawaf-alexandria-dataset` + secret `hugging_face`.
+4. Download `/kaggle/working/q1_finalize/` → merge into `docs/results.html`.
+
+### Deploy cost specialists (InternVideo2 · IRRA · Gemma)
+
+Local `scripts/bench_deploy_cost.py` fails on these (IRRA is 384×128; InternVideo
+pos-embed; Gemma needs transformers 5.x). Covered in Q1 finalize §4, or use
+[`kaggle_deploy_cost_specialists.ipynb`](kaggle_deploy_cost_specialists.ipynb)
+(Part B needs a kernel restart for EmbeddingGemma).
 
 ---
 
@@ -41,9 +67,10 @@ Regenerate from source after editing eval logic: `python scripts/gen_embeddingge
 ### Environment (separate from `base` Kaggle group)
 
 1. GPU **T4**, Internet on.
-2. `pip install -e ".[embeddinggemma2]"` (needs **transformers ≥ 5.19**, **sentence-transformers ≥ 6.1**).
-3. On Kaggle: uninstall **torchcodec** and **torchaudio** if the kernel pulled them in; **restart kernel** before importing `transformers`.
-4. Do **not** reuse a session that already imported an older `transformers` from the `base` group.
+2. Kaggle secret **`GH_TOKEN`** (repo write) so §6 can push JSON + `embeddinggemma2_tier_a_v1.csv`. Optional `hugging_face` for Hub downloads.
+3. `pip install -e ".[embeddinggemma2]"` (needs **transformers ≥ 5.19**, **sentence-transformers ≥ 6.1**).
+4. On Kaggle: uninstall **torchcodec** and **torchaudio** if the kernel pulled them in; **restart kernel** before importing `transformers`.
+5. Do **not** reuse a session that already imported an older `transformers` from the `base` group.
 
 ### How to run (notebook is preconfigured)
 
@@ -76,11 +103,10 @@ The repo checkpoint [`results/checkpoints/embeddinggemma2_tier_a_v1.csv`](../res
 
 ### After EmbeddingGemma finishes
 
-1. Export `/kaggle/working/zero_shot_results/embeddinggemma2/` (Kaggle dataset or copy locally).
-2. Refresh `results/checkpoints/embeddinggemma2_tier_a_v1.csv` from complete JSON (or extend the CSV manually).
-3. Update Duke row in [`docs/full_benchmark_scores.md`](../docs/full_benchmark_scores.md) (remove ‡ footnote) and README limitations line.
-4. Optional: add EmbeddingGemma **video_ms_per_item** to the T4 timing table in full scores (from JSON fields).
-5. Re-run [`scripts/make_figures.py`](../scripts/make_figures.py) if headline figures should include updated Gemma numbers.
+1. §6 (with `GH_TOKEN`) commits JSON under `results/zero_shot_results/embeddinggemma2/` and refreshes `results/checkpoints/embeddinggemma2_tier_a_v1.csv` on the branch. If push was skipped, export `/kaggle/working/zero_shot_results/embeddinggemma2/` + `/kaggle/working/publish/` manually.
+2. Update Duke row in [`docs/full_benchmark_scores.md`](../docs/full_benchmark_scores.md) (remove ‡ footnote) and README limitations line.
+3. Optional: add EmbeddingGemma **video_ms_per_item** to the T4 timing table in full scores (from JSON fields).
+4. Re-run [`scripts/make_figures.py`](../scripts/make_figures.py) if headline figures should include updated Gemma numbers.
 
 ---
 

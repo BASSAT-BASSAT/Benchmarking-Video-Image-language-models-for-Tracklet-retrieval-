@@ -66,9 +66,10 @@ def discover_local_groot() -> Path | None:
 
     kaggle_input = Path("/kaggle/input")
     if kaggle_input.is_dir():
-        for match in kaggle_input.rglob("all-test.jsonl"):
-            if _looks_like_groot_root(match.parent.parent):
-                return match.parent.parent
+        for match in kaggle_input.rglob(f"*-{SPLIT}.jsonl"):
+            root = match.parent.parent
+            if _looks_like_groot_root(root):
+                return root
 
     repo_datasets = Path(__file__).resolve().parents[2] / "datasets" / "GroOT-MOT17"
     for candidate in (
@@ -86,13 +87,17 @@ def _videos_complete(root: Path) -> bool:
 
     import json
 
-    table = root / "metadata" / f"all-{SPLIT}.jsonl"
-    for line in table.read_text(encoding="utf-8").splitlines():
-        if not line.strip():
-            continue
-        video = json.loads(line).get("video")
-        if video and not (root / video).is_file():
-            return False
+    meta = root / "metadata"
+    tables = sorted(meta.glob(f"*-{SPLIT}.jsonl")) if meta.is_dir() else []
+    if not tables:
+        return False
+    for table in tables:
+        for line in table.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            video = json.loads(line).get("video")
+            if video and not (root / video).is_file():
+                return False
     return True
 
 
@@ -125,8 +130,12 @@ def download_groot(
 
 
 def _looks_like_groot_root(path: Path) -> bool:
+    """True if at least one GroOT config split table is present (partial Hub pulls OK)."""
+
     metadata = path / "metadata"
-    return all((metadata / f"{config}-{SPLIT}.jsonl").is_file() for config in CONFIGS)
+    if not metadata.is_dir():
+        return False
+    return any((metadata / f"{config}-{SPLIT}.jsonl").is_file() for config in CONFIGS)
 
 
 def _normalize_config(config: str) -> str:
