@@ -449,10 +449,10 @@
         <tr><td>SigLIP 2 So400m</td><td>2166.8</td><td>53.14</td><td>0.850</td><td>2557</td><td>17.4</td><td class="blank">-</td></tr>
         <tr><td>IRRA (Kaggle T4)</td><td class="blank">-</td><td>5.63</td><td>0.090</td><td>379</td><td>14.5</td><td class="blank">-</td></tr>
         <tr><td>InternVideo2 CLIP-S</td><td class="blank" colspan="5">cost microbench open (pos-embed; encoder now auto-subsamples)</td><td class="blank">-</td></tr>
-        <tr><td>EmbeddingGemma 2</td><td class="blank" colspan="5">pending gemma-gpu / specialists Part B</td><td class="blank">-</td></tr>
+        <tr><td>EmbeddingGemma 2 (Kaggle T4)</td><td class="blank">-</td><td>695.3</td><td>11.12</td><td>1599</td><td>53.4</td><td class="blank">-</td></tr>
       </tbody>
     </table>
-    <p class="note">Local RTX 5070 from <span class="path">deploy_cost.jsonl</span>. Kaggle T4 OOD (Alexandria+GroOT) + IRRA from <span class="path">q1_finalize</span> 2026-12-12. InternVideo2 retrieval scores are in Act 1; only its cost cell is still open.</p>
+    <p class="note">Local RTX 5070 from <span class="path">deploy_cost.jsonl</span>. Kaggle T4 OOD + IRRA from <span class="path">q1_finalize</span>; EmbeddingGemma from <span class="path">deploy_cost_embeddinggemma2.jsonl</span> (2026-12-12). Gemma is far slower than PE-B on the same 16-frame path — keep it as a zero-shot reference, not a deploy candidate.</p>
   </main>
 
   <footer class="close">
