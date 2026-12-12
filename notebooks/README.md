@@ -30,6 +30,7 @@ Re-runs are **resume-safe**: finished JSON files are skipped automatically.
 | [`finetune_pe_kaggle.ipynb`](finetune_pe_kaggle.ipynb) | Kaggle T4 | Fine-tuned PE-B LoRA + SDM; Hub upload; local eval via `scripts/eval_finetuned.py` |
 | [`kaggle_deploy_cost_specialists.ipynb`](kaggle_deploy_cost_specialists.ipynb) | Kaggle T4 | **VRAM / ms** for InternVideo2, IRRA, EmbeddingGemma 2. Regen: `python scripts/gen_deploy_cost_kaggle_notebook.py` |
 | [`kaggle_q1_finalize.ipynb`](kaggle_q1_finalize.ipynb) | Kaggle T4 | **Q1 close-out**: Hub FT + text −6 → Alexandria/GroOT metrics + specialist costs. Regen: `python scripts/gen_kaggle_q1_finalize_notebook.py` |
+| [`kaggle_embeddinggemma_cost.ipynb`](kaggle_embeddinggemma_cost.ipynb) | Kaggle T4 | **EmbeddingGemma 2 VRAM/ms only** (fresh kernel, `.[embeddinggemma2]`). Regen: `python scripts/gen_kaggle_embeddinggemma_cost_notebook.py` |
 
 **Not in this folder:** local demo indexing (`scripts/index_qdrant.py`), CLI eval (`scripts/eval_encoder.py`), local annotations (`scripts/prepare_local_annotations.py`).
 
