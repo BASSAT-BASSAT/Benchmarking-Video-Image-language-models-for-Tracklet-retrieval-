@@ -555,7 +555,7 @@ class InternVideo2S2Encoder:
         import torch
         import torch.nn.functional as F
 
-        frames = frames_to_uint8_tchw(paths).float() / 255.0
+        frames = frames_to_uint8_tchw(paths, size=224).float() / 255.0
         frames = F.interpolate(
             frames,
             size=(224, 224),

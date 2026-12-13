@@ -125,16 +125,27 @@ def load_pil_frames(paths: list[Path]) -> list[Image.Image]:
     return frames
 
 
-def frames_to_uint8_tchw(paths: list[Path]) -> "object":
-    """Stack RGB crops as a uint8 tensor of shape (T, C, H, W)."""
+def frames_to_uint8_tchw(paths: list[Path], size: int | None = None) -> "object":
+    """Stack RGB crops as a uint8 tensor of shape (T, C, H, W).
+
+    Letterboxed tracklets (Alexandria) can mix square crops of different sizes.
+    When the frames of one tracklet differ and ``size`` is given, each frame is
+    resized (bicubic) to ``size x size`` so they stack; same-size tracklets are
+    left untouched, so results on fixed-size datasets do not change.
+    """
 
     import torch
 
-    tensors = []
+    images = []
     for path in paths:
         with Image.open(path) as image:
-            array = np.array(image.convert("RGB"), dtype=np.uint8)
-        tensors.append(torch.from_numpy(array).permute(2, 0, 1).contiguous())
+            images.append(image.convert("RGB"))
+    if size is not None and len({im.size for im in images}) > 1:
+        images = [im.resize((size, size), Image.BICUBIC) for im in images]
+    tensors = [
+        torch.from_numpy(np.array(im, dtype=np.uint8)).permute(2, 0, 1).contiguous()
+        for im in images
+    ]
     return torch.stack(tensors, dim=0)
 
 

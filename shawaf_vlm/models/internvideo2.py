@@ -274,6 +274,16 @@ class InternVideo2Encoder:
                 return value
         return 8
 
+    def _img_size(self) -> int:
+        """Square input side of the vision tower (224 for the Hub CLIP checkpoints)."""
+
+        cfg = getattr(self.model, "config", None)
+        vision = getattr(getattr(cfg, "model", None), "vision_encoder", None)
+        value = getattr(vision, "img_size", None)
+        if value is None and isinstance(vision, dict):
+            value = vision.get("img_size")
+        return int(value) if value else 224
+
     def _select_frame_paths(self, paths: list[Path]) -> list[Path]:
         """Uniform-sample or repeat paths to the checkpoint's temporal length."""
 
@@ -310,7 +320,9 @@ class InternVideo2Encoder:
             batch = videos[start : start + batch_size]
             transformed = []
             for paths in batch:
-                frames = frames_to_uint8_tchw(self._select_frame_paths(list(paths)))
+                frames = frames_to_uint8_tchw(
+                    self._select_frame_paths(list(paths)), size=self._img_size()
+                )
                 video = self.model.transform(frames)
                 transformed.append(video)
 
