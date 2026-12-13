@@ -11,7 +11,6 @@
 | `plot_pareto.py` | Figures | Rank-1 vs ms per tracklet from the sweep CSV → `results/ingestion/pareto.png/.pdf` |
 | `failure_analysis.py` | Analysis | Per-query ranks, miss buckets (duplicate caption, same clip, other clip) and contact sheets |
 | `export_vision_onnx.py` | Speed | Experimental. Export a vision tower to ONNX. `--trt` prints `trtexec` and does not run it |
-| `distill_pe.py` | Speed | Experimental. `--dry-run` checks person crops for PE distillation. Does not train (known checkpoint bug, see `shawaf_vlm/distill/__init__.py`) |
 | `build_finetune_dataset.py` | Fine-tune | Package RSTPReid / TVPReid / CUHK / ICFG → `finetune_data/<source>/` |
 | `prepare_finetune_kaggle.py` | Fine-tune | Download + package RSTPReid + TVPReid train/val (Internet) |
 | `train_pe_finetune.py` | Fine-tune | Run A (PE-B full) / Run B (PE-L last-4 or LoRA) on packaged data |
@@ -25,7 +24,12 @@
 | `smoke_demo_stack.py` | Demo | Quick import / UI structure checks (no server) |
 | `make_figures.py` | Figures | Regenerate `assets/*.png` (base models + `embeddinggemma2_tier_a_v1.csv`) |
 | `prepare_local_annotations.py` | Data | Crop `Annotations/` → `datasets/shawaf_annotations` |
-| `gen_embeddinggemma2_notebook.py` | Notebooks | Regenerate `embeddinggemma2_tier_a_zero_shot.ipynb` |
+| `gen_zero_shot_all_notebook.py` | Notebooks | Regenerate `notebooks/zero_shot_all_kaggle.ipynb` |
+| `gen_finetune_families_notebook.py` | Notebooks | Regenerate `notebooks/finetune_families_kaggle.ipynb` |
+| `eval_protocol.py` | Eval | One model on protocol datasets (metrics, per-query ranks, cost); used by both notebooks |
+| `select_wise_alpha.py` | Fine-tune | WiSE-FT alpha on validation only (RSTPReid val + TVPReid val) |
+| `deploy_compress.py` | Deploy | Vision-tower ms/frame: PyTorch FP16, ONNX Runtime, TensorRT FP16/INT8 |
+| `build_leaderboard.py` | Paper | Every derived number from `results_public/**` -> `docs/leaderboard.md` + `docs/site/data.json` |
 | `env/repair_crowd_gpu_deps.ps1` | Env | Pin Hub + Gradio after a broken demo install |
 
 Run from repository root:
