@@ -112,12 +112,12 @@ def pair(v, top=False):
     return f'<td class="{cls}">{v[0]:.2f}{second}</td>'
 
 
-def bar(v, top_v, top=False):
+def bar(v, top_v, top=False, d=2, unit=""):
     if not isnum(v):
         return num(None)
     w = 100 * v / top_v if top_v else 0
     cls = "n bc top" if top else "n bc"
-    return f'<td class="{cls}"><span class="b" style="--w:{w:.1f}%"></span><span class="bv">{v:.2f}</span></td>'
+    return f'<td class="{cls}"><span class="b" style="--w:{min(w, 100):.1f}%"></span><span class="bv">{v:.{d}f}{unit}</span></td>'
 
 
 def r1ci(v, ci, d=1):
@@ -137,9 +137,10 @@ def wrap_table(cap, inner, cls=""):
             f'<table aria-labelledby="{tid}">{inner}</table></div></div>')
 
 
-def table(cap, head, body, cls=""):
+def table(cap, head, body, cls="", left=()):
+    """left: indexes of text columns whose header stays left-aligned (numeric headers align right)."""
     ncls = ' class="n"'
-    th = "".join(f'<th scope="col"{ncls if i else ""}>{h}</th>' for i, h in enumerate(head))
+    th = "".join(f'<th scope="col"{ncls if i and i not in left else ""}>{h}</th>' for i, h in enumerate(head))
     if not body:
         body = [f'<tr><td colspan="{len(head)}" class="empty">Not run yet.</td></tr>']
     return wrap_table(cap, f'<thead><tr>{th}</tr></thead><tbody>{"".join(body)}</tbody>', cls)
@@ -634,6 +635,647 @@ def lede():
     return "Fine-tuned results on the held-out footage are not run yet."
 
 
+# ------------------------------------------------------------ analysis ----
+# Sections for the analysis experiments (RQ1-RQ4). Data: tables.analysis_* in data.json,
+# which build_leaderboard.py --write-site never touches.
+def T(name):
+    return TB.get(name) or {}
+
+
+def prov_tag():
+    return '<span class="tag todo">Provisional</span> '
+
+
+def prov_callout():
+    lab = T("analysis_overview").get("provisional_label") or "Provisional local run."
+    return f'<p class="callout warn"><b>Provisional.</b> {e(lab)} Hatched cells wait for that run.</p>'
+
+
+def kaggle_tag():
+    return '<span class="tag done">Kaggle</span> '
+
+
+def match_cell(v):
+    if v is None:
+        return num(None)
+    return '<td><span class="tag done">match</span></td>' if v else '<td><span class="tag">no match</span></td>'
+
+
+def ptxt(p):
+    if not isnum(p):
+        return num(None)
+    return f'<td class="n">{"&lt;0.001" if p < 0.001 else f"{p:.3f}"}</td>'
+
+
+def lv_label(r):
+    return f"L{at(r, 1)}" if at(r, 0) == "cumulative" else {"loo": "Leave one out", "appearance_only": "Appearance only",
+                                                            "action_only": "Action only", "original": "Original caption"}.get(at(r, 0), at(r, 0))
+
+
+SLOT_NAMES = {"age_gender": "age and gender", "upper": "+ upper clothes", "lower": "+ lower clothes", "hair_face": "+ hair and face",
+              "extras_posture": "+ extras and posture", "action": "+ action", "-upper": "without upper clothes", "-action": "without the action",
+              "appearance": "everything but the action", "original": "audited caption, verbatim"}
+
+
+def t_ladder():
+    ng = tmeta("analysis_ladder", "n_gallery")
+    body = []
+    for r in rows("analysis_ladder"):
+        sub = SLOT_NAMES.get(at(r, 2), str(at(r, 2) or "")) + (" (no new text for this tracklet)" if at(r, 4) else "")
+        body.append(tr([th_row(lv_label(r), sub), txt(f'"{at(r, 3)}"', "w"), num(at(r, 5), 0), num(at(r, 6), 0), num(at(r, 7), 0)]))
+    cap = (f"One real tracklet, {e(str(tmeta('analysis_ladder', 'track_id') or ''))}, from the public captions. Each level adds one group of "
+           f"details. The numbers count how many of the {ng if ng is not None else '?'} gallery tracklets fit the text under each rule. "
+           "No image is shown: the frames are private.")
+    return table(cap, ["Level", "Query", "Strict", "Coarse", "Lenient"], body, "ladder", left={1})
+
+
+def t_ladder_other():
+    body = []
+    for r in rows("analysis_ladder_other"):
+        sub = SLOT_NAMES.get(at(r, 2), str(at(r, 2) or "").replace("_", " ")) if at(r, 0) != "action_only" else "\"a person\" + the action"
+        body.append(tr([th_row(lv_label(r), sub), txt(f'"{at(r, 3)}"', "w"), num(at(r, 5), 0), num(at(r, 6), 0), num(at(r, 7), 0)]))
+    return table("The same tracklet under the other schemes. Leave one out drops one group from the full template; the original caption "
+                 "is the audited sentence itself.", ["Scheme", "Query", "Strict", "Coarse", "Lenient"], body, "ladder", left={1})
+
+
+def t_rules():
+    body = [tr([txt(f'"{at(r, 0)}"'), txt(f'"{at(r, 1)}"'), match_cell(at(r, 2)), match_cell(at(r, 3)), match_cell(at(r, 4)),
+                txt(at(r, 5), "w")]) for r in rows("analysis_rule_examples")]
+    return table("When does a candidate count as fitting the query? Illustrative pairs for one slot (upper clothes).",
+                 ["Query says", "Candidate says", "Strict", "Coarse", "Lenient", "Why"], body, left={1, 2, 3, 4, 5})
+
+
+def t_chance():
+    n = tmeta("analysis_chance_example", "n_gallery")
+    body = [tr([th_row(f'"{at(r, 0)}"'), num(at(r, 1), 0), bar(at(r, 2), 100, d=0, unit="%")]) for r in rows("analysis_chance_example")]
+    return table(f"Illustrative only, not data: an imaginary gallery of {n} tracklets. A random ranking puts a fitting tracklet first "
+                 "with probability n_pos / gallery size.", ["Query", "Tracklets that fit", "Chance Rank-1"], body, "narrow")
+
+
+AMB_DS = (("alexandria:all", "Alexandria"), ("tvpreid:prid", "PRID"), ("tvpreid:ilids", "iLIDS"), ("tvpreid:duke", "Duke"))
+
+
+def amb_cell(x, rule):
+    if x is None:
+        return '<td class="n soft">no queries</td>'
+    v = x.get(rule)
+    if not isnum(v):
+        return num(None)
+    med = f' <span class="soft">({x["coarse_median"]:g})</span>' if rule == "coarse" and isnum(x.get("coarse_median")) else ""
+    return f'<td class="n">{v:.1f}{med}</td>'
+
+
+def amb_gallery(i):
+    for r in rows("analysis_ambiguity"):
+        x = at(r, 2 + i)
+        if isinstance(x, dict) and isnum(x.get("n_gallery")):
+            return x["n_gallery"]
+    return None
+
+
+def t_ambiguity():
+    heads = ["Level"] + [f"{lab}<span class=sub>gallery {amb_gallery(i)}</span>" for i, (_, lab) in enumerate(AMB_DS)]
+    body = [tr([th_row(at(r, 1))] + [amb_cell(at(r, 2 + i), "coarse") for i in range(len(AMB_DS))]) for r in rows("analysis_ambiguity")]
+    return table("Coarse rule: mean number of gallery tracklets that fit a query, median in brackets. Model-free: no encoder is involved."
+                 + note("analysis_ambiguity"), heads, body)
+
+
+def t_ambiguity_all():
+    head = ('<tr><th scope="col" rowspan="2">Level</th>' + "".join(f'<th scope="colgroup" colspan="3" class="grp-h">{lab}</th>' for _, lab in AMB_DS)
+            + "</tr><tr>" + "".join('<th scope="col" class="n">Strict</th><th scope="col" class="n">Coarse</th><th scope="col" class="n">Lenient</th>'
+                                    for _ in AMB_DS) + "</tr>")
+    body = []
+    for r in rows("analysis_ambiguity"):
+        cells = [th_row(at(r, 1))]
+        for i in range(len(AMB_DS)):
+            x = at(r, 2 + i)
+            for rule in ("strict", "coarse", "lenient"):
+                cells.append('<td class="n soft">-</td>' if x is None else num((x or {}).get(rule), 1))
+        body.append(tr(cells))
+    return wrap_table("All three rules, mean n_positives. The rules nest: strict fits fewest, lenient most.",
+                      f'<thead>{head}</thead><tbody>{"".join(body)}</tbody>')
+
+
+def amb_val(ds, key, field):
+    for r in rows("analysis_ambiguity"):
+        if at(r, 0) == key:
+            i = [d for d, _ in AMB_DS].index(ds)
+            return (at(r, 2 + i) or {}).get(field)
+    return None
+
+
+def p_ambiguity():
+    a0, a1 = amb_val("alexandria:all", "cumulative|0|age_gender", "coarse"), amb_val("alexandria:all", "cumulative|1|upper", "coarse")
+    ne = {d: amb_val(d, "cumulative|5|action", "n_added_empty") for d, _ in AMB_DS}
+    nq = {d: amb_val(d, "cumulative|5|action", "n_queries") for d, _ in AMB_DS}
+    act = []
+    for d, lab in AMB_DS[1:]:
+        if isnum(ne[d]) and isnum(nq[d]):
+            act.append(f"{lab} {nq[d] - ne[d]} of {nq[d]}")
+    il = amb_val("tvpreid:ilids", "cumulative|5|action", "coarse")
+    out = []
+    if isnum(a0) and isnum(a1):
+        out.append(f"On Alexandria, upper clothes do most of the work: the coarse set shrinks from {a0:.1f} to {a1:.1f} tracklets at L1, "
+                   "and later levels only trim it.")
+    if act:
+        out.append("TVPReid captions rarely state an action. The action level adds text for " + ", ".join(act) + " queries. "
+                   "So appearance against action is only testable on Alexandria; on TVPReid the ladder is an appearance-only replication.")
+    if isnum(il):
+        out.append(f"iLIDS stays ambiguous even with every detail (about {il:.1f} coarse positives): many people there are "
+                   "\"a man in a black jacket, black trousers and black shoes\".")
+    return "".join(f"<p>{x}</p>" for x in out)
+
+
+def t_parser():
+    def trip(v):
+        if not isinstance(v, list) or not all(isnum(x) for x in v):
+            return num(None)
+        return f'<td class="n">{v[0]:.3f}<span class="sl"> / </span>{v[1]:.3f}<span class="sl"> / </span>{v[2]:.3f}</td>'
+    body = [tr([th_row(at(r, 0), at(r, 2)), num(at(r, 1), 0), trip(at(r, 3)), trip(at(r, 4))]) for r in rows("analysis_parser")]
+    return table("Rule-based caption parser against hand-written slots: agreement / precision / recall, macro over slots. The two first-pass "
+                 "rows are the honest out-of-sample estimate.", ["Set", "Captions", "Strict agreement / P / R", "Coarse agreement / P / R"], body)
+
+
+def t_spec():
+    R = rows("analysis_specificity")
+    top = vmax([at(r, 1) for r in R], 100)
+    body = [tr([th_row(at(r, 0), f"n = {at(r, 6)}" if isnum(at(r, 6)) and at(r, 6) != at(R[0], 6) else ""), bar(at(r, 1), top, d=1),
+                num(at(r, 2), 1), num(at(r, 3), 1), num(at(r, 4), 1), num(at(r, 5), 1), num(at(r, 7), 1), num(at(r, 8), 1), num(at(r, 9), 1)])
+            for r in R]
+    model = e(str(tmeta("analysis_specificity", "model") or ""))
+    head = ('<tr><th scope="col" rowspan="2">Level</th><th scope="colgroup" colspan="3" class="grp-h">Target R1, Alexandria, by gallery</th>'
+            '<th scope="colgroup" colspan="2" class="grp-h">Coarse rule, Alexandria</th>'
+            '<th scope="colgroup" colspan="3" class="grp-h">Target R1, TVPReid (Kaggle)</th></tr><tr>'
+            '<th scope="col" class="n">Protocol</th><th scope="col" class="n">Ordered8</th><th scope="col" class="n">Single frame</th>'
+            '<th scope="col" class="n">R1, chance-corrected</th><th scope="col" class="n">n_pos</th>'
+            '<th scope="col" class="n">PRID</th><th scope="col" class="n">iLIDS</th><th scope="col" class="n">Duke</th></tr>')
+    cap = (f"{prov_tag()}{model}, person-level target Rank-1 (own tracklet or any tracklet of the same person) by query level, "
+           "on three galleries. Coarse R1 chance-corrected is x100: 0 = random, 100 = perfect.")
+    return wrap_table(cap, f'<thead>{head}</thead><tbody>{"".join(body)}</tbody>')
+
+
+def t_qtokens():
+    body = [tr([th_row(at(r, 0)), num(at(r, 1), 0), num(at(r, 2), 0), num(at(r, 3), 0)]) for r in rows("analysis_tokens")]
+    return table("Template queries against PE-Core's text context." + note("analysis_tokens"),
+                 ["Dataset", "Longest query, tokens", "Queries over the limit", "Queries"], body, "narrow")
+
+
+# --- temporal
+def fseq(labels, cls=None):
+    cls = cls or {}
+    return ('<span class="fseq">' + "".join(f'<i class="{cls.get(i, "")}">{e(str(x))}</i>' for i, x in enumerate(labels)) + "</span>")
+
+
+def temporal_schematic():
+    s = tmeta("analysis_temporal", "schematic") or {}
+    n, w, st, mf = s.get("clip_frames"), s.get("window"), s.get("stride"), s.get("max_frames")
+    if not all(isinstance(v, int) for v in (n, w, st, mf)):
+        return '<p class="soft">Schematic settings missing.</p>'
+    mid = n // 2
+    shuf = s.get("example_shuffle") or list(range(1, n + 1))
+    wins = [(a, a + w) for a in range(0, mf - w + 1, st)]
+    proto = "".join(f'<i style="grid-column:{i + 1}">f{i + 1}</i>' for i in range(mf))
+    proto += "".join(f'<span class="fbr" style="grid-column:{a + 1} / {b + 1};grid-row:{k + 2}">window {k + 1}</span>'
+                     for k, (a, b) in enumerate(wins))
+    rowsx = [
+        ("protocol", "Frozen protocol (reference)", f'<span class="fseq fgrid" style="--n:{mf}">{proto}</span>',
+         f"Up to {mf} frames cut into overlapping windows of {w} (stride {st}); each window is one vector and the query scores the best window."),
+        ("single", "One frame", fseq([f"f{mid}"], {0: "mid"}), "The middle frame alone. How far does appearance in a single frame go?"),
+        ("repeat8", f"One frame x{n}", fseq([f"f{mid}"] * n, {i: "mid" for i in range(n)}),
+         "The same pixels as single, but shaped like a video. Separates \"more frames\" from \"more information\"."),
+        ("ordered8", f"{n} frames in order", fseq([f"f{i + 1}" for i in range(n)]), "Frames spread over the whole tracklet, in time order."),
+        ("shuffled8", f"The same {n}, shuffled", fseq([f"f{i}" for i in shuf]),
+         "Same frames, order destroyed (fixed seed per tracklet). If a model reads motion, this should hurt."),
+        ("reversed8", f"The same {n}, reversed", fseq([f"f{i}" for i in range(n, 0, -1)]),
+         "Same frames played backwards: sitting down becomes standing up."),
+    ]
+    out = ['<div class="tw stack"><p class="tcap" id="tsch">What the encoder sees for one tracklet in each condition. Boxes are frames of a schematic '
+           f'tracklet, f1 the first; f{mid} is the middle frame. Schematic only: no real frames are shown.</p>'
+           '<div class="ts" tabindex="0" role="region" aria-labelledby="tsch"><table aria-labelledby="tsch"><thead><tr><th scope="col">Condition</th>'
+           '<th scope="col">Frames fed to the encoder</th><th scope="col">What it tests</th></tr></thead><tbody>']
+    for key, lab, seq, what in rowsx:
+        out.append(f'<tr><th scope="row"><code>{key}</code><span class="sub">{e(lab)}</span></th><td>{seq}</td><td class="w">{e(what)}</td></tr>')
+    out.append("</tbody></table></div></div>")
+    return "".join(out)
+
+
+def t_sanity():
+    body = []
+    for r in rows("analysis_sanity"):
+        passed, exp = at(r, 5), at(r, 6)
+        if exp is False:
+            chk = '<td><span class="tag">not expected (video)</span></td>'
+        elif passed is True and at(r, 4):
+            chk = '<td><span class="tag done">identical</span></td>'
+        elif passed is None:
+            chk = num(None)
+        else:
+            chk = '<td><span class="tag todo">differs</span></td>'
+        body.append(tr([th_row(at(r, 0)), txt(at(r, 1)), num(at(r, 2), 4), num(at(r, 3), 2), chk]))
+    tol = tmeta("analysis_sanity", "tolerance")
+    return table(f"{prov_tag()}Order-invariance check. Equal means features within {tol} and the same Rank-1.",
+                 ["Model", "Pair", "Max feature difference", "Rank-1 change", "Result"], body, left={1, 4})
+
+
+def t_temporal():
+    body, prev = [], None
+    for r in rows("analysis_temporal"):
+        m = at(r, 0)
+        cls = "grp" if m != prev and prev is not None else ""
+        prev = m
+        name = f'<th scope="row">{e(str(at(r, 2)))}<span class="sub">{e(str(m))} ({e(str(at(r, 1)))})</span></th>'
+        body.append(tr([name, num(at(r, 3), 1), num(at(r, 4), 1), num(at(r, 5), 1), num(at(r, 6), 1), num(at(r, 7), 4), num(at(r, 8), 1),
+                        num(at(r, 9), 1)], cls))
+    head = ('<tr><th scope="col" rowspan="2">Condition, model</th><th scope="colgroup" colspan="5" class="grp-h">Alexandria, local</th>'
+            '<th scope="colgroup" colspan="2" class="grp-h">Kaggle</th></tr><tr>'
+            '<th scope="col" class="n">Full caption R1</th><th scope="col" class="n">Appearance only</th><th scope="col" class="n">Action only</th>'
+            '<th scope="col" class="n">Person R1</th><th scope="col" class="n">s / tracklet</th>'
+            '<th scope="col" class="n">GroOT action</th><th scope="col" class="n">TVPReid PRID</th></tr>')
+    cap = (f"{prov_tag()}Tracklet Rank-1 per condition unless stated. Full caption = audited v2; appearance only and action only are the "
+           "same captions split in two. s / tracklet includes decode on a shared laptop GPU." + note("analysis_temporal"))
+    return wrap_table(cap, f'<thead>{head}</thead><tbody>{"".join(body)}</tbody>')
+
+
+def temporal_val(model_prefix, cond, i):
+    for r in rows("analysis_temporal"):
+        if str(at(r, 0)).startswith(model_prefix) and at(r, 2) == cond:
+            return at(r, i)
+    return None
+
+
+def p_temporal():
+    out = []
+    pe = [temporal_val("Perception", c, 3) for c in ("single", "ordered8", "protocol")]
+    iv = [temporal_val("InternVideo2", c, 3) for c in ("ordered8", "shuffled8", "reversed8")]
+    if all(isnum(v) for v in pe):
+        pm = e(str(temporal_val("Perception", "single", 0)))
+        out.append(f"For {pm}, one frame gives {pe[0]:.1f} Rank-1, the ordered clip over the whole tracklet {pe[1]:.1f}, and the protocol windows "
+                   f"{pe[2]:.1f}. More views of the person help even for an image encoder: that is more appearance evidence, not motion.")
+    nq = (DATA.get("meta") or {}).get("alexandria_queries")
+    if all(isnum(v) for v in iv):
+        q = f", and one query is {100 / nq:.2f} points" if isnum(nq) and nq else ""
+        out.append(f"For InternVideo2, a video encoder, shuffling or reversing the frames moves Rank-1 between {min(iv):.1f} and {max(iv):.1f}: "
+                   f"a spread of {max(iv) - min(iv):.1f} points{q}. On this local run, frame order does not visibly matter.")
+    return "".join(f"<p>{x}</p>" for x in out)
+
+
+def t_motion_counts():
+    body = [tr([th_row(at(r, 0)), num(at(r, 1), 0), num(at(r, 2), 0), num(at(r, 3), 0), num(at(r, 4), 0), num(at(r, 5), 0), num(at(r, 6), 0)])
+            for r in rows("analysis_motion_counts")]
+    head = ('<tr><th scope="col" rowspan="2">Query set</th><th scope="colgroup" colspan="4" class="grp-h">Dynamic (needs motion)</th>'
+            '<th scope="col" rowspan="2" class="n">Static</th><th scope="col" rowspan="2" class="n">Excluded</th></tr><tr>'
+            '<th scope="col" class="n">Strong cue</th><th scope="col" class="n">Partial cue</th><th scope="col" class="n">Weak cue</th>'
+            '<th scope="col" class="n">Total</th></tr>')
+    return wrap_table("Action-only queries per class under motion rule v1. Excluded = no action stated.",
+                      f'<thead>{head}</thead><tbody>{"".join(body)}</tbody>')
+
+
+def t_motion_examples():
+    body = []
+    for r in rows("analysis_motion_examples"):
+        nm = at(r, 2)
+        tag = {"yes": '<span class="tag done">dynamic</span>', "no": '<span class="tag">static</span>'}.get(nm, '<span class="tag todo">excluded</span>')
+        src = "Alexandria action class" if at(r, 0) == "alexandria" else "GroOT phrase"
+        body.append(tr([th_row(f'"{at(r, 1)}"', src), f"<td>{tag}</td>", txt(at(r, 3) or "-"), txt(at(r, 4), "w")]))
+    return table("Example phrases and how rule v1 labels them. The cue column says how much one frame usually shows of a dynamic action.",
+                 ["Action phrase", "Class", "Single-frame cue", "Reason"], body, left={1, 2, 3})
+
+
+def t_motion_results():
+    body = [tr([th_row(at(r, 1), at(r, 0)), num(at(r, 2)), num(at(r, 3)), num(at(r, 4)), num(at(r, 5))]) for r in rows("analysis_motion_results")]
+    return table("Action-only Rank-1 by motion class (rule v1). " + e(tmeta("analysis_motion_results", "note") or ""),
+                 ["Condition, model", "Static", "Dynamic, strong cue", "Dynamic, partial cue", "Dynamic, weak cue"], body)
+
+
+def p_motion_weak():
+    wb = tmeta("analysis_motion_counts", "alexandria_weak_breakdown") or []
+    if not wb:
+        return ""
+    tot = sum(n for _, n in wb if isnum(n))
+    top = max(wb, key=lambda x: x[1] if isnum(x[1]) else -1)
+    return (f"<p><b>Limitation.</b> Alexandria's weak-cue group, where order should matter most, has {tot} queries and {top[1]} of them are "
+            f"\"{e(str(top[0]))}\". A result there is mostly a result about talking. GroOT's weak-cue group (crossing, pacing, wandering) "
+            "is more varied but small.</p>")
+
+
+def svg_budget(kind):
+    """kind 'r1': Rank-1 (tracklet, person) vs frames; kind 'cost': s/tracklet vs frames. x is log2 frames."""
+    R = [r for r in rows("analysis_frame_budget") if isnum(at(r, 0))]
+    xs = [at(r, 0) for r in R] or tmeta("analysis_frame_budget_cfg", "rows") or []
+    W, H, L, Rt, Tp, B = 360, 230, 40, 14, 14, 56
+    if kind == "r1":
+        series = [("Tracklet R1", "s1", 1), ("Person R1", "s2", 2)]
+        vals = [at(r, i) for r in R for _, _, i in series if isnum(at(r, i))]
+        lo = max(0, math.floor((min(vals) if vals else 0) / 10) * 10)
+        hi = min(100, math.ceil((max(vals) if vals else 100) / 10) * 10)
+        step = 10
+        fmtv = lambda v: f"{v:g}"  # noqa: E731
+        ylab = "Rank-1"
+    else:
+        series = [("s / tracklet", "s1", 4)]
+        vals = [at(r, 4) for r in R if isnum(at(r, 4))]
+        top = max(vals) if vals else 0.05
+        mag = 10 ** math.floor(math.log10(top)) if top > 0 else 0.01
+        step = mag if top / mag <= 5 else 2 * mag
+        lo, hi = 0, step * math.ceil(top / step)
+        fmtv = lambda v: f"{v:g}"  # noqa: E731
+        ylab = "seconds per tracklet"
+    if hi <= lo:
+        hi = lo + (step or 1)
+    lx = [math.log2(v) for v in xs if isnum(v) and v > 0] or [0, 4]
+    x0, x1 = min(lx), max(lx) if max(lx) > min(lx) else min(lx) + 1
+    x = lambda f: L + (math.log2(f) - x0) / (x1 - x0) * (W - L - Rt)  # noqa: E731
+    y = lambda v: Tp + (hi - v) / (hi - lo) * (H - Tp - B)  # noqa: E731
+    tid = f"fb-{kind}"
+    desc = "; ".join(f"{at(r, 0)} frames: " + ", ".join(f"{n} {at(r, i)}" for n, _, i in series) for r in R) or "not run yet"
+    g = [f'<svg class="chart" viewBox="0 0 {W} {H}" role="img" aria-labelledby="{tid}"><title id="{tid}">Frame budget, {e(ylab)} by frames per tracklet: {e(desc)}.</title>']
+    v = lo
+    while v <= hi + 1e-9:
+        g.append(f'<line class="grid" x1="{L}" x2="{W - Rt}" y1="{y(v):.1f}" y2="{y(v):.1f}"/><text class="ax" x="{L - 6}" y="{y(v) + 4:.1f}" text-anchor="end">{fmtv(round(v, 4))}</text>')
+        v += step
+    for f in xs:
+        if isnum(f) and f > 0:
+            g.append(f'<text class="ax" x="{x(f):.1f}" y="{y(lo) + 16:.1f}" text-anchor="middle">{f:g}</text>')
+    g.append(f'<text class="ax" x="{L}" y="{y(lo) + 32:.1f}">frames per tracklet (log scale); {e(ylab)}</text>')
+    if not R:
+        g.append(nr_panel(W, H, L, Rt, Tp, y(lo)))
+    else:
+        lx_, ly_ = L, H - 8
+        for n, cls, i in series:
+            pts = [(at(r, 0), at(r, i)) for r in R if isnum(at(r, i))]
+            for p0, p1 in zip(pts, pts[1:]):
+                g.append(f'<line class="{cls}" x1="{x(p0[0]):.1f}" y1="{y(p0[1]):.1f}" x2="{x(p1[0]):.1f}" y2="{y(p1[1]):.1f}"/>')
+            for j, (f, val) in enumerate(pts):
+                g.append(f'<circle class="{cls}d" cx="{x(f):.1f}" cy="{y(val):.1f}" r="3"/>')
+                if kind == "cost" or n.startswith("Tracklet"):
+                    anc, dx = ("start", 6) if j == 0 else (("end", -6) if j == len(pts) - 1 else ("middle", 0))
+                    ty = y(val) + 16 if kind == "r1" else y(val) - 8  # tracklet labels below: the person line runs above
+                    g.append(f'<text class="vl" x="{x(f) + dx:.1f}" y="{ty:.1f}" text-anchor="{anc}">{val:g}</text>')
+            if len(series) > 1:
+                g.append(f'<line class="{cls}" x1="{lx_}" x2="{lx_ + 16}" y1="{ly_}" y2="{ly_}"/><text class="ax" x="{lx_ + 21}" y="{ly_ + 4}">{e(n)}</text>')
+                lx_ += 120
+    g.append("</svg>")
+    return "".join(g)
+
+
+def p_budget_intro():
+    b = [v for v in (tmeta("analysis_frame_budget_cfg", "rows") or rows("analysis_frame_budget_cfg")) if isnum(v)]
+    if not b:
+        return "<p>Protocol windows with a cap on frames per tracklet.</p>"
+    return (f"<p>The protocol windows, with at most {', '.join(f'{v:g}' for v in b[:-1])} or {b[-1]:g} frames per tracklet. {b[-1]:g} is the "
+            "protocol itself. Fewer frames means less evidence but cheaper ingestion.</p>")
+
+
+def t_frame_budget():
+    R = rows("analysis_frame_budget")
+    full = max((at(r, 0) for r in R if isnum(at(r, 0))), default=None)
+    body = [tr([th_row(f"{at(r, 0)} frame{'' if at(r, 0) == 1 else 's'}", "the protocol" if at(r, 0) == full else ""), num(at(r, 1), 1), num(at(r, 2), 1), num(at(r, 3), 3),
+                num(at(r, 4), 4), num(at(r, 5), 1)]) for r in R]
+    return table(f"{prov_tag()}{e(str(tmeta('analysis_frame_budget', 'model') or ''))}, Alexandria audited captions." + note("analysis_frame_budget"),
+                 ["Frames per tracklet", "Tracklet R1", "Person R1", "ms / frame", "s / tracklet", "GroOT combined (Kaggle)"], body)
+
+
+# --- statistics
+def p_stats_example():
+    x = T("analysis_stats_example")
+    need = ("n", "a_hits", "b_hits", "a_only", "b_only", "a_ci", "b_ci", "p_mcnemar")
+    if not all(k in x for k in need):
+        return ""
+    n, a, b = x["n"], x["a_hits"], x["b_hits"]
+    return (f'<div class="callout"><p><b>Worked example (illustrative, not data).</b> Two models answer the same {n} queries. Model A ranks the '
+            f"right tracklet first on {a}, model B on {b}. Their separate 95% intervals are {x['a_ci'][0]:g} to {x['a_ci'][1]:g} and "
+            f"{x['b_ci'][0]:g} to {x['b_ci'][1]:g}: they overlap, and it is tempting to call it a tie.</p>"
+            f"<p>But the queries are shared. Most are hit by both or missed by both, and those say nothing about which model is better. "
+            f"Only the disagreements count: A alone is right on {x['a_only']} queries, B alone on {x['b_only']}. If the models were equal, a "
+            f"{x['a_only']}-to-{x['b_only']} split would be rare: the exact McNemar p is {x['p_mcnemar']:.3f}. Paired, the difference is "
+            "clear; unpaired intervals hid it.</p></div>")
+
+
+def p_stats_methods():
+    x = T("analysis_stats_alexandria")
+    nb, npm, m, a = x.get("n_boot"), x.get("n_perm"), x.get("margin"), x.get("alpha")
+    nb = f"{nb:,}" if isnum(nb) else "?"
+    npm = f"{npm:,}" if isnum(npm) else "?"
+    m = f"{m:g}" if isnum(m) else "?"
+    items = [
+        f"<b>Paired bootstrap CI.</b> Resample queries ({nb} times) and recompute the Rank-1 difference. Queries of the same person move "
+        "together (person-cluster bootstrap), because one person filmed in several clips is not several independent tests.",
+        "<b>Exact McNemar test.</b> Uses only the disagreeing queries, as in the example above. It assumes independent queries, so it is reported "
+        "next to the primary test, not instead of it.",
+        f"<b>Cluster sign-flip test (primary).</b> If the models were equal, swapping their labels inside a person cluster would change nothing. "
+        f"Flip each cluster at random {npm} times and see how often the difference is as large as observed.",
+        "<b>Holm correction.</b> Every model is compared with the same reference, so many tests run at once. Holm raises the p-values to keep the "
+        + (f"chance of any false alarm at {100 * a:g}%." if isnum(a) else "chance of any false alarm at the stated level."),
+        "<b>Cohen's h.</b> Effect size for two proportions: about 0.2 small, 0.5 medium, 0.8 large.",
+        f"<b>Non-inferiority, margin {m} Rank-1 points (confirmed by the author).</b> Is a faster model at most {m} points worse? Yes only if the "
+        + (f"one-sided {100 * (1 - a):g}% " if isnum(a) else "one-sided ")
+        + f"lower bound of the difference is above -{m}. This is the only test here that can support \"as good as\".",
+    ]
+    return '<ul class="items">' + "".join(f"<li>{i}</li>" for i in items) + "</ul>"
+
+
+def t_stats_alex():
+    x = T("analysis_stats_alexandria")
+    body = []
+    for r in rows("analysis_stats_alexandria"):
+        ref = at(r, 11) == "reference"
+        ci = at(r, 4)
+        dcell = (num(None) if not isnum(at(r, 3)) else
+                 f'<td class="n">{at(r, 3):+.1f} <span class="soft">[{ci[0]:+.1f}, {ci[1]:+.1f}]</span></td>' if isinstance(ci, list) else num(at(r, 3), 1))
+        dash = '<td class="n soft">-</td>'
+        if ref:
+            body.append(tr([th_row(at(r, 0), "reference, top group"), num(at(r, 1), 1), num(at(r, 2), 1)] + [dash] * 6, "grp"))
+            continue
+        sub = "top group" if at(r, 10) is False else ""
+        body.append(tr([th_row(at(r, 0), sub), num(at(r, 1), 1), num(at(r, 2), 1), dcell, txt(at(r, 5), "n"), ptxt(at(r, 6)), ptxt(at(r, 7)),
+                        num(at(r, 8), 2), num(at(r, 9), 1)]))
+    cap = (f"Alexandria, tracklet level, audited captions, n = {x.get('n_queries')} queries in {(x.get('clusters') or {}).get('person')} person "
+           f"clusters. Reference: {e(str(x.get('reference')))}. Delta = model minus reference, Rank-1 points, with the person-cluster 95% CI. "
+           "Top group = not distinguishable from the reference after Holm. ms / frame from the Kaggle result files.")
+    return table(cap, ["Model", "Rank-1", "ms / frame", "Delta [95% CI]", "Only model / only ref", "McNemar p, Holm", "Sign-flip p, Holm",
+                       "Cohen's h", "NI lower bound"], body)
+
+
+def t_stats_other():
+    body = []
+    for r in rows("analysis_stats_other"):
+        ci = at(r, 9)
+        ru = (f"{e(str(at(r, 7)))}: {at(r, 8):+.1f} [{ci[0]:+.1f}, {ci[1]:+.1f}]" if isnum(at(r, 8)) and isinstance(ci, list) else None)
+        body.append(tr([th_row(at(r, 0), f"{at(r, 1)} queries, {at(r, 2)} persons"), txt(f"{at(r, 3)} ({at(r, 4)})"),
+                        txt(", ".join(at(r, 5) or []), "w"), txt(", ".join(at(r, 6) or []) or "none"), txt(ru)]))
+    return table("Public sets, same method. Reference = best Rank-1 on that set." + note("analysis_stats_other"),
+                 ["Dataset", "Reference (Rank-1)", "Indistinguishable group", "Equivalent within the margin", "Runner-up, delta [CI]"], body,
+                 left={1, 2, 3, 4})
+
+
+def p_stats_power():
+    x = T("analysis_stats_alexandria")
+    hw, m = x.get("ci_halfwidth_range") or [None, None], x.get("margin")
+    best = None
+    for r in rows("analysis_stats_alexandria"):
+        if isnum(at(r, 9)) and (best is None or at(r, 9) > at(best, 9)):
+            best = r
+    out = []
+    if isnum(hw[0]) and isnum(hw[1]):
+        out.append(f"<p><b>Power.</b> With n = {x.get('n_queries')}, a Rank-1 difference has a 95% interval of about plus or minus "
+                   f"{hw[0]:.1f} to {hw[1]:.1f} points (person-cluster bootstrap, across the comparisons above).")
+        if best is not None and isnum(m):
+            out.append(f" Even {e(str(at(best, 0)))}, only {abs(at(best, 3)):.1f} points behind, has a non-inferiority lower bound of "
+                       f"{at(best, 9):.1f}, below -{m:g}. So no model can be shown non-inferior on Alexandria alone; the public sets, "
+                       "with thousands of queries, have to carry \"as good as\" claims.")
+        out.append("</p>")
+    mm, nm, ni = x.get("missing_models") or [], x.get("n_missing"), x.get("n_in_group")
+    if mm:
+        out.append(f'<p class="soft">Computed {e(str(x.get("generated") or "")[:10])} on the Kaggle zero-shot results (not provisional), with '
+                   f"{nm} of the {ni} zero-shot models still missing: {e(', '.join(mm))}. Re-run step 4 below when they land."
+                   + (f" Excluded as known broken: {e(', '.join(x.get('excluded_broken') or []))}." if x.get("excluded_broken") else "")
+                   + "</p>")
+    return "".join(out)
+
+
+# --- deployment
+def t_deploy_local():
+    x = T("analysis_deploy")
+    fps = x.get("sample_fps")
+    sn = f'{x["online_search_n"]:,}' if isnum(x.get("online_search_n")) else "the largest"
+
+    def pq(a, b, d=2):
+        return f'<td class="n">{a:.{d}f}<span class="sl"> / </span><span class="soft">{b:.{d}f}</span></td>' if isnum(a) and isnum(b) else num(None)
+    body = []
+    for r in rows("analysis_deploy"):
+        st = at(r, 13)
+        stc = (f'<td class="n">{st[0]:.2f}<span class="sl"> / </span>{st[1]:.2f}<span class="sl"> / </span>{st[2]:.2f}</td>'
+               if isinstance(st, list) and all(isnum(v) for v in st) else num(None))
+        body.append(tr([th_row(at(r, 0), f"best batch {at(r, 7)} clips" if isnum(at(r, 7)) else ""), pq(at(r, 2), at(r, 3)), num(at(r, 4), 2),
+                        pq(at(r, 5), at(r, 6), 1), num(at(r, 10), 1), num(at(r, 11), 1), num(at(r, 12), 0), stc]))
+    cap = (f"{prov_tag()}{e(str(x.get('gpu') or ''))}, {e(str(x.get('precision') or ''))}, frames: {e(str(x.get('frames_source') or ''))}. "
+           f"Online total = text query p50 + exact GPU search over {sn} vectors. Persons indexed = frames/s divided by the {fps:g} fps "
+           "protocol sampling rate: an upper bound on people kept indexed, before detection and tracking. Stage split at the best batch.") if isnum(fps) else prov_tag()
+    return table(cap, ["Model", "Text ms p50 / p90", "Online total ms", "Clip ms p50 / p90", "Tracklets / s", "Persons indexed",
+                       "Peak VRAM MB", "Load / forward / pool s"], body)
+
+
+def t_search():
+    hn = tmeta("analysis_search", "hnsw") or {}
+
+    def c(v, rec=True):
+        if isinstance(v, str):
+            return f'<td class="n soft">{e(v)}</td>'
+        if not isinstance(v, list) or not isnum(at(v, 0)):
+            return num(None)
+        rr = f' <span class="soft">({v[1]:.3f})</span>' if rec and isnum(at(v, 1)) else ""
+        return f'<td class="n">{v[0]:.3f}{rr}</td>'
+    body = []
+    for r in rows("analysis_search"):
+        nlab = f"{at(r, 0):,}" if isnum(at(r, 0)) else "?"
+        if at(r, 1) != "ok":
+            body.append(tr([th_row(nlab), f'<td colspan="6" class="soft">skipped locally: {e(str(at(r, 2) or at(r, 1)))}</td>']))
+            continue
+        body.append(tr([th_row(nlab), c(at(r, 3)), c(at(r, 4), False), c(at(r, 5)), c(at(r, 6)), c(at(r, 7)), c(at(r, 8))]))
+    hd = f"M {hn.get('M')}, efSearch {hn.get('ef_search')}" if hn else "HNSW"
+    return table(f"{prov_tag()}Search latency per query in ms, recall@10 against exact search in brackets. Synthetic clustered vectors, batch-1 "
+                 f"query. FAISS HNSW: {e(hd)}. Qdrant HNSW needs a Qdrant server and was not measured; Qdrant local mode is exact brute force "
+                 "in Python, not HNSW.",
+                 ["Stored vectors", "Exact, GPU", "Exact, CPU", "FAISS HNSW", "FAISS HNSW + SQ8", "Qdrant HNSW", "Qdrant local (exact)"], body)
+
+
+def t_storage():
+    body = [tr([th_row(at(r, 0)), num(at(r, 1), 0), num(at(r, 2), 0), num(at(r, 3), 2), num(at(r, 4), 2), num(at(r, 5), 2), num(at(r, 6), 2)])
+            for r in rows("analysis_storage")]
+    return table("Raw vector storage, GB per million tracklets. The protocol keeps one vector per window; pooled keeps one per tracklet. Index "
+                 "graph, ids and payload come on top.", ["Model", "Dim", "Windows / tracklet", "fp32", "fp16", "int8", "Pooled fp16"], body)
+
+
+def t_deploy_t4():
+    body = [tr([th_row(at(r, 0)), num(at(r, 1)), num(at(r, 2)), num(at(r, 3)), num(at(r, 4))]) for r in rows("analysis_deploy_t4")]
+    return table(f"{kaggle_tag()}Kaggle T4, one GPU alone, the same benchmark.", ["Model", "Text query ms", "Online total ms", "Tracklets / s",
+                                                                                   "Peak VRAM MB"], body, "narrow")
+
+
+def p_deploy():
+    x = T("analysis_deploy")
+    R = rows("analysis_deploy")
+    sn = x.get("online_search_n")
+    sn = f"{sn:,}" if isnum(sn) else "the largest gallery"
+    tot = [at(r, 4) for r in R if isnum(at(r, 4))]
+    trk = [at(r, 10) for r in R if isnum(at(r, 10))]
+    out = []
+    if tot:
+        out.append(f"<p>Indexed search is cheap: one text query plus a search over {sn} stored vectors takes {min(tot):.1f} to {max(tot):.1f} ms "
+                   "on the laptop GPU, far under an interactive budget. The vision encoder never runs at query time.</p>")
+    if trk:
+        share = [(at(r, 13)[0] / sum(at(r, 13)), at(r, 0)) for r in R if isinstance(at(r, 13), list) and all(isnum(v) for v in at(r, 13))
+                 and sum(at(r, 13)) > 0]
+        top = max(share) if share else None
+        sh = (f" For {e(str(top[1]))}, <i>load</i> (reading and preprocessing frames on the CPU) is {100 * top[0]:.0f}% of the time at the best "
+              "batch, so part of this is CPU-bound and a faster GPU alone would not fix it.") if top else ""
+        out.append(f"<p>Live ingestion is the constraint: these models encode {min(trk):.1f} to {max(trk):.1f} tracklets per second end to end.{sh}</p>")
+    return "".join(out)
+
+
+# --- reproduce
+def t_run_order():
+    x = T("analysis_run")
+    t = e(str(x.get("analysis_time") or "not estimated"))
+    steps = [
+        ("1", "notebooks/zero_shot_all_kaggle.ipynb", "Zero-shot sweep. Resumes: only models without a result on kaggle-results run.", "done in part"),
+        ("2", "notebooks/finetune_families_kaggle.ipynb", "Fine-tune families: InternVideo2 CLIP-S, then MobileCLIP2-B. PE-B is done.", "to run"),
+        ("3", "notebooks/analysis_kaggle.ipynb", f"Analysis: specificity, temporal, frame budget, native, deploy, statistics. Takes {t}. Resumable. "
+         "Run it again after step 2 to add the fine-tuned models.", "to run"),
+        ("4", "local scripts (below)", "Paired statistics on every set, leaderboard and this site.", "after each run"),
+    ]
+    body = []
+    for n, nb, what, st in steps:
+        tag = {"done in part": "tag", "to run": "tag todo", "after each run": "tag done"}[st]
+        body.append(tr([th_row(f"Step {n}"), f'<td class="nw"><code>{e(nb)}</code></td>', txt(what, "w"), f'<td><span class="{tag}">{st}</span></td>']))
+    return table(f"Run order. Every notebook checks the package version ({e(str(x.get('version') or '?'))}) against the code it clones; they must "
+                 "match.", ["Step", "Notebook", "What it does", "Status"], body, left={1, 2, 3})
+
+
+def p_open_items():
+    mc = T("analysis_motion_counts")
+    nd = mc.get("action_class_disagreements")
+    items = [
+        "<b>Motion labels, rule v1.</b> Fixed before any temporal result was seen; the author may still adjust the rule in code "
+        "(<code>shawaf_vlm.analysis_conditions.motion_label</code>). The test suite checks that the CSV follows the rule.",
+        "<b>Parser held-out labels.</b> The TVPReid held-out slots were written by the AI agent that wrote the parser. They need a human "
+        "spot-check before the out-of-sample numbers are quoted.",
+        "<b>Coarse vocabulary.</b> Colour families and garment groups contain judgement calls (is cream white? is a blazer a jacket?).",
+        (f"<b>Alexandria action labels.</b> For {nd} tracklets the action class disagrees with the action in the audited caption; "
+         "motion labels follow the class." if isnum(nd) else "<b>Alexandria action labels.</b> Some action classes disagree with the caption."),
+        "<b>Untested locally.</b> TVPReid, GroOT and the native-preprocessing ablation have only run in code paths, not on local data.",
+        "<b>X-CLIP far behind.</b> It is last by a wide margin in every paired table, far below the next model. Check its "
+        "preprocessing and checkpoint before reporting it.",
+        "<b>IRRA is not zero-shot on person sets.</b> It was trained on CUHK-PEDES person descriptions; footnote it wherever the tables say zero-shot.",
+        "<b>Per-query AP.</b> Not stored yet, so person-level and RSTPReid tables show delta MRR, not delta mAP. The eval_protocol change is "
+        "written up in docs/analysis/statistics.md.",
+    ]
+    return '<ul class="items">' + "".join(f"<li>{i}</li>" for i in items) + "</ul>"
+
+
+def p_overview():
+    x = T("analysis_overview")
+    title = e(str(x.get("title") or ""))
+    v = " or ".join(e(s) for s in (x.get("venues") or []))
+    return (f'<p class="callout"><b>Working title.</b> {title}' + (f"<br><span class=soft>Target venues: {v}.</span>" if v else "") + "</p>")
+
+
+def analysis_parts():
+    return {
+        "A_PROV": prov_callout(), "A_OVERVIEW": p_overview(),
+        "T_LADDER": t_ladder(), "T_LADDER_OTHER": t_ladder_other(), "T_RULES": t_rules(), "T_CHANCE": t_chance(),
+        "T_AMB": t_ambiguity(), "T_AMB_ALL": t_ambiguity_all(), "P_AMB": p_ambiguity(), "T_PARSER": t_parser(), "T_SPEC": t_spec(),
+        "T_QTOKENS": t_qtokens(),
+        "TEMPORAL_SCHEMATIC": temporal_schematic(), "T_SANITY": t_sanity(), "T_TEMPORAL": t_temporal(), "P_TEMPORAL": p_temporal(),
+        "SVG_BUDGET_R1": svg_budget("r1"), "SVG_BUDGET_COST": svg_budget("cost"), "T_BUDGET": t_frame_budget(),
+        "T_MOTION_COUNTS": t_motion_counts(), "P_BUDGET_INTRO": p_budget_intro(), "T_MOTION_EX": t_motion_examples(), "T_MOTION_RES": t_motion_results(), "P_MOTION_WEAK": p_motion_weak(),
+        "P_STATS_EX": p_stats_example(), "P_STATS_METHODS": p_stats_methods(), "T_STATS_ALEX": t_stats_alex(), "T_STATS_OTHER": t_stats_other(),
+        "P_STATS_POWER": p_stats_power(),
+        "T_DEPLOY_LOCAL": t_deploy_local(), "T_SEARCH": t_search(), "T_STORAGE": t_storage(), "T_DEPLOY_T4": t_deploy_t4(), "P_DEPLOY": p_deploy(),
+        "T_RUN": t_run_order(), "P_OPEN": p_open_items(),
+    }
+
+
 # --------------------------------------------------------------- page ----
 def parts():
     return {
@@ -650,6 +1292,7 @@ def parts():
         "DATA_JSON": json.dumps({"pareto": rows("pareto"), "queries": rows("queries"),
                                  "note": "Excerpt of docs/site/data.json used by the 3D scenes."},
                                 separators=(",", ":")).replace("</", "<\\/"),
+        **analysis_parts(),
     }
 
 

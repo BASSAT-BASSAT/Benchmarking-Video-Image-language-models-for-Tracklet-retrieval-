@@ -1,0 +1,478 @@
+"""Copy analysis numbers from their source files into docs/site/data.json (tables.analysis_*).
+
+Run:  python scripts/build_site_analysis.py   (then python docs/site/build.py)
+Only keys starting with 'analysis_' are written; build_leaderboard.py never touches them.
+"""
+import csv
+import json
+import math
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from shawaf_vlm.deploy_bench import best_throughput  # noqa: E402
+from shawaf_vlm.models.groups import KNOWN_BROKEN, MODEL_GROUPS  # noqa: E402
+
+A = ROOT / "results_public" / "analysis"
+SITE = ROOT / "docs" / "site" / "data.json"
+
+PROV = ("provisional: local smoke run, RTX 5070 laptop, Alexandria only - final numbers come from the Kaggle "
+        "analysis notebook (notebooks/analysis_kaggle.ipynb)")
+KAGGLE_NULL = "Hatched cells are not run yet; they come from the Kaggle analysis notebook."
+
+
+def r(v, d=2):
+    return None if v is None else round(float(v), d)
+
+
+def load(p):
+    return json.loads(Path(p).read_text(encoding="utf-8"))
+
+
+T = {}
+
+# ------------------------------------------------------------------ overview
+T["analysis_overview"] = {
+    "protocol": "text only",
+    "source": "docs/analysis/README.md (RQ table), configs/analysis.json, task brief from the author (title, venues)",
+    "provisional_label": "Local smoke run, RTX 5070 laptop, Alexandria only. Final numbers come from the Kaggle analysis notebook.",
+    "title": "How Much Detail Is Enough? Query Specificity, Temporal Evidence, and Efficiency in Text-to-Video Person Retrieval",
+    "venues": ["Image and Vision Computing (IVC)", "Engineering Applications of Artificial Intelligence (EAAI)"],
+    "analysis_version": load(ROOT / "configs/analysis.json")["version"],
+    "rows": [],
+}
+
+# ------------------------------------------------------------------ specificity ladder
+SQ = list(csv.DictReader(open(ROOT / "data/alexandria/specificity_queries.csv", encoding="utf-8")))
+SP = list(csv.DictReader(open(ROOT / "data/alexandria/specificity_positives.csv", encoding="utf-8")))
+TRACK = "day1_1/person_1"
+npos = {}
+for p in SP:
+    if p["track_id"] == TRACK:
+        npos.setdefault(p["uid"], {})[p["rule"]] = int(p["n_positives"])
+
+
+def ladder_rows(schemes):
+    out = []
+    for q in SQ:
+        if q["track_id"] != TRACK or (q["scheme"], q["level_name"]) not in schemes:
+            continue
+        n = npos.get(q["uid"], {})
+        out.append([q["scheme"], int(q["level"]), q["level_name"], q["query"], q["added_slot_empty"] == "1",
+                    n.get("strict"), n.get("coarse"), n.get("lenient")])
+    return out
+
+
+cum = {("cumulative", x) for x in ("age_gender", "upper", "lower", "hair_face", "extras_posture", "action")}
+T["analysis_ladder"] = {
+    "protocol": "model-free (no encoder involved)",
+    "source": "data/alexandria/specificity_queries.csv + data/alexandria/specificity_positives.csv (track day1_1/person_1)",
+    "track_id": TRACK,
+    "n_gallery": 129,
+    "columns": ["scheme", "level", "level_name", "query", "added_slot_empty", "n_pos strict", "n_pos coarse", "n_pos lenient"],
+    "rows": ladder_rows(cum),
+}
+T["analysis_ladder_other"] = {
+    "protocol": "model-free (no encoder involved)",
+    "source": "data/alexandria/specificity_queries.csv + data/alexandria/specificity_positives.csv (track day1_1/person_1)",
+    "columns": T["analysis_ladder"]["columns"],
+    "rows": ladder_rows({("loo", "-upper"), ("loo", "-action"), ("appearance_only", "appearance"),
+                         ("action_only", "action"), ("original", "original")}),
+}
+# n_gallery from the ambiguity summary
+AMB = load(ROOT / "data/specificity/ambiguity_summary.json")
+T["analysis_ladder"]["n_gallery"] = AMB["alexandria:all"]["cumulative|0|age_gender"]["n_gallery"]
+
+T["analysis_rule_examples"] = {
+    "protocol": "illustrative (rule definitions)",
+    "source": "docs/specificity_ablation.md (Positive rules) and shawaf_vlm/attribute_slots.py",
+    "columns": ["query says", "candidate's caption says", "strict", "coarse", "lenient", "why"],
+    "rows": [
+        ["black t-shirt", "black graphic t-shirt", False, True, True,
+         "different words, same colour family and the same coarse garment (graphic t-shirt is a t-shirt)"],
+        ["dark grey t-shirt", "grey t-shirt", False, True, True, "dark grey is in the grey colour family"],
+        ["black t-shirt", "black t-shirt", True, True, True, "same normalised string"],
+        ["black t-shirt", "a t-shirt, colour not stated", False, False, True,
+         "lenient treats an unstated feature as compatible; strict and coarse need it stated"],
+        ["black t-shirt", "white t-shirt", False, False, False, "colour stated and different"],
+    ],
+}
+
+T["analysis_chance_example"] = {
+    "protocol": "illustrative (made-up 100-tracklet gallery, not data)",
+    "source": "illustration requested by the author; formula from docs/specificity_ablation.md (chance R1 = n_pos / n_gallery)",
+    "n_gallery": 100,
+    "columns": ["query", "tracklets that fit (n_pos)", "chance R1 %"],
+    "rows": [["a man", 70, 70.0], ["a man in black", 20, 20.0], ["a man in black, drinking", 3, 3.0],
+             ["a man in black, drinking from a red bottle", 1, 1.0]],
+}
+
+# ------------------------------------------------------------------ ambiguity
+LEVELS = [("cumulative|0|age_gender", "L0 age and gender"), ("cumulative|1|upper", "L1 + upper clothes"),
+          ("cumulative|2|lower", "L2 + lower clothes"), ("cumulative|3|hair_face", "L3 + hair and face"),
+          ("cumulative|4|extras_posture", "L4 + extras and posture"), ("cumulative|5|action", "L5 + action"),
+          ("appearance_only|0|appearance", "appearance only"), ("action_only|0|action", "action only")]
+DS = ["alexandria:all", "tvpreid:prid", "tvpreid:ilids", "tvpreid:duke"]
+amb_rows = []
+for key, lab in LEVELS:
+    row = [key, lab]
+    for ds in DS:
+        x = AMB[ds].get(key)
+        row.append(None if x is None else {
+            "n_queries": x["n_queries"], "n_added_empty": x.get("n_added_empty"), "n_gallery": x["n_gallery"],
+            "strict": r(x["strict_npos_mean"], 1), "coarse": r(x["coarse_npos_mean"], 1),
+            "coarse_median": x["coarse_npos_median"], "lenient": r(x["lenient_npos_mean"], 1),
+            "coarse_chance_R1": r(x["coarse_chance_R1"], 3)})
+    amb_rows.append(row)
+T["analysis_ambiguity"] = {
+    "protocol": "model-free (no encoder involved)",
+    "source": "data/specificity/ambiguity_summary.json",
+    "columns": ["key", "level"] + DS,
+    "rows": amb_rows,
+    "note": "Lenient action_only on TVPReid is close to the whole gallery because almost no "
+            "gallery caption states an action; do not use it.",
+}
+
+# ------------------------------------------------------------------ parser validation
+PV = load(A / "parser_validation.json")
+
+
+def macro(s):
+    ps = PV["sets"][s]["per_slot"]
+    sl = [x for x in ps.values() if x.get("n_reference_stated", 0) or x.get("n_parser_stated", 0)]
+    return {c: [r(sum(x[c][m] for x in sl) / len(sl), 3) for m in ("agreement", "precision", "recall")]
+            for c in ("strict", "coarse")}
+
+
+def n_of(s):
+    return next(iter(PV["sets"][s]["per_slot"].values()))["n"]
+
+
+ad, h1, h2 = macro("alexandria_dev"), PV["sets"]["tvpreid_heldout"]["first_pass_macro"], PV["sets"]["tvpreid_heldout2"]["first_pass_macro"]
+fp = lambda m: {c: [r(m[c][k], 3) for k in ("agreement", "precision", "recall")] for c in ("strict", "coarse")}  # noqa: E731
+h1now, h2now = macro("tvpreid_heldout"), macro("tvpreid_heldout2")
+T["analysis_parser"] = {
+    "protocol": "model-free (no encoder involved)",
+    "source": "results_public/analysis/parser_validation.json (first_pass_macro as stored; other rows = macro over per_slot "
+              "for slots either side states)",
+    "columns": ["set", "n", "what it measures", "strict [agreement, precision, recall]", "coarse [agreement, precision, recall]"],
+    "rows": [
+        ["Alexandria caption_v2 vs hand slots", n_of("alexandria_dev"), "in-sample: the vocabularies were written while reading these captions",
+         ad["strict"], ad["coarse"]],
+        ["TVPReid held-out #1, first pass", n_of("tvpreid_heldout"), "out of sample: labelled before the parser ran on them", fp(h1)["strict"], fp(h1)["coarse"]],
+        ["TVPReid held-out #2, first pass", n_of("tvpreid_heldout2"), "out of sample, fresh sample, after the fixes prompted by #1", fp(h2)["strict"], fp(h2)["coarse"]],
+        ["TVPReid held-out #1, now", n_of("tvpreid_heldout"), "optimistic: its misses were fixed", h1now["strict"], h1now["coarse"]],
+        ["TVPReid held-out #2, now", n_of("tvpreid_heldout2"), "optimistic: its misses were fixed", h2now["strict"], h2now["coarse"]],
+    ],
+}
+
+# ------------------------------------------------------------------ specificity result (local)
+SPEC = load(A / "specificity/pe_core_s16/alexandria_all.json")
+TM, SM = SPEC["target_metrics"], SPEC["specificity_metrics"]
+spec_rows = []
+for key, lab in LEVELS:
+    scheme, lvl, _ = key.split("|")
+    k = f"{scheme}:{lvl}"
+    sm = SM["protocol"].get(f"{scheme}|{lvl}", {})
+    spec_rows.append([lab] + [r(TM[g][k]["target_person"]["R1"], 1) if k in TM.get(g, {}) else None
+                              for g in ("protocol", "ordered8", "single")]
+                     + [r(100 * sm["coarse_R1_cc"], 1) if "coarse_R1_cc" in sm else None,
+                        r(sm.get("coarse_npos_mean"), 1), TM["protocol"][k]["target_person"]["num_queries"],
+                        None, None, None])
+T["analysis_specificity"] = {
+    "protocol": PROV,
+    "source": "results_public/analysis/specificity/pe_core_s16/alexandria_all.json (target_metrics.<gallery>[scheme:level].target_person.R1; "
+              "specificity_metrics.protocol coarse_R1_cc, coarse_npos_mean); TVPReid columns null = Kaggle",
+    "model": SPEC["label"],
+    "gpu": SPEC["gpu"],
+    "columns": ["level", "Alexandria target-person R1, protocol gallery", "same, ordered8 gallery", "same, single-frame gallery",
+                "Alexandria coarse semantic R1_cc x100", "Alexandria coarse n_pos", "n queries",
+                "PRID target R1 (Kaggle)", "iLIDS target R1 (Kaggle)", "Duke target R1 (Kaggle)"],
+    "rows": spec_rows,
+    "note": KAGGLE_NULL,
+}
+
+T["analysis_tokens"] = {
+    "protocol": "model-free (CLIP BPE tokenizer, start and end tokens included)",
+    "source": "docs/specificity_ablation.md (Token lengths)",
+    "columns": ["dataset", "longest query (tokens)", "queries over 32 tokens", "queries"],
+    "rows": [["Alexandria", 29, 0, 1923], ["TVPReid PRID", 34, 30, 3992], ["TVPReid iLIDS", 25, 0, 2100], ["TVPReid Duke", 39, 134, 16961]],
+    "note": "PE-Core's text context is 32 tokens; truncation cuts the tail (accessories, held items, posture, action).",
+}
+
+# ------------------------------------------------------------------ temporal (local)
+COND = ["protocol", "single", "repeat8", "ordered8", "shuffled8", "reversed8"]
+temp_rows, sanity_rows = [], []
+for m in ("pe_core_s16", "internvideo2"):
+    d = load(A / f"temporal/{m}/alexandria_all.json")
+    for c in COND:
+        res = d["results"][c]
+        g = lambda qs, lvl: r(res[qs]["query_max"][lvl]["R1"], 1)  # noqa: E731
+        temp_rows.append([d["label"], "video" if d["video_model"] else "image", c, g("v2", "tracklet"), g("v2_appearance", "tracklet"),
+                          g("v2_action", "tracklet"), g("v2", "person"), r(d["conditions"][c]["s_per_tracklet"], 4),
+                          None, None])
+    s = d["sanity"]
+    for pair, v in s["pairs"].items():
+        sanity_rows.append([d["label"], pair.replace("_vs_", " vs "), r(v["max_abs_feature_diff"], 4), r(v["r1_delta"]["v2"], 2),
+                            v["equal"], s["passed"], s["order_invariant_expected"]])
+T["analysis_temporal"] = {
+    "protocol": PROV,
+    "source": "results_public/analysis/temporal/{pe_core_s16,internvideo2}/alexandria_all.json (results.<condition>.<query set>.query_max.<level>.R1; "
+              "conditions.<condition>.s_per_tracklet); GroOT and TVPReid columns null = Kaggle",
+    "gpu": "NVIDIA GeForce RTX 5070 Laptop GPU",
+    "columns": ["model", "kind", "condition", "Alex v2 tracklet R1", "Alex appearance-only R1", "Alex action-only R1",
+                "Alex v2 person R1", "s / tracklet", "GroOT action R1 (Kaggle)", "TVPReid PRID R1 (Kaggle)"],
+    "rows": temp_rows,
+    "note": KAGGLE_NULL,
+}
+_proto = load(ROOT / "configs/protocol.json")["gallery"]
+_tcfg = load(ROOT / "configs/analysis.json")["temporal"]
+T["analysis_temporal"]["schematic"] = {
+    "source": "configs/protocol.json (gallery) and configs/analysis.json (temporal); shuffled order is one illustrative permutation",
+    "window": _proto["window"], "stride": _proto["stride"], "max_frames": _proto["max_frames"], "sample_fps": _proto["sample_fps"],
+    "clip_frames": _tcfg["clip_frames"], "example_shuffle": [3, 7, 1, 8, 2, 5, 4, 6],
+}
+T["analysis_frame_budget_cfg"] = {"protocol": "settings", "source": "configs/analysis.json (frame_budget.max_frames)",
+                                  "rows": load(ROOT / "configs/analysis.json")["frame_budget"]["max_frames"]}
+T["analysis_sanity"] = {
+    "protocol": PROV,
+    "source": "results_public/analysis/temporal/<model>/alexandria_all.json (sanity)",
+    "tolerance": load(A / "temporal/pe_core_s16/alexandria_all.json")["sanity"]["tolerance"],
+    "columns": ["model", "pair", "max abs feature diff", "R1 delta (v2)", "equal", "passed", "order-invariant expected"],
+    "rows": sanity_rows,
+}
+
+# motion split: local runs used the earlier draft labels, so rule-v1 cells are not run yet
+mlab = load(A / "temporal/pe_core_s16/alexandria_all.json")["motion_split"]["protocol"]["v2_action"]
+T["analysis_motion_results"] = {
+    "protocol": "rule v1 labels; not run yet",
+    "source": "will come from results_public/analysis/temporal/<model>/<dataset>.json (motion_split) on kaggle-results",
+    "local_labels_status": mlab.get("labels_status"),
+    "columns": ["model", "condition", "static R1", "dynamic, strong cue R1", "dynamic, partial cue R1", "dynamic, weak cue R1"],
+    "rows": [[m, c, None, None, None, None] for m in ("Perception Encoder S/16", "InternVideo2 CLIP-S") for c in ("single", "ordered8", "shuffled8")],
+    "note": f"The local temporal runs split action queries with the earlier {mlab.get('labels_status')} labels, before motion rule v1 "
+            "was fixed, so their split is not shown. All cells wait for the Kaggle run.",
+}
+
+# ------------------------------------------------------------------ frame budget (local)
+FB = load(A / "frame_budget/pe_core_s16/alexandria_all.json")
+T["analysis_frame_budget"] = {
+    "protocol": PROV,
+    "source": "results_public/analysis/frame_budget/pe_core_s16/alexandria_all.json (results.<frames>.v2.query_max.<level>.R1; budgets.<frames>.s_per_tracklet, ms_per_frame)",
+    "model": FB["label"],
+    "gpu": FB["gpu"],
+    "columns": ["max frames per tracklet", "Alex v2 tracklet R1", "Alex v2 person R1", "ms / frame", "s / tracklet", "GroOT combined R1 (Kaggle)"],
+    "rows": [[int(k), r(FB["results"][k]["v2"]["query_max"]["tracklet"]["R1"], 1), r(FB["results"][k]["v2"]["query_max"]["person"]["R1"], 1),
+              r(FB["budgets"][k]["ms_per_frame"], 3), r(FB["budgets"][k]["s_per_tracklet"], 4), None]
+             for k in sorted(FB["results"], key=int)],
+    "note": "16 frames is the frozen protocol. Timing includes decode on a shared laptop GPU; ms/frame at 1 frame is high because "
+            "fixed per-call overhead is spread over few frames.",
+}
+
+# ------------------------------------------------------------------ motion rule
+ML = list(csv.DictReader(open(ROOT / "data/analysis/action_motion_labels.csv", encoding="utf-8")))
+cnt = {}
+for x in ML:
+    key = (x["dataset"], x["needs_motion"], x["single_frame_cue"])
+    cnt[key] = cnt.get(key, 0) + int(x["n_queries"] or 0)
+
+
+def cc(ds, nm, cue=None):
+    return sum(v for (d, n, c), v in cnt.items() if d == ds and n == nm and (cue is None or c == cue))
+
+
+T["analysis_motion_counts"] = {
+    "protocol": "model-free (motion rule v1)",
+    "source": "data/analysis/action_motion_labels.csv (n_queries summed by dataset, needs_motion, single_frame_cue)",
+    "columns": ["set", "dynamic strong cue", "dynamic partial cue", "dynamic weak cue", "dynamic total", "static", "excluded (unclear)"],
+    "rows": [[lab, cc(ds, "yes", "strong"), cc(ds, "yes", "partial"), cc(ds, "yes", "weak"), cc(ds, "yes"), cc(ds, "no"), cc(ds, "unclear")]
+             for ds, lab in (("alexandria", "Alexandria v2_action (by action_class)"), ("groot", "GroOT groot:action"))],
+    "alexandria_weak_breakdown": [[x["action"], int(x["n_queries"])] for x in ML
+                                  if x["dataset"] == "alexandria" and x["needs_motion"] == "yes" and x["single_frame_cue"] == "weak"],
+}
+WANT = [("alexandria", "walking"), ("groot", "man crossing street"), ("groot", "person pacing on pavement"), ("alexandria", "talking"),
+        ("alexandria", "fighting"), ("alexandria", "falling"), ("groot", "a person standing on the street"), ("groot", "a person sitting on a bench"),
+        ("alexandria", "phone"), ("alexandria", "drinking"), ("alexandria", "watching fight"), ("groot", "man talking to his cell phone"),
+        ("groot", "woman walking on sidewalk while talking on cell phone"), ("groot", "a person on the street")]
+idx = {(x["dataset"], x["action"]): x for x in ML}
+T["analysis_motion_examples"] = {
+    "protocol": "model-free (motion rule v1)",
+    "source": "data/analysis/action_motion_labels.csv",
+    "columns": ["set", "action phrase", "needs_motion", "single_frame_cue", "reason", "n queries"],
+    "rows": [[ds, a, idx[(ds, a)]["needs_motion"], idx[(ds, a)]["single_frame_cue"] or None, idx[(ds, a)]["reason"], int(idx[(ds, a)]["n_queries"])]
+             for ds, a in WANT if (ds, a) in idx],
+}
+_disagree = [x for x in csv.DictReader(open(ROOT / "data/alexandria/caption_slots.csv", encoding="utf-8")) if "action_class" in (x.get("notes") or "")]
+T["analysis_motion_counts"]["action_class_disagreements"] = len(_disagree)
+T["analysis_motion_counts"]["action_class_disagreements_source"] = "data/alexandria/caption_slots.csv (notes mentioning action_class)"
+
+# ------------------------------------------------------------------ statistics
+PS = load(A / "paired_stats/alexandria_all.json")
+tab = next(t for t in PS["tables"] if t["level"] == "tracklet")
+ptab = next(t for t in PS["tables"] if t["level"] == "person")
+def lab(t, k):
+    return t["reference_label"] if k == t["reference"] else next((x["label"] for x in t["rows"] if x["model"] == k), k)
+
+
+srows = [[tab["reference_label"], r(tab["reference_R1"], 2), r(tab["reference_ms_per_frame"], 3), None, None, None, None, None, None, None, None, "reference"]]
+for x in tab["rows"]:
+    ci = x["ci"]["person"]["R1"]
+    srows.append([x["label"], r(x["R1"], 2), r(x["ms_per_frame"], 3), r(x["delta"]["R1"], 1), [r(ci[0], 1), r(ci[1], 1)],
+                  f'{x["a_only"]} / {x["ref_only"]}', r(x["p_mcnemar_holm"], 4), r(x["p_signflip_person_holm"], 4),
+                  r(x["cohens_h"], 2), r(x["noninferiority"]["lower_one_sided"], 1), x["distinguishable"],
+                  "equivalent" if x["noninferiority"]["equivalent"] else ("non-inferior" if x["noninferiority"]["noninferior"] else "not shown")])
+half = [(x["ci"]["person"]["R1"][1] - x["ci"]["person"]["R1"][0]) / 2 for x in tab["rows"]]
+present = {x["model"] for x in tab["rows"]} | {tab["reference"]}
+group = [m for m in MODEL_GROUPS["paper_zero_shot"] if m not in KNOWN_BROKEN]
+missing = [m for m in group if m not in present]
+T["analysis_stats_alexandria"] = {
+    "protocol": "Kaggle zero-shot results under the frozen protocol (origin/kaggle-results); not provisional",
+    "source": "results_public/analysis/paired_stats/alexandria_all.json (tables[level=tracklet]); missing models = "
+              "shawaf_vlm/models/groups.py MODEL_GROUPS['paper_zero_shot'] minus KNOWN_BROKEN minus the models in that table",
+    "generated": PS["generated"],
+    "n_queries": tab["n_queries"], "n_models": tab["n_models"],
+    "clusters": {k: v.get("n") if isinstance(v, dict) else v for k, v in tab["clusters"].items()},
+    "clusters_raw": tab["clusters"],
+    "reference": tab["reference_label"], "reference_R1": r(tab["reference_R1"], 2),
+    "top_group": [lab(tab, k) for k in tab["top_group"]],
+    "top_group_person_level": [lab(ptab, k) for k in ptab["top_group"]],
+    "margin": PS["stats_config"]["noninferiority_margin_r1"], "alpha": PS["stats_config"]["alpha"],
+    "n_boot": PS["stats_config"]["n_boot"], "n_perm": PS["stats_config"]["n_perm"],
+    "ci_halfwidth_range": [r(min(half), 1), r(max(half), 1)],
+    "missing_models": missing, "n_missing": len(missing), "n_in_group": len(group), "excluded_broken": sorted(KNOWN_BROKEN),
+    "columns": ["model", "R1", "ms/frame (Kaggle)", "dR1 vs reference", "95% CI (person bootstrap)", "model-only / ref-only",
+                "McNemar p (Holm)", "sign-flip person p (Holm)", "Cohen's h", "NI lower bound (d=5)", "distinguishable", "NI verdict"],
+    "rows": srows,
+}
+other = []
+for f in ("tvpreid_duke", "rstpreid_test"):
+    d = load(A / f"paired_stats/{f}.json")
+    t = d["tables"][0]
+    eq = [x["label"] for x in t["rows"] if x["noninferiority"]["equivalent"]]
+    best_other = t["rows"][0]
+    other.append([t["dataset"], t["n_queries"], (t["clusters"].get("person") or {}).get("n") if isinstance(t["clusters"].get("person"), dict) else None,
+                  t["reference_label"], r(t["reference_R1"], 2), [lab(t, k) for k in t["top_group"]], eq,
+                  best_other["label"], r(best_other["delta"]["R1"], 1), [r(v, 1) for v in best_other["ci"]["person"]["R1"]]])
+T["analysis_stats_other"] = {
+    "protocol": "Kaggle zero-shot results under the frozen protocol (origin/kaggle-results); not provisional",
+    "source": "results_public/analysis/paired_stats/{tvpreid_duke,rstpreid_test}.json",
+    "columns": ["dataset", "n queries", "person clusters", "reference", "reference R1", "indistinguishable group", "equivalent within d (TOST)",
+                "runner-up", "runner-up dR1", "runner-up CI"],
+    "rows": other,
+    "note": "TVPReid PRID and iLIDS paired tables were not computed locally (run step 4).",
+}
+
+
+def wilson(k, n, z=1.959964):
+    p = k / n
+    den = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / den
+    h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / den
+    return [round(100 * (c - h), 1), round(100 * (c + h), 1)]
+
+
+def mcnemar(b, c):
+    n, k = b + c, min(b, c)
+    return min(1.0, 2 * sum(math.comb(n, i) for i in range(k + 1)) / 2 ** n)
+
+
+T["analysis_stats_example"] = {
+    "protocol": "illustrative (made-up 100-query example, not data)",
+    "source": "computed in the extraction script: Wilson 95% intervals and exact McNemar p",
+    "n": 100, "a_hits": 70, "b_hits": 62, "a_only": 10, "b_only": 2, "both": 60, "neither": 28,
+    "a_ci": wilson(70, 100), "b_ci": wilson(62, 100), "p_mcnemar": round(mcnemar(10, 2), 4),
+    "rows": [],
+}
+
+# ------------------------------------------------------------------ deployment (local)
+dep_rows, store_rows, search_rows = [], [], []
+search_src = None
+for m in ("pe_core_s16", "mobileclip2_b", "irra"):
+    p = A / f"deploy/rtx-5070-laptop/{m}.json"
+    d = load(p)
+    vis, txt = d["visual"], d["text"]
+    best = best_throughput(vis) or {}
+    peaks = [x.get("peak_vram_mb") for x in vis.get("throughput", []) if x.get("peak_vram_mb")]
+    g5 = next((g for g in d["search"]["gallery_sizes"] if g["n_vectors"] == 100000), None)
+    exact = (g5 or {}).get("methods", {}).get("torch_exact", {}).get("latency", {}).get("median_ms")
+    tl = txt["latency_b1"]["median_ms"]
+    stages = best.get("stages_s") or {}
+    dep_rows.append([d["label"], d["model"], r(tl, 2), r(txt["latency_b1"]["p90_ms"], 2), r(tl + exact, 2) if exact else None,
+                     r(vis["clip_latency_b1"]["median_ms"], 1), r(vis["clip_latency_b1"]["p90_ms"], 1), best.get("batch"),
+                     r(best.get("clips_per_s"), 1), r(best.get("frames_per_s"), 1), r(best.get("tracklets_per_s"), 1),
+                     r(best.get("frames_per_s") / d["windowing"]["sample_fps"], 1) if best.get("frames_per_s") else None,
+                     r(max(peaks), 0) if peaks else None,
+                     [r(stages.get("load"), 3), r(stages.get("forward"), 3), r(stages.get("pool"), 3)] if stages else None])
+    st = d["storage"]
+    store_rows.append([d["label"], st["dim"], st["windows_per_tracklet"], st["per_window"]["fp32"]["gb_per_1m_tracklets"],
+                       st["per_window"]["fp16"]["gb_per_1m_tracklets"], st["per_window"]["int8"]["gb_per_1m_tracklets"],
+                       st["pooled"]["fp16"]["gb_per_1m_tracklets"]])
+    if search_src is None:
+        search_src = str(p.relative_to(ROOT)).replace("\\", "/")
+        for g in d["search"]["gallery_sizes"]:
+            M = g.get("methods", {})
+
+            def cell(k, rec=True):
+                x = M.get(k)
+                if not x or x.get("status") != "ok":
+                    return None
+                return [r(x["latency"]["median_ms"], 3), r(x.get("recall_at_10"), 3) if rec else None]
+            search_rows.append([g["n_vectors"], g.get("status"), g.get("reason"), cell("torch_exact"), cell("numpy_exact", False),
+                                cell("faiss_hnsw"), cell("faiss_hnsw_sq8"), "needs a server",
+                                cell("qdrant_local_memory") or "stops at 10,000 by design"])
+d0 = load(A / "deploy/rtx-5070-laptop/pe_core_s16.json")
+T["analysis_deploy"] = {
+    "protocol": PROV,
+    "source": "results_public/analysis/deploy/rtx-5070-laptop/{pe_core_s16,mobileclip2_b,irra}.json (summarised as in results_public/analysis/deploy/summary.md; "
+              "best batch = shawaf_vlm.deploy_bench.best_throughput)",
+    "gpu": d0["hardware"]["gpu"], "precision": d0["settings"]["precision"], "frames_source": d0["settings"]["frames_source"],
+    "sample_fps": d0["windowing"]["sample_fps"], "windows_per_tracklet": d0["windowing"]["mean_windows_per_tracklet"],
+    "cpu_logical": d0["hardware"]["cpu_count_logical"], "online_search_n": 100000,
+    "columns": ["model", "key", "text b1 p50 ms", "text b1 p90 ms", "online total @1e5 ms (text p50 + exact GPU search)", "clip b1 p50 ms",
+                "clip b1 p90 ms", "best batch (clips)", "clips/s", "frames/s", "tracklets/s", "persons @ 8 fps", "peak VRAM MB",
+                "stage split at best batch [load, forward, pool] s"],
+    "rows": dep_rows,
+}
+T["analysis_deploy_t4"] = {
+    "protocol": "Kaggle T4, not run yet",
+    "source": "will come from results_public/analysis/deploy/tesla-t4/<model>.json on kaggle-results",
+    "columns": ["model", "text b1 p50 ms", "online total @1e5 ms", "tracklets/s", "peak VRAM MB"],
+    "rows": [[lab, None, None, None, None] for lab in ("PE-Core S/16", "PE-Core B/16", "PE-Core L/14", "MobileCLIP2-B", "SigLIP 2 So400m",
+                                                       "InternVideo2 CLIP-S", "IRRA ViT-B/16")],
+    "note": KAGGLE_NULL,
+}
+T["analysis_search"] = {
+    "protocol": PROV + "; synthetic clustered vectors, dim 512, batch-1 query",
+    "source": search_src + " (search.gallery_sizes; search cost depends only on dim, measured once)",
+    "hnsw": d0["search"]["hnsw"],
+    "columns": ["N vectors", "status", "reason", "exact GPU [ms, recall@10]", "exact CPU [ms]", "FAISS HNSW [ms, recall@10]",
+                "FAISS HNSW+SQ8 [ms, recall@10]", "Qdrant HNSW (server; not measured)", "Qdrant local, exact brute force [ms, recall@10]"],
+    "rows": search_rows,
+}
+T["analysis_storage"] = {
+    "protocol": "arithmetic from the embedding dimension (raw vectors, no index overhead)",
+    "source": "results_public/analysis/deploy/rtx-5070-laptop/<model>.json (storage)",
+    "columns": ["model", "dim", "windows / tracklet", "GB / 1M tracklets fp32", "fp16", "int8", "pooled (1 vector) fp16"],
+    "rows": store_rows,
+}
+
+# ------------------------------------------------------------------ run guide
+nb = load(ROOT / "notebooks/analysis_kaggle.ipynb")
+ver = next(ln.split('"')[1] for c in nb["cells"] for ln in c["source"] if ln.startswith("EXPECTED_VERSION"))
+T["analysis_run"] = {
+    "protocol": "run guide",
+    "source": "notebooks/README.md, notebooks/analysis_kaggle.ipynb (EXPECTED_VERSION), docs/analysis/README.md; run-time estimates are the author's plan, not measured",
+    "version": ver,
+    "analysis_time": "about 5 to 8 h, plus about 1 h",
+    "rows": [],
+}
+
+site = load(SITE)
+for k in [k for k in site["tables"] if k.startswith("analysis")]:
+    del site["tables"][k]
+site["tables"].update(T)
+SITE.write_text(json.dumps(site, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+print("wrote", len(T), "analysis tables; missing models:", missing)
+print("CI half-width range", T["analysis_stats_alexandria"]["ci_halfwidth_range"])
+print("stats example", T["analysis_stats_example"])

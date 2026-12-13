@@ -2115,6 +2115,2108 @@
      }
     ]
    ]
+  },
+  "analysis_overview": {
+   "protocol": "text only",
+   "source": "docs/analysis/README.md (RQ table), configs/analysis.json, task brief from the author (title, venues)",
+   "provisional_label": "Local smoke run, RTX 5070 laptop, Alexandria only. Final numbers come from the Kaggle analysis notebook.",
+   "title": "How Much Detail Is Enough? Query Specificity, Temporal Evidence, and Efficiency in Text-to-Video Person Retrieval",
+   "venues": [
+    "Image and Vision Computing (IVC)",
+    "Engineering Applications of Artificial Intelligence (EAAI)"
+   ],
+   "analysis_version": "shawaf-analysis-1.0",
+   "rows": []
+  },
+  "analysis_ladder": {
+   "protocol": "model-free (no encoder involved)",
+   "source": "data/alexandria/specificity_queries.csv + data/alexandria/specificity_positives.csv (track day1_1/person_1)",
+   "track_id": "day1_1/person_1",
+   "n_gallery": 129,
+   "columns": [
+    "scheme",
+    "level",
+    "level_name",
+    "query",
+    "added_slot_empty",
+    "n_pos strict",
+    "n_pos coarse",
+    "n_pos lenient"
+   ],
+   "rows": [
+    [
+     "cumulative",
+     0,
+     "age_gender",
+     "a young man",
+     false,
+     52,
+     58,
+     58
+    ],
+    [
+     "cumulative",
+     1,
+     "upper",
+     "a young man wearing a black t-shirt",
+     false,
+     10,
+     15,
+     15
+    ],
+    [
+     "cumulative",
+     2,
+     "lower",
+     "a young man wearing a black t-shirt",
+     true,
+     10,
+     15,
+     15
+    ],
+    [
+     "cumulative",
+     3,
+     "hair_face",
+     "a young man with short curly hair wearing a black t-shirt",
+     false,
+     1,
+     1,
+     15
+    ],
+    [
+     "cumulative",
+     4,
+     "extras_posture",
+     "a young man with short curly hair wearing a black t-shirt, with a smartwatch, holding a black bottle",
+     false,
+     1,
+     1,
+     12
+    ],
+    [
+     "cumulative",
+     5,
+     "action",
+     "a young man with short curly hair wearing a black t-shirt, with a smartwatch, holding a black bottle, drinking",
+     false,
+     1,
+     1,
+     2
+    ]
+   ]
+  },
+  "analysis_ladder_other": {
+   "protocol": "model-free (no encoder involved)",
+   "source": "data/alexandria/specificity_queries.csv + data/alexandria/specificity_positives.csv (track day1_1/person_1)",
+   "columns": [
+    "scheme",
+    "level",
+    "level_name",
+    "query",
+    "added_slot_empty",
+    "n_pos strict",
+    "n_pos coarse",
+    "n_pos lenient"
+   ],
+   "rows": [
+    [
+     "loo",
+     1,
+     "-upper",
+     "a young man with short curly hair, with a smartwatch, holding a black bottle, drinking",
+     false,
+     1,
+     1,
+     9
+    ],
+    [
+     "loo",
+     5,
+     "-action",
+     "a young man with short curly hair wearing a black t-shirt, with a smartwatch, holding a black bottle",
+     false,
+     1,
+     1,
+     12
+    ],
+    [
+     "appearance_only",
+     0,
+     "appearance",
+     "a young man with short curly hair wearing a black t-shirt, with a smartwatch, holding a black bottle",
+     false,
+     1,
+     1,
+     12
+    ],
+    [
+     "action_only",
+     0,
+     "action",
+     "a person drinking",
+     false,
+     14,
+     14,
+     26
+    ],
+    [
+     "original",
+     0,
+     "original",
+     "a young man with short curly hair in a black t-shirt and a smartwatch is drinking from a black bottle",
+     false,
+     1,
+     1,
+     2
+    ]
+   ]
+  },
+  "analysis_rule_examples": {
+   "protocol": "illustrative (rule definitions)",
+   "source": "docs/specificity_ablation.md (Positive rules) and shawaf_vlm/attribute_slots.py",
+   "columns": [
+    "query says",
+    "candidate's caption says",
+    "strict",
+    "coarse",
+    "lenient",
+    "why"
+   ],
+   "rows": [
+    [
+     "black t-shirt",
+     "black graphic t-shirt",
+     false,
+     true,
+     true,
+     "different words, same colour family and the same coarse garment (graphic t-shirt is a t-shirt)"
+    ],
+    [
+     "dark grey t-shirt",
+     "grey t-shirt",
+     false,
+     true,
+     true,
+     "dark grey is in the grey colour family"
+    ],
+    [
+     "black t-shirt",
+     "black t-shirt",
+     true,
+     true,
+     true,
+     "same normalised string"
+    ],
+    [
+     "black t-shirt",
+     "a t-shirt, colour not stated",
+     false,
+     false,
+     true,
+     "lenient treats an unstated feature as compatible; strict and coarse need it stated"
+    ],
+    [
+     "black t-shirt",
+     "white t-shirt",
+     false,
+     false,
+     false,
+     "colour stated and different"
+    ]
+   ]
+  },
+  "analysis_chance_example": {
+   "protocol": "illustrative (made-up 100-tracklet gallery, not data)",
+   "source": "illustration requested by the author; formula from docs/specificity_ablation.md (chance R1 = n_pos / n_gallery)",
+   "n_gallery": 100,
+   "columns": [
+    "query",
+    "tracklets that fit (n_pos)",
+    "chance R1 %"
+   ],
+   "rows": [
+    [
+     "a man",
+     70,
+     70.0
+    ],
+    [
+     "a man in black",
+     20,
+     20.0
+    ],
+    [
+     "a man in black, drinking",
+     3,
+     3.0
+    ],
+    [
+     "a man in black, drinking from a red bottle",
+     1,
+     1.0
+    ]
+   ]
+  },
+  "analysis_ambiguity": {
+   "protocol": "model-free (no encoder involved)",
+   "source": "data/specificity/ambiguity_summary.json",
+   "columns": [
+    "key",
+    "level",
+    "alexandria:all",
+    "tvpreid:prid",
+    "tvpreid:ilids",
+    "tvpreid:duke"
+   ],
+   "rows": [
+    [
+     "cumulative|0|age_gender",
+     "L0 age and gender",
+     {
+      "n_queries": 129,
+      "n_added_empty": 0,
+      "n_gallery": 129,
+      "strict": 57.1,
+      "coarse": 63.2,
+      "coarse_median": 69.0,
+      "lenient": 63.2,
+      "coarse_chance_R1": 0.49
+     },
+     {
+      "n_queries": 284,
+      "n_added_empty": 0,
+      "n_gallery": 142,
+      "strict": 67.6,
+      "coarse": 71.5,
+      "coarse_median": 73.0,
+      "lenient": 71.5,
+      "coarse_chance_R1": 0.504
+     },
+     {
+      "n_queries": 150,
+      "n_added_empty": 0,
+      "n_gallery": 75,
+      "strict": 44.8,
+      "coarse": 44.8,
+      "coarse_median": 54.0,
+      "lenient": 44.8,
+      "coarse_chance_R1": 0.597
+     },
+     {
+      "n_queries": 1206,
+      "n_added_empty": 0,
+      "n_gallery": 603,
+      "strict": 302.0,
+      "coarse": 302.7,
+      "coarse_median": 317.0,
+      "lenient": 302.7,
+      "coarse_chance_R1": 0.502
+     }
+    ],
+    [
+     "cumulative|1|upper",
+     "L1 + upper clothes",
+     {
+      "n_queries": 129,
+      "n_added_empty": 0,
+      "n_gallery": 129,
+      "strict": 3.1,
+      "coarse": 5.0,
+      "coarse_median": 3.0,
+      "lenient": 5.2,
+      "coarse_chance_R1": 0.039
+     },
+     {
+      "n_queries": 284,
+      "n_added_empty": 0,
+      "n_gallery": 142,
+      "strict": 6.4,
+      "coarse": 9.0,
+      "coarse_median": 4.0,
+      "lenient": 9.3,
+      "coarse_chance_R1": 0.063
+     },
+     {
+      "n_queries": 150,
+      "n_added_empty": 0,
+      "n_gallery": 75,
+      "strict": 13.6,
+      "coarse": 13.8,
+      "coarse_median": 8.0,
+      "lenient": 13.8,
+      "coarse_chance_R1": 0.184
+     },
+     {
+      "n_queries": 1206,
+      "n_added_empty": 7,
+      "n_gallery": 603,
+      "strict": 40.0,
+      "coarse": 46.7,
+      "coarse_median": 35.0,
+      "lenient": 52.4,
+      "coarse_chance_R1": 0.077
+     }
+    ],
+    [
+     "cumulative|2|lower",
+     "L2 + lower clothes",
+     {
+      "n_queries": 129,
+      "n_added_empty": 28,
+      "n_gallery": 129,
+      "strict": 2.4,
+      "coarse": 3.1,
+      "coarse_median": 2.0,
+      "lenient": 3.9,
+      "coarse_chance_R1": 0.024
+     },
+     {
+      "n_queries": 284,
+      "n_added_empty": 0,
+      "n_gallery": 142,
+      "strict": 1.9,
+      "coarse": 3.1,
+      "coarse_median": 1.0,
+      "lenient": 3.5,
+      "coarse_chance_R1": 0.022
+     },
+     {
+      "n_queries": 150,
+      "n_added_empty": 2,
+      "n_gallery": 75,
+      "strict": 3.5,
+      "coarse": 5.8,
+      "coarse_median": 2.0,
+      "lenient": 6.2,
+      "coarse_chance_R1": 0.078
+     },
+     {
+      "n_queries": 1206,
+      "n_added_empty": 7,
+      "n_gallery": 603,
+      "strict": 3.4,
+      "coarse": 5.8,
+      "coarse_median": 2.0,
+      "lenient": 7.3,
+      "coarse_chance_R1": 0.01
+     }
+    ],
+    [
+     "cumulative|3|hair_face",
+     "L3 + hair and face",
+     {
+      "n_queries": 129,
+      "n_added_empty": 30,
+      "n_gallery": 129,
+      "strict": 2.0,
+      "coarse": 2.2,
+      "coarse_median": 2.0,
+      "lenient": 3.9,
+      "coarse_chance_R1": 0.017
+     },
+     {
+      "n_queries": 284,
+      "n_added_empty": 21,
+      "n_gallery": 142,
+      "strict": 1.4,
+      "coarse": 1.9,
+      "coarse_median": 1.0,
+      "lenient": 2.7,
+      "coarse_chance_R1": 0.013
+     },
+     {
+      "n_queries": 150,
+      "n_added_empty": 15,
+      "n_gallery": 75,
+      "strict": 3.0,
+      "coarse": 5.0,
+      "coarse_median": 1.0,
+      "lenient": 5.3,
+      "coarse_chance_R1": 0.067
+     },
+     {
+      "n_queries": 1206,
+      "n_added_empty": 174,
+      "n_gallery": 603,
+      "strict": 2.3,
+      "coarse": 3.3,
+      "coarse_median": 1.0,
+      "lenient": 5.6,
+      "coarse_chance_R1": 0.006
+     }
+    ],
+    [
+     "cumulative|4|extras_posture",
+     "L4 + extras and posture",
+     {
+      "n_queries": 129,
+      "n_added_empty": 70,
+      "n_gallery": 129,
+      "strict": 1.9,
+      "coarse": 1.9,
+      "coarse_median": 2.0,
+      "lenient": 3.6,
+      "coarse_chance_R1": 0.015
+     },
+     {
+      "n_queries": 284,
+      "n_added_empty": 19,
+      "n_gallery": 142,
+      "strict": 1.1,
+      "coarse": 1.4,
+      "coarse_median": 1.0,
+      "lenient": 2.2,
+      "coarse_chance_R1": 0.01
+     },
+     {
+      "n_queries": 150,
+      "n_added_empty": 96,
+      "n_gallery": 75,
+      "strict": 2.9,
+      "coarse": 4.9,
+      "coarse_median": 1.0,
+      "lenient": 5.3,
+      "coarse_chance_R1": 0.065
+     },
+     {
+      "n_queries": 1206,
+      "n_added_empty": 317,
+      "n_gallery": 603,
+      "strict": 1.7,
+      "coarse": 2.0,
+      "coarse_median": 1.0,
+      "lenient": 4.1,
+      "coarse_chance_R1": 0.003
+     }
+    ],
+    [
+     "cumulative|5|action",
+     "L5 + action",
+     {
+      "n_queries": 129,
+      "n_added_empty": 12,
+      "n_gallery": 129,
+      "strict": 1.8,
+      "coarse": 1.8,
+      "coarse_median": 2.0,
+      "lenient": 2.2,
+      "coarse_chance_R1": 0.014
+     },
+     {
+      "n_queries": 284,
+      "n_added_empty": 268,
+      "n_gallery": 142,
+      "strict": 1.1,
+      "coarse": 1.4,
+      "coarse_median": 1.0,
+      "lenient": 2.2,
+      "coarse_chance_R1": 0.01
+     },
+     {
+      "n_queries": 150,
+      "n_added_empty": 150,
+      "n_gallery": 75,
+      "strict": 2.9,
+      "coarse": 4.9,
+      "coarse_median": 1.0,
+      "lenient": 5.3,
+      "coarse_chance_R1": 0.065
+     },
+     {
+      "n_queries": 1206,
+      "n_added_empty": 1129,
+      "n_gallery": 603,
+      "strict": 1.7,
+      "coarse": 2.0,
+      "coarse_median": 1.0,
+      "lenient": 4.1,
+      "coarse_chance_R1": 0.003
+     }
+    ],
+    [
+     "appearance_only|0|appearance",
+     "appearance only",
+     {
+      "n_queries": 129,
+      "n_added_empty": 0,
+      "n_gallery": 129,
+      "strict": 1.9,
+      "coarse": 1.9,
+      "coarse_median": 2.0,
+      "lenient": 3.6,
+      "coarse_chance_R1": 0.015
+     },
+     {
+      "n_queries": 284,
+      "n_added_empty": 0,
+      "n_gallery": 142,
+      "strict": 1.1,
+      "coarse": 1.4,
+      "coarse_median": 1.0,
+      "lenient": 2.2,
+      "coarse_chance_R1": 0.01
+     },
+     {
+      "n_queries": 150,
+      "n_added_empty": 0,
+      "n_gallery": 75,
+      "strict": 2.9,
+      "coarse": 4.9,
+      "coarse_median": 1.0,
+      "lenient": 5.3,
+      "coarse_chance_R1": 0.065
+     },
+     {
+      "n_queries": 1206,
+      "n_added_empty": 0,
+      "n_gallery": 603,
+      "strict": 1.7,
+      "coarse": 2.0,
+      "coarse_median": 1.0,
+      "lenient": 4.1,
+      "coarse_chance_R1": 0.003
+     }
+    ],
+    [
+     "action_only|0|action",
+     "action only",
+     {
+      "n_queries": 117,
+      "n_added_empty": 0,
+      "n_gallery": 129,
+      "strict": 19.9,
+      "coarse": 24.8,
+      "coarse_median": 27.0,
+      "lenient": 36.8,
+      "coarse_chance_R1": 0.193
+     },
+     {
+      "n_queries": 16,
+      "n_added_empty": 0,
+      "n_gallery": 142,
+      "strict": 3.1,
+      "coarse": 4.1,
+      "coarse_median": 5.0,
+      "lenient": 137.1,
+      "coarse_chance_R1": 0.029
+     },
+     null,
+     {
+      "n_queries": 77,
+      "n_added_empty": 0,
+      "n_gallery": 603,
+      "strict": 7.5,
+      "coarse": 13.5,
+      "coarse_median": 22.0,
+      "lenient": 572.5,
+      "coarse_chance_R1": 0.022
+     }
+    ]
+   ],
+   "note": "Lenient action_only on TVPReid is close to the whole gallery because almost no gallery caption states an action; do not use it."
+  },
+  "analysis_parser": {
+   "protocol": "model-free (no encoder involved)",
+   "source": "results_public/analysis/parser_validation.json (first_pass_macro as stored; other rows = macro over per_slot for slots either side states)",
+   "columns": [
+    "set",
+    "n",
+    "what it measures",
+    "strict [agreement, precision, recall]",
+    "coarse [agreement, precision, recall]"
+   ],
+   "rows": [
+    [
+     "Alexandria caption_v2 vs hand slots",
+     129,
+     "in-sample: the vocabularies were written while reading these captions",
+     [
+      0.999,
+      0.999,
+      0.999
+     ],
+     [
+      1.0,
+      1.0,
+      1.0
+     ]
+    ],
+    [
+     "TVPReid held-out #1, first pass",
+     30,
+     "out of sample: labelled before the parser ran on them",
+     [
+      0.972,
+      0.916,
+      0.926
+     ],
+     [
+      0.975,
+      0.919,
+      0.929
+     ]
+    ],
+    [
+     "TVPReid held-out #2, first pass",
+     28,
+     "out of sample, fresh sample, after the fixes prompted by #1",
+     [
+      0.973,
+      0.908,
+      0.891
+     ],
+     [
+      0.978,
+      0.917,
+      0.9
+     ]
+    ],
+    [
+     "TVPReid held-out #1, now",
+     30,
+     "optimistic: its misses were fixed",
+     [
+      0.997,
+      0.997,
+      0.997
+     ],
+     [
+      1.0,
+      1.0,
+      1.0
+     ]
+    ],
+    [
+     "TVPReid held-out #2, now",
+     28,
+     "optimistic: its misses were fixed",
+     [
+      0.994,
+      0.991,
+      0.991
+     ],
+     [
+      1.0,
+      1.0,
+      1.0
+     ]
+    ]
+   ]
+  },
+  "analysis_specificity": {
+   "protocol": "provisional: local smoke run, RTX 5070 laptop, Alexandria only - final numbers come from the Kaggle analysis notebook (notebooks/analysis_kaggle.ipynb)",
+   "source": "results_public/analysis/specificity/pe_core_s16/alexandria_all.json (target_metrics.<gallery>[scheme:level].target_person.R1; specificity_metrics.protocol coarse_R1_cc, coarse_npos_mean); TVPReid columns null = Kaggle",
+   "model": "Perception Encoder S/16",
+   "gpu": "NVIDIA GeForce RTX 5070 Laptop GPU",
+   "columns": [
+    "level",
+    "Alexandria target-person R1, protocol gallery",
+    "same, ordered8 gallery",
+    "same, single-frame gallery",
+    "Alexandria coarse semantic R1_cc x100",
+    "Alexandria coarse n_pos",
+    "n queries",
+    "PRID target R1 (Kaggle)",
+    "iLIDS target R1 (Kaggle)",
+    "Duke target R1 (Kaggle)"
+   ],
+   "rows": [
+    [
+     "L0 age and gender",
+     2.3,
+     3.1,
+     3.1,
+     97.0,
+     63.2,
+     129,
+     null,
+     null,
+     null
+    ],
+    [
+     "L1 + upper clothes",
+     40.3,
+     38.8,
+     38.0,
+     69.4,
+     5.0,
+     129,
+     null,
+     null,
+     null
+    ],
+    [
+     "L2 + lower clothes",
+     50.4,
+     48.1,
+     43.4,
+     65.8,
+     3.1,
+     129,
+     null,
+     null,
+     null
+    ],
+    [
+     "L3 + hair and face",
+     66.7,
+     65.9,
+     55.8,
+     72.4,
+     2.2,
+     129,
+     null,
+     null,
+     null
+    ],
+    [
+     "L4 + extras and posture",
+     72.9,
+     70.5,
+     61.2,
+     74.8,
+     1.9,
+     129,
+     null,
+     null,
+     null
+    ],
+    [
+     "L5 + action",
+     84.5,
+     82.2,
+     72.9,
+     85.1,
+     1.8,
+     129,
+     null,
+     null,
+     null
+    ],
+    [
+     "appearance only",
+     72.9,
+     70.5,
+     61.2,
+     74.8,
+     1.9,
+     129,
+     null,
+     null,
+     null
+    ],
+    [
+     "action only",
+     12.0,
+     10.3,
+     9.4,
+     80.9,
+     24.8,
+     117,
+     null,
+     null,
+     null
+    ]
+   ],
+   "note": "Hatched cells are not run yet; they come from the Kaggle analysis notebook."
+  },
+  "analysis_tokens": {
+   "protocol": "model-free (CLIP BPE tokenizer, start and end tokens included)",
+   "source": "docs/specificity_ablation.md (Token lengths)",
+   "columns": [
+    "dataset",
+    "longest query (tokens)",
+    "queries over 32 tokens",
+    "queries"
+   ],
+   "rows": [
+    [
+     "Alexandria",
+     29,
+     0,
+     1923
+    ],
+    [
+     "TVPReid PRID",
+     34,
+     30,
+     3992
+    ],
+    [
+     "TVPReid iLIDS",
+     25,
+     0,
+     2100
+    ],
+    [
+     "TVPReid Duke",
+     39,
+     134,
+     16961
+    ]
+   ],
+   "note": "PE-Core's text context is 32 tokens; truncation cuts the tail (accessories, held items, posture, action)."
+  },
+  "analysis_temporal": {
+   "protocol": "provisional: local smoke run, RTX 5070 laptop, Alexandria only - final numbers come from the Kaggle analysis notebook (notebooks/analysis_kaggle.ipynb)",
+   "source": "results_public/analysis/temporal/{pe_core_s16,internvideo2}/alexandria_all.json (results.<condition>.<query set>.query_max.<level>.R1; conditions.<condition>.s_per_tracklet); GroOT and TVPReid columns null = Kaggle",
+   "gpu": "NVIDIA GeForce RTX 5070 Laptop GPU",
+   "columns": [
+    "model",
+    "kind",
+    "condition",
+    "Alex v2 tracklet R1",
+    "Alex appearance-only R1",
+    "Alex action-only R1",
+    "Alex v2 person R1",
+    "s / tracklet",
+    "GroOT action R1 (Kaggle)",
+    "TVPReid PRID R1 (Kaggle)"
+   ],
+   "rows": [
+    [
+     "Perception Encoder S/16",
+     "image",
+     "protocol",
+     70.5,
+     58.1,
+     10.9,
+     83.7,
+     0.04,
+     null,
+     null
+    ],
+    [
+     "Perception Encoder S/16",
+     "image",
+     "single",
+     57.4,
+     45.0,
+     9.4,
+     71.3,
+     0.0045,
+     null,
+     null
+    ],
+    [
+     "Perception Encoder S/16",
+     "image",
+     "repeat8",
+     57.4,
+     45.0,
+     9.4,
+     71.3,
+     0.0042,
+     null,
+     null
+    ],
+    [
+     "Perception Encoder S/16",
+     "image",
+     "ordered8",
+     65.9,
+     51.9,
+     10.2,
+     82.2,
+     0.0204,
+     null,
+     null
+    ],
+    [
+     "Perception Encoder S/16",
+     "image",
+     "shuffled8",
+     65.9,
+     51.9,
+     10.2,
+     82.2,
+     0.0205,
+     null,
+     null
+    ],
+    [
+     "Perception Encoder S/16",
+     "image",
+     "reversed8",
+     65.9,
+     51.9,
+     10.2,
+     82.2,
+     0.0205,
+     null,
+     null
+    ],
+    [
+     "InternVideo2 CLIP-S",
+     "video",
+     "protocol",
+     73.6,
+     53.5,
+     11.7,
+     82.9,
+     0.7714,
+     null,
+     null
+    ],
+    [
+     "InternVideo2 CLIP-S",
+     "video",
+     "single",
+     67.4,
+     48.1,
+     13.3,
+     78.3,
+     0.2604,
+     null,
+     null
+    ],
+    [
+     "InternVideo2 CLIP-S",
+     "video",
+     "repeat8",
+     67.4,
+     48.1,
+     13.3,
+     78.3,
+     0.2573,
+     null,
+     null
+    ],
+    [
+     "InternVideo2 CLIP-S",
+     "video",
+     "ordered8",
+     71.3,
+     48.8,
+     10.9,
+     81.4,
+     0.2652,
+     null,
+     null
+    ],
+    [
+     "InternVideo2 CLIP-S",
+     "video",
+     "shuffled8",
+     72.1,
+     47.3,
+     11.7,
+     82.2,
+     0.2668,
+     null,
+     null
+    ],
+    [
+     "InternVideo2 CLIP-S",
+     "video",
+     "reversed8",
+     70.5,
+     50.4,
+     11.7,
+     81.4,
+     0.2598,
+     null,
+     null
+    ]
+   ],
+   "note": "Hatched cells are not run yet; they come from the Kaggle analysis notebook.",
+   "schematic": {
+    "source": "configs/protocol.json (gallery) and configs/analysis.json (temporal); shuffled order is one illustrative permutation",
+    "window": 8,
+    "stride": 4,
+    "max_frames": 16,
+    "sample_fps": 8.0,
+    "clip_frames": 8,
+    "example_shuffle": [
+     3,
+     7,
+     1,
+     8,
+     2,
+     5,
+     4,
+     6
+    ]
+   }
+  },
+  "analysis_frame_budget_cfg": {
+   "protocol": "settings",
+   "source": "configs/analysis.json (frame_budget.max_frames)",
+   "rows": [
+    1,
+    2,
+    4,
+    8,
+    16
+   ]
+  },
+  "analysis_sanity": {
+   "protocol": "provisional: local smoke run, RTX 5070 laptop, Alexandria only - final numbers come from the Kaggle analysis notebook (notebooks/analysis_kaggle.ipynb)",
+   "source": "results_public/analysis/temporal/<model>/alexandria_all.json (sanity)",
+   "tolerance": 0.001,
+   "columns": [
+    "model",
+    "pair",
+    "max abs feature diff",
+    "R1 delta (v2)",
+    "equal",
+    "passed",
+    "order-invariant expected"
+   ],
+   "rows": [
+    [
+     "Perception Encoder S/16",
+     "ordered8 vs shuffled8",
+     0.0,
+     0.0,
+     true,
+     true,
+     true
+    ],
+    [
+     "Perception Encoder S/16",
+     "ordered8 vs reversed8",
+     0.0,
+     0.0,
+     true,
+     true,
+     true
+    ],
+    [
+     "Perception Encoder S/16",
+     "single vs repeat8",
+     0.0,
+     0.0,
+     true,
+     true,
+     true
+    ],
+    [
+     "InternVideo2 CLIP-S",
+     "ordered8 vs shuffled8",
+     0.0531,
+     0.78,
+     false,
+     null,
+     false
+    ],
+    [
+     "InternVideo2 CLIP-S",
+     "ordered8 vs reversed8",
+     0.0166,
+     -0.78,
+     false,
+     null,
+     false
+    ],
+    [
+     "InternVideo2 CLIP-S",
+     "single vs repeat8",
+     0.0,
+     0.0,
+     true,
+     null,
+     false
+    ]
+   ]
+  },
+  "analysis_motion_results": {
+   "protocol": "rule v1 labels; not run yet",
+   "source": "will come from results_public/analysis/temporal/<model>/<dataset>.json (motion_split) on kaggle-results",
+   "local_labels_status": "DRAFT",
+   "columns": [
+    "model",
+    "condition",
+    "static R1",
+    "dynamic, strong cue R1",
+    "dynamic, partial cue R1",
+    "dynamic, weak cue R1"
+   ],
+   "rows": [
+    [
+     "Perception Encoder S/16",
+     "single",
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "Perception Encoder S/16",
+     "ordered8",
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "Perception Encoder S/16",
+     "shuffled8",
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "InternVideo2 CLIP-S",
+     "single",
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "InternVideo2 CLIP-S",
+     "ordered8",
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "InternVideo2 CLIP-S",
+     "shuffled8",
+     null,
+     null,
+     null,
+     null
+    ]
+   ],
+   "note": "The local temporal runs split action queries with the earlier DRAFT labels, before motion rule v1 was fixed, so their split is not shown. All cells wait for the Kaggle run."
+  },
+  "analysis_frame_budget": {
+   "protocol": "provisional: local smoke run, RTX 5070 laptop, Alexandria only - final numbers come from the Kaggle analysis notebook (notebooks/analysis_kaggle.ipynb)",
+   "source": "results_public/analysis/frame_budget/pe_core_s16/alexandria_all.json (results.<frames>.v2.query_max.<level>.R1; budgets.<frames>.s_per_tracklet, ms_per_frame)",
+   "model": "Perception Encoder S/16",
+   "gpu": "NVIDIA GeForce RTX 5070 Laptop GPU",
+   "columns": [
+    "max frames per tracklet",
+    "Alex v2 tracklet R1",
+    "Alex v2 person R1",
+    "ms / frame",
+    "s / tracklet",
+    "GroOT combined R1 (Kaggle)"
+   ],
+   "rows": [
+    [
+     1,
+     54.3,
+     65.1,
+     7.527,
+     0.0075,
+     null
+    ],
+    [
+     2,
+     62.8,
+     73.6,
+     6.117,
+     0.0122,
+     null
+    ],
+    [
+     4,
+     65.9,
+     79.1,
+     4.659,
+     0.0186,
+     null
+    ],
+    [
+     8,
+     65.9,
+     82.2,
+     3.876,
+     0.031,
+     null
+    ],
+    [
+     16,
+     70.5,
+     83.7,
+     2.499,
+     0.04,
+     null
+    ]
+   ],
+   "note": "16 frames is the frozen protocol. Timing includes decode on a shared laptop GPU; ms/frame at 1 frame is high because fixed per-call overhead is spread over few frames."
+  },
+  "analysis_motion_counts": {
+   "protocol": "model-free (motion rule v1)",
+   "source": "data/analysis/action_motion_labels.csv (n_queries summed by dataset, needs_motion, single_frame_cue)",
+   "columns": [
+    "set",
+    "dynamic strong cue",
+    "dynamic partial cue",
+    "dynamic weak cue",
+    "dynamic total",
+    "static",
+    "excluded (unclear)"
+   ],
+   "rows": [
+    [
+     "Alexandria v2_action (by action_class)",
+     4,
+     15,
+     43,
+     62,
+     67,
+     0
+    ],
+    [
+     "GroOT groot:action",
+     376,
+     0,
+     16,
+     392,
+     59,
+     3
+    ]
+   ],
+   "alexandria_weak_breakdown": [
+    [
+     "falling",
+     1
+    ],
+    [
+     "talking",
+     42
+    ]
+   ],
+   "action_class_disagreements": 5,
+   "action_class_disagreements_source": "data/alexandria/caption_slots.csv (notes mentioning action_class)"
+  },
+  "analysis_motion_examples": {
+   "protocol": "model-free (motion rule v1)",
+   "source": "data/analysis/action_motion_labels.csv",
+   "columns": [
+    "set",
+    "action phrase",
+    "needs_motion",
+    "single_frame_cue",
+    "reason",
+    "n queries"
+   ],
+   "rows": [
+    [
+     "alexandria",
+     "walking",
+     "yes",
+     "strong",
+     "locomotion; mid-stride gait usually visible in one frame",
+     2
+    ],
+    [
+     "groot",
+     "man crossing street",
+     "yes",
+     "weak",
+     "crossing is a trajectory across the scene",
+     1
+    ],
+    [
+     "groot",
+     "person pacing on pavement",
+     "yes",
+     "weak",
+     "back-and-forth path, only visible over time",
+     2
+    ],
+    [
+     "alexandria",
+     "talking",
+     "yes",
+     "weak",
+     "speech and gestures; one frame shows at most people facing each other",
+     42
+    ],
+    [
+     "alexandria",
+     "fighting",
+     "yes",
+     "partial",
+     "an interaction made of strikes and grappling; a contact pose may show in one frame",
+     10
+    ],
+    [
+     "alexandria",
+     "falling",
+     "yes",
+     "weak",
+     "transition between postures; one frame shows only a pose",
+     1
+    ],
+    [
+     "groot",
+     "a person standing on the street",
+     "no",
+     "strong",
+     "posture",
+     12
+    ],
+    [
+     "groot",
+     "a person sitting on a bench",
+     "no",
+     "strong",
+     "posture",
+     1
+    ],
+    [
+     "alexandria",
+     "phone",
+     "no",
+     "strong",
+     "object state: phone, laptop or book",
+     26
+    ],
+    [
+     "alexandria",
+     "drinking",
+     "no",
+     "strong",
+     "object state: bottle/cup at the mouth",
+     14
+    ],
+    [
+     "alexandria",
+     "watching fight",
+     "no",
+     "partial",
+     "posture of an onlooker; the watched event is context",
+     2
+    ],
+    [
+     "groot",
+     "man talking to his cell phone",
+     "no",
+     "strong",
+     "object state: phone, laptop or book",
+     1
+    ],
+    [
+     "groot",
+     "woman walking on sidewalk while talking on cell phone",
+     "yes",
+     "strong",
+     "locomotion; mid-stride gait usually visible in one frame",
+     1
+    ],
+    [
+     "groot",
+     "a person on the street",
+     "unclear",
+     null,
+     "no action stated; excluded from the split",
+     3
+    ]
+   ]
+  },
+  "analysis_stats_alexandria": {
+   "protocol": "Kaggle zero-shot results under the frozen protocol (origin/kaggle-results); not provisional",
+   "source": "results_public/analysis/paired_stats/alexandria_all.json (tables[level=tracklet]); missing models = shawaf_vlm/models/groups.py MODEL_GROUPS['paper_zero_shot'] minus KNOWN_BROKEN minus the models in that table",
+   "generated": "2026-12-13T17:20:31+00:00",
+   "n_queries": 129,
+   "n_models": 14,
+   "clusters": {
+    "person": 91,
+    "clip": 45
+   },
+   "clusters_raw": {
+    "person": {
+     "how": "person_id from data/alexandria/captions.csv (identity across clips)",
+     "n": 91
+    },
+    "clip": {
+     "how": "track_id prefix before '/' (video clip)",
+     "n": 45
+    }
+   },
+   "reference": "PE-L/14",
+   "reference_R1": 80.62,
+   "top_group": [
+    "PE-L/14",
+    "SigLIP 2 So400m",
+    "PE-B/16",
+    "InternVideo2 CLIP-S",
+    "SigLIP 2 B/16",
+    "DFN2B-CLIP-L/14",
+    "Perception Encoder S/16",
+    "MobileCLIP2-B",
+    "IRRA ViT-B/16"
+   ],
+   "top_group_person_level": [
+    "PE-L/14",
+    "SigLIP 2 So400m",
+    "PE-B/16",
+    "IRRA ViT-B/16",
+    "SigLIP 2 B/16",
+    "Perception Encoder S/16",
+    "InternVideo2 CLIP-S",
+    "DFN2B-CLIP-L/14"
+   ],
+   "margin": 5.0,
+   "alpha": 0.05,
+   "n_boot": 10000,
+   "n_perm": 10000,
+   "ci_halfwidth_range": [
+    6.1,
+    8.7
+   ],
+   "missing_models": [
+    "internvideo2_s2_1b",
+    "jina_clip_v2",
+    "qwen3_vl_embed_2b",
+    "gme_qwen2_vl_2b",
+    "embeddinggemma2"
+   ],
+   "n_missing": 5,
+   "n_in_group": 19,
+   "excluded_broken": [
+    "mobileclip2_s2",
+    "mobileclip2_s4"
+   ],
+   "columns": [
+    "model",
+    "R1",
+    "ms/frame (Kaggle)",
+    "dR1 vs reference",
+    "95% CI (person bootstrap)",
+    "model-only / ref-only",
+    "McNemar p (Holm)",
+    "sign-flip person p (Holm)",
+    "Cohen's h",
+    "NI lower bound (d=5)",
+    "distinguishable",
+    "NI verdict"
+   ],
+   "rows": [
+    [
+     "PE-L/14",
+     80.62,
+     45.441,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     "reference"
+    ],
+    [
+     "SigLIP 2 So400m",
+     79.84,
+     54.164,
+     -0.8,
+     [
+      -7.3,
+      6.0
+     ],
+     "11 / 12",
+     1.0,
+     1.0,
+     -0.02,
+     -6.3,
+     false,
+     "not shown"
+    ],
+    [
+     "PE-B/16",
+     75.97,
+     24.621,
+     -4.7,
+     [
+      -10.7,
+      1.5
+     ],
+     "7 / 13",
+     0.5264,
+     0.415,
+     -0.11,
+     -9.8,
+     false,
+     "not shown"
+    ],
+    [
+     "InternVideo2 CLIP-S",
+     73.64,
+     77.452,
+     -7.0,
+     [
+      -13.4,
+      -0.8
+     ],
+     "7 / 16",
+     0.2794,
+     0.1668,
+     -0.17,
+     -12.3,
+     false,
+     "not shown"
+    ],
+    [
+     "SigLIP 2 B/16",
+     72.09,
+     18.342,
+     -8.5,
+     [
+      -14.6,
+      -2.4
+     ],
+     "4 / 15",
+     0.1341,
+     0.1088,
+     -0.2,
+     -13.6,
+     false,
+     "not shown"
+    ],
+    [
+     "DFN2B-CLIP-L/14",
+     72.09,
+     24.961,
+     -8.5,
+     [
+      -16.0,
+      -1.5
+     ],
+     "7 / 18",
+     0.1731,
+     0.1668,
+     -0.2,
+     -14.7,
+     false,
+     "not shown"
+    ],
+    [
+     "Perception Encoder S/16",
+     70.54,
+     22.36,
+     -10.1,
+     [
+      -17.1,
+      -3.0
+     ],
+     "6 / 19",
+     0.1171,
+     0.1088,
+     -0.24,
+     -16.0,
+     false,
+     "not shown"
+    ],
+    [
+     "MobileCLIP2-B",
+     70.54,
+     15.979,
+     -10.1,
+     [
+      -17.8,
+      -2.8
+     ],
+     "7 / 20",
+     0.1341,
+     0.1104,
+     -0.24,
+     -16.5,
+     false,
+     "not shown"
+    ],
+    [
+     "IRRA ViT-B/16",
+     69.77,
+     6.705,
+     -10.9,
+     [
+      -19.0,
+      -3.1
+     ],
+     "11 / 25",
+     0.1441,
+     0.1104,
+     -0.25,
+     -17.6,
+     false,
+     "not shown"
+    ],
+    [
+     "EVA02-CLIP-L/14-336",
+     68.22,
+     59.423,
+     -12.4,
+     [
+      -18.8,
+      -6.2
+     ],
+     "5 / 21",
+     0.0224,
+     0.0054,
+     -0.29,
+     -17.7,
+     true,
+     "not shown"
+    ],
+    [
+     "LanguageBind Video",
+     61.24,
+     42.011,
+     -19.4,
+     [
+      -27.3,
+      -11.9
+     ],
+     "5 / 30",
+     0.0002,
+     0.0013,
+     -0.43,
+     -25.9,
+     true,
+     "not shown"
+    ],
+    [
+     "Perception Encoder T/16",
+     58.91,
+     21.185,
+     -21.7,
+     [
+      -29.8,
+      -13.3
+     ],
+     "6 / 34",
+     0.0001,
+     0.0013,
+     -0.48,
+     -28.5,
+     true,
+     "not shown"
+    ],
+    [
+     "OpenAI CLIP ViT-L/14",
+     47.29,
+     13.32,
+     -33.3,
+     [
+      -42.1,
+      -24.8
+     ],
+     "3 / 46",
+     0.0,
+     0.0013,
+     -0.71,
+     -40.7,
+     true,
+     "not shown"
+    ],
+    [
+     "X-CLIP Base/32",
+     18.6,
+     11.928,
+     -62.0,
+     [
+      -70.8,
+      -53.4
+     ],
+     "3 / 83",
+     0.0,
+     0.0013,
+     -1.34,
+     -69.5,
+     true,
+     "not shown"
+    ]
+   ]
+  },
+  "analysis_stats_other": {
+   "protocol": "Kaggle zero-shot results under the frozen protocol (origin/kaggle-results); not provisional",
+   "source": "results_public/analysis/paired_stats/{tvpreid_duke,rstpreid_test}.json",
+   "columns": [
+    "dataset",
+    "n queries",
+    "person clusters",
+    "reference",
+    "reference R1",
+    "indistinguishable group",
+    "equivalent within d (TOST)",
+    "runner-up",
+    "runner-up dR1",
+    "runner-up CI"
+   ],
+   "rows": [
+    [
+     "tvpreid:duke",
+     1206,
+     603,
+     "IRRA ViT-B/16",
+     34.33,
+     [
+      "IRRA ViT-B/16"
+     ],
+     [],
+     "SigLIP 2 So400m",
+     -11.8,
+     [
+      -15.3,
+      -8.4
+     ]
+    ],
+    [
+     "rstpreid:test",
+     2000,
+     200,
+     "SigLIP 2 So400m",
+     41.75,
+     [
+      "SigLIP 2 So400m",
+      "IRRA ViT-B/16",
+      "PE-L/14"
+     ],
+     [
+      "IRRA ViT-B/16",
+      "PE-L/14"
+     ],
+     "IRRA ViT-B/16",
+     -0.9,
+     [
+      -5.2,
+      3.2
+     ]
+    ]
+   ],
+   "note": "TVPReid PRID and iLIDS paired tables were not computed locally (run step 4)."
+  },
+  "analysis_stats_example": {
+   "protocol": "illustrative (made-up 100-query example, not data)",
+   "source": "computed in the extraction script: Wilson 95% intervals and exact McNemar p",
+   "n": 100,
+   "a_hits": 70,
+   "b_hits": 62,
+   "a_only": 10,
+   "b_only": 2,
+   "both": 60,
+   "neither": 28,
+   "a_ci": [
+    60.4,
+    78.1
+   ],
+   "b_ci": [
+    52.2,
+    70.9
+   ],
+   "p_mcnemar": 0.0386,
+   "rows": []
+  },
+  "analysis_deploy": {
+   "protocol": "provisional: local smoke run, RTX 5070 laptop, Alexandria only - final numbers come from the Kaggle analysis notebook (notebooks/analysis_kaggle.ipynb)",
+   "source": "results_public/analysis/deploy/rtx-5070-laptop/{pe_core_s16,mobileclip2_b,irra}.json (summarised as in results_public/analysis/deploy/summary.md; best batch = shawaf_vlm.deploy_bench.best_throughput)",
+   "gpu": "NVIDIA GeForce RTX 5070 Laptop GPU",
+   "precision": "fp16",
+   "frames_source": "alexandria (48 real tracklets, letterboxed)",
+   "sample_fps": 8.0,
+   "windows_per_tracklet": 3.0,
+   "cpu_logical": 24,
+   "online_search_n": 100000,
+   "columns": [
+    "model",
+    "key",
+    "text b1 p50 ms",
+    "text b1 p90 ms",
+    "online total @1e5 ms (text p50 + exact GPU search)",
+    "clip b1 p50 ms",
+    "clip b1 p90 ms",
+    "best batch (clips)",
+    "clips/s",
+    "frames/s",
+    "tracklets/s",
+    "persons @ 8 fps",
+    "peak VRAM MB",
+    "stage split at best batch [load, forward, pool] s"
+   ],
+   "rows": [
+    [
+     "Perception Encoder S/16",
+     "pe_core_s16",
+     6.14,
+     7.88,
+     6.64,
+     44.8,
+     49.4,
+     64,
+     44.6,
+     239.7,
+     14.9,
+     30.0,
+     2092.0,
+     [
+      2.239,
+      4.694,
+      0.035
+     ]
+    ],
+    [
+     "MobileCLIP2-B",
+     "mobileclip2_b",
+     4.77,
+     7.14,
+     5.26,
+     41.3,
+     54.6,
+     8,
+     69.9,
+     398.4,
+     23.3,
+     49.8,
+     1614.0,
+     [
+      0.185,
+      0.349,
+      0.008
+     ]
+    ],
+    [
+     "IRRA ViT-B/16",
+     "irra",
+     5.8,
+     8.5,
+     6.3,
+     33.6,
+     38.1,
+     64,
+     45.8,
+     246.1,
+     15.3,
+     30.8,
+     1981.0,
+     [
+      0.828,
+      5.995,
+      0.056
+     ]
+    ]
+   ]
+  },
+  "analysis_deploy_t4": {
+   "protocol": "Kaggle T4, not run yet",
+   "source": "will come from results_public/analysis/deploy/tesla-t4/<model>.json on kaggle-results",
+   "columns": [
+    "model",
+    "text b1 p50 ms",
+    "online total @1e5 ms",
+    "tracklets/s",
+    "peak VRAM MB"
+   ],
+   "rows": [
+    [
+     "PE-Core S/16",
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "PE-Core B/16",
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "PE-Core L/14",
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "MobileCLIP2-B",
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "SigLIP 2 So400m",
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "InternVideo2 CLIP-S",
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "IRRA ViT-B/16",
+     null,
+     null,
+     null,
+     null
+    ]
+   ],
+   "note": "Hatched cells are not run yet; they come from the Kaggle analysis notebook."
+  },
+  "analysis_search": {
+   "protocol": "provisional: local smoke run, RTX 5070 laptop, Alexandria only - final numbers come from the Kaggle analysis notebook (notebooks/analysis_kaggle.ipynb); synthetic clustered vectors, dim 512, batch-1 query",
+   "source": "results_public/analysis/deploy/rtx-5070-laptop/pe_core_s16.json (search.gallery_sizes; search cost depends only on dim, measured once)",
+   "hnsw": {
+    "M": 32,
+    "ef_construction": 100,
+    "ef_search": 64,
+    "ann_max_n": 100000
+   },
+   "columns": [
+    "N vectors",
+    "status",
+    "reason",
+    "exact GPU [ms, recall@10]",
+    "exact CPU [ms]",
+    "FAISS HNSW [ms, recall@10]",
+    "FAISS HNSW+SQ8 [ms, recall@10]",
+    "Qdrant HNSW (server; not measured)",
+    "Qdrant local, exact brute force [ms, recall@10]"
+   ],
+   "rows": [
+    [
+     1000,
+     "ok",
+     null,
+     [
+      0.083,
+      0.994
+     ],
+     [
+      0.129,
+      null
+     ],
+     [
+      0.036,
+      1.0
+     ],
+     [
+      0.169,
+      0.991
+     ],
+     "needs a server",
+     [
+      2.134,
+      1.0
+     ]
+    ],
+    [
+     10000,
+     "ok",
+     null,
+     [
+      0.146,
+      0.988
+     ],
+     [
+      0.173,
+      null
+     ],
+     [
+      0.086,
+      1.0
+     ],
+     [
+      0.381,
+      0.981
+     ],
+     "needs a server",
+     [
+      16.067,
+      1.0
+     ]
+    ],
+    [
+     100000,
+     "ok",
+     null,
+     [
+      0.494,
+      0.988
+     ],
+     [
+      2.986,
+      null
+     ],
+     [
+      0.302,
+      1.0
+     ],
+     [
+      0.676,
+      0.99
+     ],
+     "needs a server",
+     "stops at 10,000 by design"
+    ],
+    [
+     1000000,
+     "skipped_ram",
+     "needs ~6.1 GB free RAM (3.0x the 2.05 GB matrix), 3.8 GB available",
+     null,
+     null,
+     null,
+     null,
+     "needs a server",
+     "stops at 10,000 by design"
+    ]
+   ]
+  },
+  "analysis_storage": {
+   "protocol": "arithmetic from the embedding dimension (raw vectors, no index overhead)",
+   "source": "results_public/analysis/deploy/rtx-5070-laptop/<model>.json (storage)",
+   "columns": [
+    "model",
+    "dim",
+    "windows / tracklet",
+    "GB / 1M tracklets fp32",
+    "fp16",
+    "int8",
+    "pooled (1 vector) fp16"
+   ],
+   "rows": [
+    [
+     "Perception Encoder S/16",
+     512,
+     3.0,
+     6.144,
+     3.072,
+     1.536,
+     1.024
+    ],
+    [
+     "MobileCLIP2-B",
+     512,
+     3.0,
+     6.144,
+     3.072,
+     1.536,
+     1.024
+    ],
+    [
+     "IRRA ViT-B/16",
+     512,
+     3.0,
+     6.144,
+     3.072,
+     1.536,
+     1.024
+    ]
+   ]
+  },
+  "analysis_run": {
+   "protocol": "run guide",
+   "source": "notebooks/README.md, notebooks/analysis_kaggle.ipynb (EXPECTED_VERSION), docs/analysis/README.md; run-time estimates are the author's plan, not measured",
+   "version": "0.1.23",
+   "analysis_time": "about 5 to 8 h, plus about 1 h",
+   "rows": []
   }
  }
 }
