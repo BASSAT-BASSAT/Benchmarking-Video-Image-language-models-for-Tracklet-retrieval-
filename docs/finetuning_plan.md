@@ -30,7 +30,7 @@ TVPReid train makes TVPReid results in-domain, so label them that way.
 
 **Default start (Kaggle, download in-notebook):** RSTPReid train+val + TVPReid
 train+val via `scripts/prepare_finetune_kaggle.py` /
-`notebooks/finetune_pe_kaggle.ipynb` (Internet on; no attached datasets required).
+`notebooks/finetune_families_kaggle.ipynb` (Internet on; no attached datasets required).
 
 ## 2. Packaging for Kaggle
 
@@ -43,7 +43,7 @@ finetune_data/<source>/train.jsonl     {"image", "person_id": "<source>_<id>", "
 
 Each source becomes its own private Kaggle dataset, uploaded with
 `kaggle datasets create -p finetune_data/<source>`. The notebook clones the
-GitHub repo, the same way `notebooks/kaggle_finetuning.ipynb` already does.
+GitHub repo (see `notebooks/finetune_families_kaggle.ipynb`).
 
 ## 3. Training (Kaggle, 2× T4, 16 GB each)
 
@@ -59,7 +59,7 @@ GitHub repo, the same way `notebooks/kaggle_finetuning.ipynb` already does.
   gradient checkpointing.
 - Validation every epoch on RSTPReid val and CUHK val; keep the best checkpoint.
 - New code: `shawaf_vlm/finetune/` (data, loss, train loop with resume),
-  `notebooks/finetune_pe_kaggle.ipynb`, and CPU tests on tiny fake data.
+  `notebooks/finetune_families_kaggle.ipynb`, and CPU tests on tiny fake data.
 
 ## 4. Evaluation (local)
 
@@ -91,7 +91,7 @@ GitHub repo, the same way `notebooks/kaggle_finetuning.ipynb` already does.
 | Dataset packaging | `scripts/build_finetune_dataset.py` |
 | Loss / data / train loop | `shawaf_vlm/finetune/` |
 | CLI | `scripts/train_pe_finetune.py` |
-| Kaggle notebook | `notebooks/finetune_pe_kaggle.ipynb` |
+| Kaggle notebook | `notebooks/finetune_families_kaggle.ipynb` |
 | Eval registry keys | `pe_core_b16_ft`, `pe_core_l14_ft` (`SHAWAF_PE_B16_FT` / `SHAWAF_PE_L14_FT`) |
 | Eval harness | `scripts/eval_finetuned.py` |
 | Paper claim lock | `docs/paper_claim.md` |

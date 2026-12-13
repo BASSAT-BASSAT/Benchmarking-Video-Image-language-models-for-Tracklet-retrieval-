@@ -46,7 +46,7 @@ Included in the `demo` extra on Python 3.13+.
 | Benchmark / encoders | `crowd-gpu` | `pip install -e ".[all]"` |
 | Tests | same | `pip install -e ".[all,test]"` then `pytest` |
 | Gradio demo | same + demo | `pip install -e ".[all,demo]"` + repair script if needed |
-| EmbeddingGemma 2 notebook | **separate** env (TF ≥ 4.57) | `pip install -e ".[embeddinggemma2]"` — see `notebooks/embeddinggemma2_tier_a_zero_shot.ipynb` |
+| EmbeddingGemma 2 notebook | **separate** env (TF ≥ 4.57) | `pip install -e ".[embeddinggemma2]"` — see `notebooks/zero_shot_all_kaggle.ipynb` (per-profile venv) |
 
 Set `HF_TOKEN` for Hub dataset downloads via `scripts/download_tier_a.py`.
 

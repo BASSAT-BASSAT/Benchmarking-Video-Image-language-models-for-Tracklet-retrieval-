@@ -138,8 +138,7 @@ See [`prepare_local_annotations.py`](../scripts/prepare_local_annotations.py) an
 | Demo exploration | (fixed at index time) | Try **Type C** with α |
 | Reproducing README TVPReid row | best of above per model | best pool in grid |
 
-Ablation notebook:
-[`pooling_methods_comparison.ipynb`](../notebooks/pooling_methods_comparison.ipynb).
+Pooling ablations: every result file of [`zero_shot_all_kaggle.ipynb`](../notebooks/zero_shot_all_kaggle.ipynb) also reports `global_local` and `mean`.
 
 ---
 

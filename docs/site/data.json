@@ -1,0 +1,2120 @@
+{
+ "_schema": "Every number on the site. tables.<name> = {protocol, source, columns, rows[, note]}. A null cell means not run and renders as a hatched blank. protocol says which evaluation protocol produced the rows: 'previous protocol' tables come from the old per-model best-of runs and will be replaced by the frozen-protocol leaderboard (scripts/build_leaderboard.py). Edit this file, then run: python docs/site/build.py meta.ship names the shipped model (rows whose model name is in meta.ship.names get the grease-pencil mark); if absent, build.py uses the pareto row with k == 'ship'.",
+ "meta": {
+  "updated": "2026-12-13",
+  "alexandria_queries": 129,
+  "groot_queries": 344,
+  "ship": {
+   "label": "Fine-tuned PE-B",
+   "family": "PE-B/16",
+   "alpha": 1.0,
+   "names": [
+    "Fine-tuned PE-B",
+    "Fine-tuned PE-B/16"
+   ],
+   "note": "the shipped model; WiSE alpha selected on validation = 1.0"
+  }
+ },
+ "tables": {
+  "tvpreid": {
+   "protocol": "previous protocol (best protocol and pooling per model)",
+   "source": "docs/full_benchmark_scores.md",
+   "columns": [
+    "model",
+    "prid [R1, mAP]",
+    "ilids [R1, mAP]",
+    "duke [R1, mAP]"
+   ],
+   "rows": [
+    [
+     "IRRA",
+     [
+      66.55,
+      76.09
+     ],
+     [
+      30.0,
+      41.29
+     ],
+     [
+      38.06,
+      50.79
+     ]
+    ],
+    [
+     "EmbeddingGemma 2",
+     [
+      42.25,
+      55.52
+     ],
+     [
+      20.67,
+      32.48
+     ],
+     [
+      29.77,
+      39.48
+     ]
+    ],
+    [
+     "Perception Encoder L/14",
+     [
+      38.38,
+      52.04
+     ],
+     [
+      19.33,
+      32.55
+     ],
+     [
+      17.66,
+      28.12
+     ]
+    ],
+    [
+     "SigLIP 2 So400m",
+     [
+      35.56,
+      50.84
+     ],
+     [
+      18.67,
+      28.88
+     ],
+     [
+      21.97,
+      33.03
+     ]
+    ],
+    [
+     "InternVideo2 CLIP-S",
+     [
+      32.39,
+      43.77
+     ],
+     [
+      13.33,
+      24.14
+     ],
+     [
+      18.49,
+      28.36
+     ]
+    ],
+    [
+     "Qwen3-VL-Embedding-2B",
+     [
+      24.65,
+      37.0
+     ],
+     [
+      11.33,
+      21.37
+     ],
+     [
+      13.18,
+      22.73
+     ]
+    ],
+    [
+     "LanguageBind",
+     [
+      16.2,
+      24.82
+     ],
+     [
+      12.67,
+      22.09
+     ],
+     [
+      7.3,
+      14.46
+     ]
+    ],
+    [
+     "GME-Qwen2-VL-2B",
+     [
+      11.62,
+      22.96
+     ],
+     [
+      10.67,
+      20.14
+     ],
+     [
+      9.45,
+      17.7
+     ]
+    ],
+    [
+     "OpenAI CLIP ViT-L/14",
+     [
+      10.92,
+      20.05
+     ],
+     [
+      9.33,
+      17.48
+     ],
+     [
+      5.14,
+      10.1
+     ]
+    ],
+    [
+     "Jina CLIP v2",
+     [
+      7.75,
+      14.41
+     ],
+     [
+      11.33,
+      19.47
+     ],
+     [
+      4.15,
+      9.8
+     ]
+    ],
+    [
+     "X-CLIP",
+     [
+      4.93,
+      10.05
+     ],
+     [
+      5.33,
+      10.52
+     ],
+     [
+      1.41,
+      3.95
+     ]
+    ],
+    [
+     "InternVideo2-1B-s2",
+     [
+      4.23,
+      10.78
+     ],
+     [
+      4.0,
+      10.26
+     ],
+     [
+      1.82,
+      4.15
+     ]
+    ]
+   ]
+  },
+  "rstpreid": {
+   "protocol": "previous protocol (best protocol and pooling per model)",
+   "source": "docs/full_benchmark_scores.md",
+   "columns": [
+    "model",
+    "[R1, mAP]"
+   ],
+   "rows": [
+    [
+     "IRRA",
+     [
+      53.3,
+      39.71
+     ]
+    ],
+    [
+     "SigLIP 2 So400m",
+     [
+      41.0,
+      29.34
+     ]
+    ],
+    [
+     "Perception Encoder L/14",
+     [
+      37.4,
+      29.09
+     ]
+    ],
+    [
+     "EmbeddingGemma 2",
+     [
+      35.3,
+      24.97
+     ]
+    ],
+    [
+     "Qwen3-VL-Embedding-2B",
+     [
+      30.05,
+      21.72
+     ]
+    ],
+    [
+     "InternVideo2 CLIP-S",
+     [
+      27.0,
+      21.34
+     ]
+    ],
+    [
+     "LanguageBind",
+     [
+      15.55,
+      11.36
+     ]
+    ],
+    [
+     "Jina CLIP v2",
+     [
+      12.15,
+      9.64
+     ]
+    ],
+    [
+     "OpenAI CLIP ViT-L/14",
+     [
+      11.05,
+      8.21
+     ]
+    ],
+    [
+     "InternVideo2-1B-s2",
+     [
+      5.15,
+      4.53
+     ]
+    ],
+    [
+     "X-CLIP",
+     [
+      1.4,
+      2.26
+     ]
+    ],
+    [
+     "GME-Qwen2-VL-2B",
+     null
+    ]
+   ]
+  },
+  "groot": {
+   "protocol": "previous protocol (best protocol and pooling per model)",
+   "source": "docs/full_benchmark_scores.md",
+   "columns": [
+    "model",
+    "appearance R1",
+    "action R1",
+    "combined R1"
+   ],
+   "rows": [
+    [
+     "Perception Encoder L/14",
+     25.29,
+     3.3,
+     29.36
+    ],
+    [
+     "IRRA",
+     24.71,
+     2.2,
+     29.36
+    ],
+    [
+     "SigLIP 2 So400m",
+     25.58,
+     2.2,
+     27.91
+    ],
+    [
+     "EmbeddingGemma 2",
+     21.8,
+     1.98,
+     26.45
+    ],
+    [
+     "InternVideo2 CLIP-S",
+     19.19,
+     2.64,
+     24.71
+    ],
+    [
+     "Qwen3-VL-Embedding-2B",
+     20.06,
+     3.52,
+     22.38
+    ],
+    [
+     "LanguageBind",
+     14.83,
+     2.2,
+     16.28
+    ],
+    [
+     "OpenAI CLIP ViT-L/14",
+     11.92,
+     1.76,
+     10.17
+    ],
+    [
+     "Jina CLIP v2",
+     11.92,
+     1.32,
+     8.14
+    ],
+    [
+     "X-CLIP",
+     2.62,
+     0.44,
+     2.91
+    ],
+    [
+     "InternVideo2-1B-s2",
+     0.87,
+     0.66,
+     1.45
+    ],
+    [
+     "GME-Qwen2-VL-2B",
+     null,
+     null,
+     null
+    ]
+   ]
+  },
+  "activitynet": {
+   "protocol": "previous protocol (best protocol and pooling per model)",
+   "source": "docs/full_benchmark_scores.md",
+   "columns": [
+    "model",
+    "paragraph [R1, mAP]",
+    "sentence [R1, mAP]",
+    "mean R1"
+   ],
+   "rows": [
+    [
+     "InternVideo2 CLIP-S",
+     [
+      69.8,
+      80.24
+     ],
+     [
+      39.73,
+      52.87
+     ],
+     54.76
+    ],
+    [
+     "Perception Encoder L/14",
+     [
+      68.1,
+      78.87
+     ],
+     [
+      41.91,
+      54.83
+     ],
+     55.01
+    ],
+    [
+     "LanguageBind",
+     [
+      64.1,
+      75.18
+     ],
+     [
+      36.96,
+      49.82
+     ],
+     50.53
+    ],
+    [
+     "SigLIP 2 So400m",
+     [
+      57.1,
+      70.18
+     ],
+     [
+      35.11,
+      48.51
+     ],
+     46.11
+    ],
+    [
+     "InternVideo2-1B-s2",
+     [
+      37.7,
+      48.77
+     ],
+     [
+      10.62,
+      15.48
+     ],
+     24.16
+    ],
+    [
+     "X-CLIP",
+     [
+      28.6,
+      41.53
+     ],
+     [
+      14.04,
+      23.59
+     ],
+     21.32
+    ],
+    [
+     "IRRA",
+     [
+      16.4,
+      27.2
+     ],
+     [
+      8.29,
+      15.4
+     ],
+     12.35
+    ]
+   ]
+  },
+  "t4_ms_per_clip": {
+   "protocol": "previous protocol (best protocol and pooling per model)",
+   "source": "docs/full_benchmark_scores.md",
+   "columns": [
+    "model",
+    "ms per 8-frame clip (Kaggle T4)"
+   ],
+   "rows": [
+    [
+     "X-CLIP",
+     31.59
+    ],
+    [
+     "IRRA",
+     35.6
+    ],
+    [
+     "OpenAI CLIP ViT-L/14",
+     106.27
+    ],
+    [
+     "LanguageBind",
+     200.43
+    ],
+    [
+     "Perception Encoder L/14",
+     248.91
+    ],
+    [
+     "InternVideo2-1B-s2",
+     267.11
+    ],
+    [
+     "Qwen3-VL-Embedding-2B",
+     342.51
+    ],
+    [
+     "InternVideo2 CLIP-S",
+     361.04
+    ],
+    [
+     "SigLIP 2 So400m",
+     436.66
+    ],
+    [
+     "Jina CLIP v2",
+     1328.85
+    ],
+    [
+     "GME-Qwen2-VL-2B",
+     1749.55
+    ],
+    [
+     "EmbeddingGemma 2",
+     null
+    ]
+   ]
+  },
+  "alexandria_zero_shot": {
+   "protocol": "audited captions; accuracy from results/caption_audit (16 frames, query_max); cost from results/rescore/summary.csv",
+   "source": "results/caption_audit/full_metrics_pe_l14_frozen.json, results/caption_audit/summary.csv (PE-B), results/rescore/summary.csv (cost columns)",
+   "columns": [
+    "model",
+    "setting",
+    "R1",
+    "R1 95% CI",
+    "R5",
+    "mAP",
+    "mINP",
+    "person R1",
+    "person R5",
+    "person mAP",
+    "ms/frame",
+    "s/person",
+    "peak MB"
+   ],
+   "rows": [
+    [
+     "PE-L/14",
+     "padded, 64 frames",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     16.5,
+     0.9898,
+     2179
+    ],
+    [
+     "SigLIP 2 So400m",
+     "padded, 64 frames",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     31.68,
+     1.901,
+     3591
+    ],
+    [
+     "PE-L/14",
+     "padded, 16 frames",
+     80.6,
+     "[73.6, 86.8]",
+     98.4,
+     88.5,
+     88.5,
+     91.5,
+     99.2,
+     90.5,
+     18.3,
+     0.2928,
+     2157
+    ],
+    [
+     "SigLIP 2 So400m",
+     "native, 16 frames",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     36.67,
+     0.5868,
+     3567
+    ],
+    [
+     "PE-B/16",
+     "native, 64 frames",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     3.09,
+     0.1855,
+     1145
+    ],
+    [
+     "PE-B/16",
+     "native, 16 frames",
+     77.5,
+     null,
+     99.2,
+     null,
+     null,
+     89.1,
+     99.2,
+     null,
+     2.73,
+     0.0437,
+     1123
+    ],
+    [
+     "EmbeddingGemma 2",
+     "native, 16 frames",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     145.58,
+     2.3293,
+     1472
+    ],
+    [
+     "EmbeddingGemma 2",
+     "native, 64 frames",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     211.58,
+     12.6951,
+     1471
+    ],
+    [
+     "PE-L/14",
+     "stretched, 64 frames",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     16.75,
+     1.0048,
+     2179
+    ],
+    [
+     "DFN-CLIP L/14",
+     "padded, 64 frames",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     6.37,
+     0.3823,
+     1413
+    ],
+    [
+     "IRRA",
+     "native, 64 frames",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     3.61,
+     0.2169,
+     647
+    ],
+    [
+     "MobileCLIP2-B",
+     "padded, 64 frames",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     3.12,
+     0.1871,
+     579
+    ],
+    [
+     "EVA02-CLIP L/14",
+     "padded, 64 frames",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     19.03,
+     1.1418,
+     1903
+    ]
+   ],
+   "note": "Alexandria = audited captions (caption_v2, data/alexandria/README.md). Scores on the original captions are not shown. null = not run yet on audited captions."
+  },
+  "effect_of_finetuning": {
+   "protocol": "mixed: OOD columns local query_max 16 frames; PE-L in-domain columns are previous protocol",
+   "source": "rescore/summary.csv, caption_audit/summary.csv, finetune/eval/canonical/README.md, finetune/eval/pe_b16_run_a2_native_n16/id_ood_summary.md, docs/full_benchmark_scores.md (PE-L in-domain)",
+   "columns": [
+    "family",
+    "stage",
+    "OOD Alexandria R1",
+    "OOD GroOT combined R1",
+    "in-domain RSTPReid test R1",
+    "in-domain TVPReid PRID R1",
+    "in-domain TVPReid iLIDS R1",
+    "in-domain TVPReid Duke R1"
+   ],
+   "rows": [
+    [
+     "PE-B/16",
+     "zero-shot",
+     77.5,
+     24.42,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "PE-B/16",
+     "fine-tuned (alpha 1), WiSE val-selected alpha 1",
+     80.6,
+     29.07,
+     52.8,
+     65.85,
+     46.67,
+     40.55
+    ],
+    [
+     "InternVideo2 CLIP-S",
+     "zero-shot",
+     null,
+     null,
+     27.0,
+     32.39,
+     13.33,
+     18.49
+    ],
+    [
+     "InternVideo2 CLIP-S",
+     "fine-tuned (alpha 1)",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "InternVideo2 CLIP-S",
+     "WiSE (val-selected alpha)",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "MobileCLIP2-B",
+     "zero-shot",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "MobileCLIP2-B",
+     "fine-tuned (alpha 1)",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "MobileCLIP2-B",
+     "WiSE (val-selected alpha)",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "PE-L/14 (frozen reference)",
+     "zero-shot",
+     80.6,
+     29.65,
+     37.4,
+     38.38,
+     19.33,
+     17.66
+    ]
+   ],
+   "note": "Alexandria = audited captions (caption_v2, data/alexandria/README.md). Scores on the original captions are not shown. null = not run yet. PE-L and InternVideo2 CLIP-S in-domain zero-shot cells come from the previous protocol (docs/full_benchmark_scores.md). InternVideo2 GroOT zero-shot under the previous protocol was 24.71; left out because the GroOT column uses the local query_max 16-frame setting. SigLIP 2 stays in the zero-shot sweep only."
+  },
+  "id_ood": {
+   "protocol": "local RTX 5070 laptop runs (query_max, 16 frames unless stated)",
+   "source": "results/finetune/eval/pe_b16_run_a2_native_n16/id_ood_summary.md (TVPReid mAP from docs/results.html); Alexandria accuracy from results/caption_audit/full_metrics_a2.json (audited captions, tracklet level)",
+   "columns": [
+    "split",
+    "dataset",
+    "R1",
+    "mAP",
+    "ms/frame"
+   ],
+   "rows": [
+    [
+     "Held-out",
+     "Alexandria",
+     80.6,
+     88.4,
+     1.97
+    ],
+    [
+     "Held-out",
+     "GroOT combined",
+     29.36,
+     41.04,
+     2.36
+    ],
+    [
+     "In-domain",
+     "RSTPReid test",
+     52.8,
+     42.97,
+     2.67
+    ],
+    [
+     "In-domain",
+     "TVPReid PRID",
+     65.85,
+     76.99,
+     5.06
+    ],
+    [
+     "In-domain",
+     "TVPReid iLIDS",
+     46.67,
+     59.54,
+     5.16
+    ],
+    [
+     "In-domain",
+     "TVPReid Duke",
+     40.55,
+     54.32,
+     4.88
+    ]
+   ],
+   "note": "shipped model: fine-tuned PE-B, WiSE alpha 1.0 (val-selected) = the plain fine-tune"
+  },
+  "paired": {
+   "protocol": "local RTX 5070 laptop runs (query_max, 16 frames unless stated)",
+   "source": "results/finetune/eval/canonical/README.md",
+   "columns": [
+    "comparison",
+    "data",
+    "R1 A",
+    "R1 B",
+    "delta [95% CI]",
+    "A-only / B-only",
+    "p (exact McNemar)"
+   ],
+   "rows": [
+    [
+     "Fine-tuned PE-B vs frozen PE-L",
+     "Alexandria",
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "Fine-tuned PE-B vs frozen PE-L",
+     "GroOT",
+     29.07,
+     29.65,
+     "-0.6 [-4.9, 3.8]",
+     "30 / 32",
+     "0.90"
+    ],
+    [
+     "Fine-tuned PE-B vs frozen PE-B",
+     "Alexandria",
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   ],
+   "note": "Alexandria paired tests were run on the original captions and are removed; on audited captions they are not run yet."
+  },
+  "wise": {
+   "protocol": "local RTX 5070 laptop runs (query_max, 16 frames unless stated)",
+   "source": "results/finetune/eval/wiseft/summary.csv; Alexandria from results/caption_audit (alpha 0 = frozen PE-B, 1 = fine-tuned PE-B, 0.75 = WiSE)",
+   "columns": [
+    "alpha",
+    "alex R1",
+    "alex R5",
+    "alex mAP",
+    "groot R1",
+    "groot R5",
+    "groot mAP"
+   ],
+   "rows": [
+    [
+     0.0,
+     77.5,
+     99.2,
+     null,
+     24.42,
+     46.51,
+     35.6
+    ],
+    [
+     0.25,
+     null,
+     null,
+     null,
+     28.2,
+     53.49,
+     39.67
+    ],
+    [
+     0.5,
+     null,
+     null,
+     null,
+     29.94,
+     55.52,
+     41.99
+    ],
+    [
+     0.75,
+     82.2,
+     98.4,
+     89.3,
+     31.4,
+     56.69,
+     43.33
+    ],
+    [
+     1.0,
+     80.6,
+     97.7,
+     88.4,
+     29.07,
+     51.45,
+     40.84
+    ]
+   ],
+   "note": "PE-B/16. Selected alpha 1.0 on validation (RSTPReid val + TVPReid val). 0.75 was an earlier pick made on the test sets."
+  },
+  "caption_audit": {
+   "protocol": "audited captions",
+   "source": "results/caption_audit/summary.csv",
+   "columns": [
+    "model",
+    "tracklet R1",
+    "tracklet R5",
+    "person R1",
+    "person R5"
+   ],
+   "rows": [
+    [
+     "Frozen PE-L/14, padded",
+     80.6,
+     98.4,
+     91.5,
+     99.2
+    ],
+    [
+     "Frozen PE-B/16",
+     77.5,
+     99.2,
+     89.1,
+     99.2
+    ],
+    [
+     "Fine-tuned PE-B",
+     80.6,
+     97.7,
+     93.0,
+     99.2
+    ],
+    [
+     "WiSE 0.75 (old pick, chosen on test sets)",
+     82.2,
+     98.4,
+     93.8,
+     99.2
+    ]
+   ]
+  },
+  "caption_full": {
+   "protocol": "local RTX 5070 laptop runs (query_max, 16 frames unless stated)",
+   "source": "results/caption_audit/full_metrics_{pe_l14_frozen,a2,a2_wise075}.json; frozen PE-B from results/caption_audit/summary.csv",
+   "columns": [
+    "model",
+    "level",
+    "R1",
+    "R1 95% CI",
+    "R5",
+    "mAP",
+    "mINP"
+   ],
+   "rows": [
+    [
+     "Frozen PE-B/16",
+     "tracklet",
+     77.5,
+     null,
+     99.2,
+     null,
+     null
+    ],
+    [
+     "Frozen PE-B/16",
+     "person",
+     89.1,
+     null,
+     99.2,
+     null,
+     null
+    ],
+    [
+     "Frozen PE-L/14",
+     "tracklet",
+     80.6,
+     "[73.6, 86.8]",
+     98.4,
+     88.5,
+     88.5
+    ],
+    [
+     "Frozen PE-L/14",
+     "person",
+     91.5,
+     "[86.0, 96.1]",
+     99.2,
+     90.5,
+     86.1
+    ],
+    [
+     "Fine-tuned PE-B",
+     "tracklet",
+     80.6,
+     "[72.9, 87.6]",
+     97.7,
+     88.4,
+     88.4
+    ],
+    [
+     "Fine-tuned PE-B",
+     "person",
+     93.0,
+     "[88.4, 96.9]",
+     99.2,
+     92.4,
+     89.0
+    ],
+    [
+     "WiSE 0.75 (old pick, chosen on test sets)",
+     "tracklet",
+     82.2,
+     "[75.2, 88.4]",
+     98.4,
+     89.3,
+     89.3
+    ],
+    [
+     "WiSE 0.75 (old pick, chosen on test sets)",
+     "person",
+     93.8,
+     "[89.1, 97.7]",
+     99.2,
+     92.8,
+     89.1
+    ]
+   ]
+  },
+  "caption_changes": {
+   "protocol": "local RTX 5070 laptop runs (query_max, 16 frames unless stated)",
+   "source": "data/alexandria/captions.csv",
+   "columns": [
+    "change",
+    "count"
+   ],
+   "rows": [
+    [
+     "ok",
+     57
+    ],
+    [
+     "fix",
+     34
+    ],
+    [
+     "wording",
+     23
+    ],
+    [
+     "enrich",
+     15
+    ]
+   ]
+  },
+  "deploy": {
+   "protocol": "local RTX 5070 laptop runs (query_max, 16 frames unless stated)",
+   "source": "results/finetune/eval/deploy_cost*.jsonl",
+   "columns": [
+    "model",
+    "gpu",
+    "weights MB",
+    "ms/frame",
+    "s/person",
+    "peak MB",
+    "text query ms"
+   ],
+   "rows": [
+    [
+     "PE-T/16",
+     "RTX 5070",
+     132.6,
+     3.41,
+     0.055,
+     218,
+     7.8
+    ],
+    [
+     "PE-S/16",
+     "RTX 5070",
+     166.3,
+     4.72,
+     0.076,
+     290,
+     6.3
+    ],
+    [
+     "PE-B/16 frozen",
+     "RTX 5070",
+     853.8,
+     3.31,
+     0.053,
+     949,
+     12.2
+    ],
+    [
+     "Fine-tuned PE-B",
+     "RTX 5070",
+     853.8,
+     3.72,
+     0.06,
+     949,
+     8.3
+    ],
+    [
+     "Fine-tuned PE-B, text -6",
+     "RTX 5070",
+     709.7,
+     3.54,
+     0.057,
+     805,
+     7.6
+    ],
+    [
+     "PE-L/14 frozen",
+     "RTX 5070",
+     1280.1,
+     21.06,
+     0.337,
+     1523,
+     9.9
+    ],
+    [
+     "SigLIP 2 So400m",
+     "RTX 5070",
+     2166.8,
+     53.14,
+     0.85,
+     2557,
+     17.4
+    ],
+    [
+     "Fine-tuned PE-B",
+     "Kaggle T4",
+     null,
+     4.05,
+     null,
+     922,
+     17.1
+    ],
+    [
+     "Fine-tuned PE-B, text -6",
+     "Kaggle T4",
+     null,
+     4.08,
+     null,
+     778,
+     14.4
+    ],
+    [
+     "IRRA",
+     "Kaggle T4",
+     null,
+     5.63,
+     0.09,
+     379,
+     14.5
+    ],
+    [
+     "EmbeddingGemma 2",
+     "Kaggle T4",
+     null,
+     695.3,
+     11.12,
+     1599,
+     53.4
+    ],
+    [
+     "InternVideo2 CLIP-S",
+     "RTX 5070",
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   ]
+  },
+  "tokens": {
+   "protocol": "local RTX 5070 laptop runs (query_max, 16 frames unless stated)",
+   "source": "README.md (GPU-only PE-B forward)",
+   "columns": [
+    "input",
+    "tokens",
+    "ms/frame",
+    "speed-up"
+   ],
+   "rows": [
+    [
+     "224 x 224",
+     196,
+     "2.26",
+     "1x"
+    ],
+    [
+     "256 x 128",
+     128,
+     "1.27",
+     "1.8x"
+    ],
+    [
+     "224 x 112",
+     98,
+     "0.91",
+     "2.5x"
+    ],
+    [
+     "192 x 96",
+     72,
+     "0.64",
+     "3.5x"
+    ]
+   ]
+  },
+  "ft_shapes": {
+   "protocol": "local RTX 5070 laptop runs (query_max, 16 frames unless stated)",
+   "source": "results/rescore/summary.csv",
+   "columns": [
+    "frames",
+    "input",
+    "R1",
+    "mAP",
+    "ms/frame",
+    "s/person"
+   ],
+   "rows": [
+    [
+     16,
+     "224 x 224",
+     null,
+     null,
+     1.81,
+     0.029
+    ],
+    [
+     16,
+     "256 x 128",
+     null,
+     null,
+     1.77,
+     0.0283
+    ],
+    [
+     16,
+     "224 x 112",
+     null,
+     null,
+     1.7,
+     0.0272
+    ],
+    [
+     16,
+     "192 x 96",
+     null,
+     null,
+     1.79,
+     0.0287
+    ],
+    [
+     12,
+     "224 x 224",
+     null,
+     null,
+     2.69,
+     0.0323
+    ],
+    [
+     8,
+     "224 x 224",
+     null,
+     null,
+     2.52,
+     0.0201
+    ],
+    [
+     8,
+     "256 x 128",
+     null,
+     null,
+     2.09,
+     0.0167
+    ]
+   ],
+   "note": "Alexandria accuracy for these settings was measured on the original captions only; not run yet on audited captions."
+  },
+  "forward": {
+   "protocol": "local RTX 5070 laptop runs (query_max, 16 frames unless stated)",
+   "source": "docs/ingestion_speed.md",
+   "columns": [
+    "model",
+    "input px",
+    "vision params",
+    "ms/frame"
+   ],
+   "rows": [
+    [
+     "PE-L/14",
+     336,
+     "317 M",
+     17.0
+    ],
+    [
+     "PE-L/14",
+     224,
+     "317 M",
+     9.5
+    ],
+    [
+     "PE-B/16",
+     224,
+     "94 M",
+     1.65
+    ],
+    [
+     "PE-S/16",
+     384,
+     "24 M",
+     2.3
+    ],
+    [
+     "PE-T/16",
+     384,
+     "6 M",
+     0.9
+    ]
+   ]
+  },
+  "quant": {
+   "protocol": "local RTX 5070 laptop runs (query_max, 16 frames unless stated)",
+   "source": "results/finetune/eval/pe_b16_run_a2_native_n16/id_ood_summary.md",
+   "columns": [
+    "dataset",
+    "FP16 R1/mAP",
+    "INT8 R1/mAP",
+    "delta R1"
+   ],
+   "rows": [
+    [
+     "Alexandria",
+     null,
+     null,
+     null
+    ],
+    [
+     "GroOT combined",
+     "29.07 / 40.84",
+     "29.65 / 41.40",
+     "+0.58"
+    ]
+   ]
+  },
+  "quant_cost": {
+   "protocol": "local RTX 5070 laptop runs (query_max, 16 frames unless stated)",
+   "source": "results/finetune/eval/pe_b16_run_a2_native_n16/id_ood_summary.md",
+   "columns": [
+    "cost",
+    "FP16",
+    "INT8 fake-quant"
+   ],
+   "rows": [
+    [
+     "ms / frame",
+     "3.176",
+     "7.383"
+    ],
+    [
+     "s / person",
+     "0.0508",
+     "0.1181"
+    ],
+    [
+     "Peak MB",
+     "949.3",
+     "1060.5"
+    ],
+    [
+     "GPU ms / frame, batch 1",
+     "7.43",
+     "74.88"
+    ]
+   ]
+  },
+  "prune": {
+   "protocol": "local RTX 5070 laptop runs (query_max, 16 frames unless stated)",
+   "source": "finetune/eval/pe_b16_ft_prune_t6_kaggle, alexandria_t12.json, alexandria_v2.json, deploy_cost.jsonl",
+   "columns": [
+    "cut",
+    "cost",
+    "alex R1",
+    "groot R1",
+    "keep"
+   ],
+   "rows": [
+    [
+     "Text -6 (blocks 3, 6, 7, 9, 13, 18)",
+     "Query 8.3 -> 7.6 ms (RTX 5070); 17.1 -> 14.4 ms (T4). Frames unchanged; galleries stay valid.",
+     null,
+     "23.55",
+     "Optional, for query time"
+    ],
+    [
+     "Text -12 of 24",
+     "Not re-timed for deploy.",
+     null,
+     null,
+     "No: held-out drop"
+    ],
+    [
+     "Vision -2 (blocks 3, 7)",
+     "1.83 -> 1.56 ms / frame (about 15%). Galleries must be re-encoded.",
+     null,
+     null,
+     "No: below frozen PE-B"
+    ]
+   ]
+  },
+  "scan_vision": {
+   "protocol": "local RTX 5070 laptop runs (query_max, 16 frames unless stated)",
+   "source": "results/prune/pe_b16_ft_scan.json",
+   "columns": [
+    "val R1 after skipping block i"
+   ],
+   "rows": [
+    1.5,
+    0.7,
+    4.6,
+    28.1,
+    25.3,
+    4.5,
+    19.8,
+    33.0,
+    25.6,
+    19.5,
+    20.9,
+    18.2
+   ],
+   "note": "earlier Run A checkpoint, RSTPReid val; full_r1 = unpruned val Rank-1",
+   "full_r1": 43.7
+  },
+  "scan_text": {
+   "protocol": "local RTX 5070 laptop runs (query_max, 16 frames unless stated)",
+   "source": "results/prune/pe_b16_ft_scan.json",
+   "columns": [
+    "val R1 after skipping block i"
+   ],
+   "rows": [
+    0.4,
+    38.8,
+    42.3,
+    42.8,
+    41.1,
+    41.2,
+    42.8,
+    42.5,
+    42.2,
+    42.8,
+    41.2,
+    42.2,
+    40.6,
+    42.4,
+    41.5,
+    42.0,
+    41.0,
+    38.8,
+    43.4,
+    41.6,
+    40.6,
+    42.0,
+    40.8,
+    31.6
+   ],
+   "full_r1": 43.7,
+   "note": "earlier Run A checkpoint, RSTPReid val; full_r1 = unpruned val Rank-1"
+  },
+  "cut_vision": {
+   "protocol": "local RTX 5070 laptop runs (query_max, 16 frames unless stated)",
+   "source": "docs/results.html",
+   "columns": [
+    "block index"
+   ],
+   "rows": [
+    3,
+    7
+   ]
+  },
+  "cut_text6": {
+   "protocol": "local RTX 5070 laptop runs (query_max, 16 frames unless stated)",
+   "source": "docs/results.html",
+   "columns": [
+    "block index"
+   ],
+   "rows": [
+    3,
+    6,
+    7,
+    9,
+    13,
+    18
+   ]
+  },
+  "pareto": {
+   "protocol": "local RTX 5070 laptop runs (query_max, 16 frames unless stated)",
+   "source": "results/rescore/summary.csv",
+   "columns": [
+    "m model",
+    "ms ms/frame",
+    "r1 Alexandria R1",
+    "k zs|ft|ship"
+   ],
+   "rows": [
+    {
+     "m": "Fine-tuned PE-B",
+     "ms": 1.81,
+     "r1": 80.6,
+     "k": "ship"
+    },
+    {
+     "m": "Fine-tuned PE-B, 8 fr 256x128",
+     "ms": 2.09,
+     "r1": null,
+     "k": "ft"
+    },
+    {
+     "m": "PE-B/16",
+     "ms": 2.73,
+     "r1": 77.5,
+     "k": "zs"
+    },
+    {
+     "m": "MobileCLIP2-B",
+     "ms": 3.12,
+     "r1": null,
+     "k": "zs"
+    },
+    {
+     "m": "IRRA",
+     "ms": 3.61,
+     "r1": null,
+     "k": "zs"
+    },
+    {
+     "m": "DFN-CLIP L/14",
+     "ms": 6.37,
+     "r1": null,
+     "k": "zs"
+    },
+    {
+     "m": "PE-L/14",
+     "ms": 18.3,
+     "r1": 80.6,
+     "k": "zs"
+    },
+    {
+     "m": "EVA02-CLIP L/14",
+     "ms": 19.03,
+     "r1": null,
+     "k": "zs"
+    },
+    {
+     "m": "SigLIP 2 So400m",
+     "ms": 36.67,
+     "r1": null,
+     "k": "zs"
+    },
+    {
+     "m": "EmbeddingGemma 2",
+     "ms": 145.58,
+     "r1": null,
+     "k": "zs"
+    }
+   ],
+   "note": "r1 = Alexandria tracklet Rank-1 on audited captions; null = not run yet. ms = ms/frame from results/rescore/summary.csv."
+  },
+  "queries": {
+   "protocol": "local RTX 5070 laptop runs (query_max, 16 frames unless stated)",
+   "source": "data/alexandria/captions.csv",
+   "columns": [
+    "public caption_v2 text used as example queries in the hero animation"
+   ],
+   "rows": [
+    "a young man with short curly hair in a black t-shirt and a smartwatch is drinking from a black bottle",
+    "a young woman with curly hair and glasses in a pink t-shirt is talking to her friends",
+    "a young woman in a black hijab, a yellow blouse and jeans is fighting",
+    "a young woman in a brown hijab, a beige blouse and grey wide jeans is reading",
+    "a bearded man in a navy t-shirt and light blue jeans is presenting at the whiteboard",
+    "a young man with glasses in a navy blue t-shirt and dark jeans is drinking from a black bottle"
+   ]
+  },
+  "wise_curves": {
+   "protocol": "mixed: see each family's protocol",
+   "source": "results/finetune/wise_select_pe_b16_run_a2.json (val curve, selected alpha); results/finetune/eval/wiseft/summary.csv + results/caption_audit (test points)",
+   "columns": [
+    "family",
+    "{protocol, selection_rule, selected_alpha, points: {test set: [[alpha, Rank-1 or null], ...]}}"
+   ],
+   "note": "points['val'] = mean of RSTPReid val and TVPReid val Rank-1 (the selection metric). selected_alpha is chosen on that curve. old_test_pick = an earlier pick made on the test sets, shown only as a labelled point.",
+   "rows": [
+    [
+     "PE-B/16",
+     {
+      "protocol": "alpha selected on validation; test points from the previous protocol",
+      "selection_rule": "on validation (RSTPReid val + TVPReid val, mean Rank-1; ties -> larger alpha)",
+      "selected_alpha": 1.0,
+      "old_test_pick": 0.75,
+      "points": {
+       "val": [
+        [
+         0.0,
+         25.132
+        ],
+        [
+         0.1,
+         28.13
+        ],
+        [
+         0.2,
+         30.756
+        ],
+        [
+         0.3,
+         34.084
+        ],
+        [
+         0.4,
+         37.619
+        ],
+        [
+         0.5,
+         39.906
+        ],
+        [
+         0.6,
+         43.264
+        ],
+        [
+         0.7,
+         46.743
+        ],
+        [
+         0.8,
+         47.767
+        ],
+        [
+         0.9,
+         47.829
+        ],
+        [
+         1.0,
+         48.632
+        ]
+       ],
+       "Alexandria": [
+        [
+         0.0,
+         77.5
+        ],
+        [
+         0.25,
+         null
+        ],
+        [
+         0.5,
+         null
+        ],
+        [
+         0.75,
+         82.2
+        ],
+        [
+         1.0,
+         80.6
+        ]
+       ],
+       "GroOT combined": [
+        [
+         0.0,
+         24.42
+        ],
+        [
+         0.25,
+         28.2
+        ],
+        [
+         0.5,
+         29.94
+        ],
+        [
+         0.75,
+         31.4
+        ],
+        [
+         1.0,
+         29.07
+        ]
+       ]
+      }
+     }
+    ],
+    [
+     "InternVideo2 CLIP-S",
+     {
+      "protocol": "frozen protocol",
+      "selection_rule": "on validation (RSTPReid val + TVPReid val, mean Rank-1; ties -> larger alpha)",
+      "selected_alpha": null,
+      "points": {
+       "Alexandria": [
+        [
+         0.0,
+         null
+        ],
+        [
+         0.1,
+         null
+        ],
+        [
+         0.2,
+         null
+        ],
+        [
+         0.3,
+         null
+        ],
+        [
+         0.4,
+         null
+        ],
+        [
+         0.5,
+         null
+        ],
+        [
+         0.6,
+         null
+        ],
+        [
+         0.7,
+         null
+        ],
+        [
+         0.8,
+         null
+        ],
+        [
+         0.9,
+         null
+        ],
+        [
+         1.0,
+         null
+        ]
+       ],
+       "GroOT combined": [
+        [
+         0.0,
+         null
+        ],
+        [
+         0.1,
+         null
+        ],
+        [
+         0.2,
+         null
+        ],
+        [
+         0.3,
+         null
+        ],
+        [
+         0.4,
+         null
+        ],
+        [
+         0.5,
+         null
+        ],
+        [
+         0.6,
+         null
+        ],
+        [
+         0.7,
+         null
+        ],
+        [
+         0.8,
+         null
+        ],
+        [
+         0.9,
+         null
+        ],
+        [
+         1.0,
+         null
+        ]
+       ],
+       "val": [
+        [
+         0.0,
+         null
+        ],
+        [
+         0.1,
+         null
+        ],
+        [
+         0.2,
+         null
+        ],
+        [
+         0.3,
+         null
+        ],
+        [
+         0.4,
+         null
+        ],
+        [
+         0.5,
+         null
+        ],
+        [
+         0.6,
+         null
+        ],
+        [
+         0.7,
+         null
+        ],
+        [
+         0.8,
+         null
+        ],
+        [
+         0.9,
+         null
+        ],
+        [
+         1.0,
+         null
+        ]
+       ]
+      }
+     }
+    ],
+    [
+     "MobileCLIP2-B",
+     {
+      "protocol": "frozen protocol",
+      "selection_rule": "on validation (RSTPReid val + TVPReid val, mean Rank-1; ties -> larger alpha)",
+      "selected_alpha": null,
+      "points": {
+       "Alexandria": [
+        [
+         0.0,
+         null
+        ],
+        [
+         0.1,
+         null
+        ],
+        [
+         0.2,
+         null
+        ],
+        [
+         0.3,
+         null
+        ],
+        [
+         0.4,
+         null
+        ],
+        [
+         0.5,
+         null
+        ],
+        [
+         0.6,
+         null
+        ],
+        [
+         0.7,
+         null
+        ],
+        [
+         0.8,
+         null
+        ],
+        [
+         0.9,
+         null
+        ],
+        [
+         1.0,
+         null
+        ]
+       ],
+       "GroOT combined": [
+        [
+         0.0,
+         null
+        ],
+        [
+         0.1,
+         null
+        ],
+        [
+         0.2,
+         null
+        ],
+        [
+         0.3,
+         null
+        ],
+        [
+         0.4,
+         null
+        ],
+        [
+         0.5,
+         null
+        ],
+        [
+         0.6,
+         null
+        ],
+        [
+         0.7,
+         null
+        ],
+        [
+         0.8,
+         null
+        ],
+        [
+         0.9,
+         null
+        ],
+        [
+         1.0,
+         null
+        ]
+       ],
+       "val": [
+        [
+         0.0,
+         null
+        ],
+        [
+         0.1,
+         null
+        ],
+        [
+         0.2,
+         null
+        ],
+        [
+         0.3,
+         null
+        ],
+        [
+         0.4,
+         null
+        ],
+        [
+         0.5,
+         null
+        ],
+        [
+         0.6,
+         null
+        ],
+        [
+         0.7,
+         null
+        ],
+        [
+         0.8,
+         null
+        ],
+        [
+         0.9,
+         null
+        ],
+        [
+         1.0,
+         null
+        ]
+       ]
+      }
+     }
+    ]
+   ]
+  }
+ }
+}

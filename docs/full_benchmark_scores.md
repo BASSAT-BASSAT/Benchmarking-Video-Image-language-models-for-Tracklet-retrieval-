@@ -12,9 +12,7 @@ Only TVPReid **Duke** `reid_8fps_n64` may still be missing from JSON if that run
 - [`results/checkpoints/embeddinggemma2_tier_a_v1.csv`](../results/checkpoints/embeddinggemma2_tier_a_v1.csv)
 - [`results/checkpoints/extended_zero_shot_4models_3datasets_v1.csv`](../results/checkpoints/extended_zero_shot_4models_3datasets_v1.csv) (OpenAI CLIP, Jina v2, GME-Qwen2-VL, Qwen3 — TVPReid subsets only)
 
-**Notebooks:** [`kaggle-zero-shot.ipynb`](../notebooks/kaggle-zero-shot.ipynb) (base group),
-[`colab_extended_zero_shot.ipynb`](../notebooks/colab_extended_zero_shot.ipynb),
-[`embeddinggemma2_tier_a_zero_shot.ipynb`](../notebooks/embeddinggemma2_tier_a_zero_shot.ipynb).
+**Notebook (replaces the earlier per-group notebooks):** [`zero_shot_all_kaggle.ipynb`](../notebooks/zero_shot_all_kaggle.ipynb).
 
 **Protocols & pooling (uniform8 vs windows, mean vs query_max vs Type C):**
 [`retrieval_protocol_and_pooling.md`](retrieval_protocol_and_pooling.md).

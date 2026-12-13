@@ -1,5 +1,12 @@
 # SHAWAF Stage 1 — repository architecture
 
+## Backend packages (`ai/packages/`)
+
+The backend calls `index_video`, `search`, and `detect_events`. Weights and
+inference sit under `ai/packages/vendor/`. The index is a numpy directory, not
+a vector database. Contract and JSON shapes:
+[backend packages](backend_packages.md).
+
 ## Package layout (`shawaf_vlm/`)
 
 | Module | Responsibility |
