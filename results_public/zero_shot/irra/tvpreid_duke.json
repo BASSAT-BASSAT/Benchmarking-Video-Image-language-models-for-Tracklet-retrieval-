@@ -1,0 +1,236 @@
+{
+  "model": "irra",
+  "label": "IRRA ViT-B/16",
+  "checkpoint": "IRRA CUHK-PEDES",
+  "kind": "zero_shot",
+  "family": "irra",
+  "alpha": null,
+  "run_id": null,
+  "ft_checkpoint": null,
+  "model_load_s": 35.56,
+  "variant": null,
+  "compression": null,
+  "dataset": "tvpreid:duke",
+  "split_type": "in_domain",
+  "fit_applied": "letterbox (pre-padded frames)",
+  "num_queries": {
+    "default": 1206
+  },
+  "num_gallery": 603,
+  "num_clips": 1809,
+  "s_per_tracklet": 0.0679,
+  "frames": 9648,
+  "decode_s": 1.62,
+  "encode_s": 40.95,
+  "text_s": 0.86,
+  "text_ms_per_query": 0.709,
+  "ms_per_frame": 4.244,
+  "peak_mem_mb": 628.0,
+  "gpu": "Tesla T4",
+  "torch": "2.11.0+cu130",
+  "cuda": "13.0",
+  "gpu_count": 1,
+  "host": "9edac3970818",
+  "results": {
+    "default": {
+      "query_max": {
+        "tracklet": {
+          "R1": 34.32835820895522,
+          "R5": 61.111111111111114,
+          "R10": 70.23217247097844,
+          "R20": 79.35323383084577,
+          "mAP": 46.70340935129869,
+          "mINP": 46.70340935129869,
+          "MRR": 46.70340935129869,
+          "R_prec": 34.32835820895522,
+          "nDCG5": 48.57789688440563,
+          "nDCG10": 51.548849426592994,
+          "mean_rank": 21.007462686567163,
+          "median_rank": 3.0,
+          "num_queries": 1206,
+          "mean_positives": 1.0,
+          "R1_ci95": [
+            31.8,
+            37.1
+          ]
+        }
+      },
+      "global_local": {
+        "tracklet": {
+          "R1": 34.660033167495854,
+          "R5": 60.3648424543947,
+          "R10": 69.7346600331675,
+          "R20": 79.43615257048093,
+          "mAP": 46.801843003747386,
+          "mINP": 46.801843003747386,
+          "MRR": 46.801843003747386,
+          "R_prec": 34.660033167495854,
+          "nDCG5": 48.395202093804286,
+          "nDCG10": 51.48056224315144,
+          "mean_rank": 21.028192371475953,
+          "median_rank": 3.0,
+          "num_queries": 1206,
+          "mean_positives": 1.0
+        }
+      },
+      "mean": {
+        "tracklet": {
+          "R1": 34.16252072968491,
+          "R5": 60.53067993366501,
+          "R10": 69.15422885572139,
+          "R20": 78.77280265339967,
+          "mAP": 46.21164580054461,
+          "mINP": 46.21164580054461,
+          "MRR": 46.21164580054461,
+          "R_prec": 34.16252072968491,
+          "nDCG5": 48.06318248751772,
+          "nDCG10": 50.89409093412858,
+          "mean_rank": 21.549751243781095,
+          "median_rank": 3.0,
+          "num_queries": 1206,
+          "mean_positives": 1.0
+        }
+      }
+    }
+  },
+  "protocol_version": "shawaf-protocol-1.0",
+  "protocol": {
+    "version": "shawaf-protocol-1.0",
+    "gallery": {
+      "mode": "windows",
+      "window": 8,
+      "stride": 4,
+      "sample_fps": 8.0,
+      "max_frames": 16,
+      "select": "uniform"
+    },
+    "fit": {
+      "mode": "letterbox",
+      "fill_rgb": [
+        127,
+        127,
+        127
+      ],
+      "applied": "pre-padded frames: every crop is padded to a square on disk before any model preprocessing, so all models see the same pixels",
+      "ablations": [
+        "native"
+      ]
+    },
+    "pool": "query_max",
+    "ablation_pools": [
+      "global_local",
+      "mean"
+    ],
+    "global_local_alpha": 0.5,
+    "query_mode": "clean",
+    "alexandria_captions": [
+      "v2"
+    ],
+    "action_gap": {
+      "alexandria": [
+        "v2_appearance",
+        "v2_action"
+      ],
+      "groot": [
+        "groot:appearance",
+        "groot:action",
+        "groot:combined"
+      ],
+      "split": "shawaf_vlm.action_split.split_caption on caption_v2; action-only query = action_query(action) = 'a person <action>'; queries with no action keep their appearance text in v2_appearance and are dropped from v2_action"
+    },
+    "instructions": {
+      "query": "Retrieve the image or video of the person that matches this description.",
+      "gallery": "Represent the user's input.",
+      "query_models": [
+        "qwen3_vl_embed_2b",
+        "gme_qwen2_vl_2b",
+        "embeddinggemma2",
+        "jina_clip_v2"
+      ],
+      "gallery_models": [
+        "qwen3_vl_embed_2b",
+        "gme_qwen2_vl_2b"
+      ],
+      "note": "Query string is used verbatim by every instruction-tuned embedder (system message for Qwen3-VL, prompt prefix otherwise). Gallery string only where the model's input format has a mandatory instruction slot; all others get no gallery instruction. Models without instructions get the plain caption."
+    },
+    "precision": "fp16",
+    "seed": 0,
+    "bootstrap": {
+      "resamples": 2000,
+      "seed": 0,
+      "ci": 95,
+      "paired": "paired bootstrap over queries of the Rank-1 difference; exact two-sided McNemar on per-query Rank-1 hits"
+    },
+    "metrics": [
+      "R1",
+      "R5",
+      "R10",
+      "R20",
+      "mAP",
+      "mINP",
+      "MRR",
+      "nDCG5",
+      "nDCG10"
+    ],
+    "positives": {
+      "default": "every gallery item with the query's person_id",
+      "alexandria_tracklet": "the query's own tracklet",
+      "alexandria_person": "every tracklet with the same person_id in data/alexandria/captions.csv"
+    },
+    "datasets": {
+      "ood": [
+        "alexandria:all",
+        "groot:appearance",
+        "groot:action",
+        "groot:combined"
+      ],
+      "in_domain": [
+        "rstpreid:test",
+        "tvpreid:prid",
+        "tvpreid:ilids",
+        "tvpreid:duke",
+        "icfg_pedes:test"
+      ],
+      "unavailable": {
+        "cuhk_pedes:test": "no public CUHK-PEDES test split on the Hugging Face Hub (mirrors ship train shards only); not evaluated"
+      },
+      "general_video": [
+        "activitynet:paragraph"
+      ],
+      "general_video_note": "Optional, not a person-retrieval set: ActivityNet Captions val1, seeded sample of 1000 videos, paragraph queries. Reported separately as 'general video'."
+    },
+    "fine_tune_selection_rule": {
+      "metric": "mean protocol Rank-1 (query_max, tracklet level) over the OOD sets: Alexandria (v2 captions), GroOT-MOT17 appearance, action, combined",
+      "max_ms_per_frame": 10.0,
+      "families": "group zero-shot models by family, keep each family's best member, pick the top 3 families by the metric among models under max_ms_per_frame (Kaggle T4 fp16)"
+    },
+    "wise_ft": {
+      "alphas": [
+        0.0,
+        0.1,
+        0.2,
+        0.3,
+        0.4,
+        0.5,
+        0.6,
+        0.7,
+        0.8,
+        0.9,
+        1.0
+      ],
+      "selection": "on validation only: the fine-tune sources' held-out val splits (RSTPReid val + TVPReid val, the val used for checkpoint selection); metric = mean of the per-source val Rank-1; ties -> larger alpha; the selected alpha is then reported on every test set without re-selection",
+      "val_sources": [
+        "rstpreid",
+        "tvpreid"
+      ]
+    },
+    "timing": {
+      "ms_per_frame": "gallery encode wall time (load + preprocess + forward, CUDA-synchronised) / unique frames encoded; fp16; batch sizes do not change results",
+      "gpu": "recorded per run (Kaggle T4 for the paper tables)",
+      "s_per_tracklet": "gallery encode wall time / number of gallery tracklets",
+      "text_ms_per_query": "query text encode wall time / number of queries (batched)",
+      "model_load_s": "wall time to build the encoder (weights already in the local HF cache when possible)"
+    },
+    "alexandria_captions_note": "Audited captions (caption_v2) only. caption_v1 (original, flawed) is kept in data/alexandria/captions.csv for provenance and is never evaluated under this protocol."
+  }
+}
