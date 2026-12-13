@@ -441,7 +441,7 @@ def site_tables(lb: dict, store: Store, pinned: dict[str, str], old: dict) -> di
                                   {"protocol": proto, "selection_rule": "on validation (RSTPReid val + TVPReid val)",
                                    "selected_alpha": c["selected_alpha"],
                                    "points": {DS_LABEL.get(k, k): v for k, v in c["points"].items()
-                                              if k in ("alexandria:all", "groot:combined")}}]
+                                              if k in ("alexandria:all", "groot:combined", "val")}}]
                                  for c in lb["wise_curves"]]}
 
     # caption tables: Alexandria audited captions, chain numbers only
