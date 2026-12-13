@@ -70,10 +70,16 @@ class GmeQwen2VLEncoder(_FrameEncoder):
                 torch.cuda.empty_cache()
         return np.concatenate(chunks, axis=0)
 
+    def query_instruction(self) -> str:
+        from shawaf_vlm.protocol import query_instruction
+
+        return query_instruction()
+
     def _encode_text_batch(self, texts: list[str]):
-        # The official ST route uses GME's neutral default instruction.
+        # Protocol: set the shared query instruction explicitly instead of GME's default.
         features = self.model.encode(
             texts,
+            prompt=self.query_instruction(),
             batch_size=max(len(texts), 1),
             convert_to_tensor=True,
             show_progress_bar=False,

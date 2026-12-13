@@ -73,25 +73,23 @@ class EmbeddingGemma2Encoder:
         self._native_video_clip = native_video_clip
         self._video_fps = video_fps
 
+    def query_instruction(self) -> str:
+        from shawaf_vlm.protocol import query_instruction
+
+        text = query_instruction()
+        return f"{text} " if text else ""
+
     def encode_texts(self, texts: list[str], batch_size: int = 32) -> np.ndarray:
         if not texts:
             return np.zeros((0, 1), dtype=np.float32)
-        encode_query = getattr(self._st, "encode_query", None)
-        if callable(encode_query):
-            vectors = encode_query(
-                texts,
-                batch_size=batch_size,
-                normalize_embeddings=True,
-                show_progress_bar=len(texts) > 32,
-            )
-        else:
-            vectors = self._st.encode(
-                texts,
-                prompt_name="SearchQuery",
-                batch_size=batch_size,
-                normalize_embeddings=True,
-                show_progress_bar=len(texts) > 32,
-            )
+        # Protocol: the shared neutral query instruction, not Gemma's own "SearchQuery" prompt.
+        vectors = self._st.encode(
+            texts,
+            prompt=self.query_instruction(),
+            batch_size=batch_size,
+            normalize_embeddings=True,
+            show_progress_bar=len(texts) > 32,
+        )
         return np.asarray(vectors, dtype=np.float32)
 
     def encode_videos(self, videos: list[list[Path]], batch_size: int = 4) -> np.ndarray:

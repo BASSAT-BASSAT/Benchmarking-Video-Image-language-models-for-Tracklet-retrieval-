@@ -45,7 +45,17 @@ OOD_DATASETS = (
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--model", default="pe_core_b16_ft", choices=("pe_core_b16_ft", "pe_core_l14_ft", "pe_core_b16", "pe_core_l14"))
+    parser.add_argument(
+        "--model",
+        default="pe_core_b16_ft",
+        choices=(
+            "pe_core_b16_ft", "pe_core_l14_ft", "pe_core_b16", "pe_core_l14",
+            "mobileclip2_b_ft", "mobileclip2_b", "internvideo2_ft", "internvideo2",
+        ),
+    )
+    parser.add_argument("--captions", nargs="+", choices=("v1", "v2"), default=["v2"],
+                        help="Alexandria caption sets (default v2 audited; v1 only for debugging)")
+    parser.add_argument("--captions-file", default=None, help="captions.csv path or URL")
     parser.add_argument("--fit", default="native", help="native=stretch (Run A FT default); letterbox for padded")
     parser.add_argument("--max-frames", type=int, default=16)
     parser.add_argument("--device", default="cuda")
@@ -82,19 +92,27 @@ def main() -> None:
 
     # --- OOD Alexandria via rescore (hard + semantic + timing) ---
     actions = ROOT / "datasets" / "alexandria" / "actions.csv"
-    if not args.skip_ood and actions.is_file():
-        cmd = [
-            py, str(ROOT / "scripts" / "rescore.py"),
-            "--model", args.model, "--fit", args.fit,
-            "--max-frames", str(args.max_frames), "--device", args.device,
-        ]
-        code = _run(cmd)
-        steps.append({"name": "rescore_alexandria", "cmd": cmd, "returncode": code})
-        row = _read_rescore_row(args.model, args.fit, args.max_frames)
-        if row:
-            row.update({"split": "ood", "dataset": "alexandria:all"})
-            rows.append(row)
-            _maybe_bootstrap(py, row, out, steps, args.skip_bootstrap)
+    alexandria_ready = (ROOT / "datasets" / "alexandria").exists()
+    if not args.skip_ood and alexandria_ready:
+        for index, version in enumerate(args.captions):
+            cmd = [
+                py, str(ROOT / "scripts" / "rescore.py"),
+                "--model", args.model, "--fit", args.fit,
+                "--max-frames", str(args.max_frames), "--device", args.device,
+                "--captions", version,
+            ]
+            if index > 0:
+                cmd.append("--from-gallery")  # same gallery, only the queries change
+            if args.captions_file:
+                cmd += ["--captions-file", args.captions_file]
+            code = _run(cmd)
+            steps.append({"name": f"rescore_alexandria_{version}", "cmd": cmd, "returncode": code})
+            row = _read_rescore_row(args.model, args.fit, args.max_frames, captions=version)
+            if row:
+                row.update({"split": "ood", "dataset": f"alexandria:all#{version}"})
+                rows.append(row)
+                if version == "v2":
+                    _maybe_bootstrap(py, row, out, steps, args.skip_bootstrap)
 
     # --- Sweep-style eval for remaining datasets ---
     datasets: list[tuple[str, str]] = []
@@ -102,7 +120,7 @@ def main() -> None:
         datasets.extend(ID_DATASETS)
     if not args.skip_ood:
         for split, key in OOD_DATASETS:
-            if key == "alexandria:all" and actions.is_file():
+            if key == "alexandria:all" and alexandria_ready:
                 continue  # already covered by rescore
             if key.startswith("groot") and args.skip_groot:
                 continue
@@ -150,7 +168,9 @@ def main() -> None:
         "fit": args.fit,
         "max_frames": args.max_frames,
         "run": run,
-        "ft_checkpoint": os.environ.get("SHAWAF_PE_B16_FT") or os.environ.get("SHAWAF_PE_L14_FT"),
+        "ft_checkpoint": next((os.environ[k] for k in (
+            "SHAWAF_PE_B16_FT", "SHAWAF_PE_L14_FT", "SHAWAF_MOBILECLIP2_B_FT", "SHAWAF_INTERNVIDEO2_FT") if os.environ.get(k)), None),
+        "wise_ft_alpha": os.environ.get("SHAWAF_FT_ALPHA") or None,
         "rows": rows,
         "deploy": deploy,
         "steps": steps,
@@ -181,7 +201,7 @@ def _run(cmd: list[str]) -> int:
     return int(completed.returncode)
 
 
-def _read_rescore_row(model: str, fit: str, max_frames: int) -> dict | None:
+def _read_rescore_row(model: str, fit: str, max_frames: int, captions: str = "v1") -> dict | None:
     # rescore writes results/rescore/<tag>.json; tag includes fit and n.
     rescore_dir = ROOT / "results" / "rescore"
     candidates = sorted(rescore_dir.glob(f"{model}*"), key=lambda p: p.stat().st_mtime, reverse=True)
@@ -192,11 +212,17 @@ def _read_rescore_row(model: str, fit: str, max_frames: int) -> dict | None:
         if path.suffix != ".json":
             continue
         name = path.name.lower()
+        if (captions == "v1") != ("cap_v1" in name):
+            continue
         if needle in name and ntag in name.replace("-", "_"):
             data = json.loads(path.read_text(encoding="utf-8"))
             scores = (data.get("scores") or {}).get("query_max") or {}
             timing = data.get("timing") or {}
+            full = scores.get("full") or {}
+            extra = {f"{lvl}_{m}": round(full[lvl][m], 2) for lvl in full for m in
+                     ("R1", "R5", "R10", "R20", "mAP", "mINP", "MRR", "nDCG5", "nDCG10") if m in full[lvl]}
             return {
+                **extra,
                 "r1": scores.get("r1"),
                 "r5": scores.get("r5"),
                 "map": scores.get("map"),
@@ -357,6 +383,8 @@ def _write_csv(path: Path, rows: list[dict]) -> None:
         "split", "dataset", "r1", "map", "sem_r1",
         "ms_per_frame", "s_per_person", "peak_mem_mb", "encode_s", "text_s", "frames",
     ]
+    fields += [k for row in rows for k in row if k.startswith(("tracklet_", "person_")) and k not in fields]
+    fields = list(dict.fromkeys(fields))
     with path.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=fields, extrasaction="ignore")
         writer.writeheader()

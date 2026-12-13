@@ -54,6 +54,27 @@ _SPECS: dict[str, EncoderSpec] = {
         builder="siglip2",
         notes="Frame encoder, 384px, mean-pooled inside each clip. Public.",
     ),
+    "siglip2_b16": EncoderSpec(
+        key="siglip2_b16",
+        label="SigLIP 2 B/16",
+        checkpoint="timm/ViT-B-16-SigLIP2",
+        builder="siglip2_b16",
+        notes="SigLIP 2 ViT-B/16, 224px, via open_clip (64-token Gemma tokenizer). Zero-shot only. Apache-2.0.",
+    ),
+    "internvideo2_ft": EncoderSpec(
+        key="internvideo2_ft",
+        label="InternVideo2 CLIP-S (fine-tuned)",
+        checkpoint="local:SHAWAF_INTERNVIDEO2_FT",
+        builder="internvideo2_ft",
+        notes="InternVideo2 CLIP-S fine-tuned (LoRA, 8-frame clips). Set SHAWAF_INTERNVIDEO2_FT; WiSE alpha via SHAWAF_FT_ALPHA.",
+    ),
+    "mobileclip2_b_ft": EncoderSpec(
+        key="mobileclip2_b_ft",
+        label="MobileCLIP2-B (fine-tuned)",
+        checkpoint="local:SHAWAF_MOBILECLIP2_B_FT",
+        builder="mobileclip2_b_ft",
+        notes="MobileCLIP2-B fine-tuned (LoRA). Set SHAWAF_MOBILECLIP2_B_FT; WiSE alpha via SHAWAF_FT_ALPHA. apple-amlr licence.",
+    ),
     "pe_core_l14": EncoderSpec(
         key="pe_core_l14",
         label="Perception Encoder L/14",
@@ -73,7 +94,10 @@ _SPECS: dict[str, EncoderSpec] = {
         label="Perception Encoder B/16 (fine-tuned)",
         checkpoint="local:SHAWAF_PE_B16_FT",
         builder="pe_core_b16_ft",
-        notes="Fine-tuned PE-B/16. Set SHAWAF_PE_B16_FT to best.pt from finetune.",
+        notes=(
+            "Fine-tuned PE-B/16 (LoRA + SDM). Defaults to "
+            "results/finetune/pe_b16_run_a2/best.pt; override with SHAWAF_PE_B16_FT."
+        ),
     ),
     "pe_core_l14_ft": EncoderSpec(
         key="pe_core_l14_ft",
@@ -137,14 +161,14 @@ _SPECS: dict[str, EncoderSpec] = {
         builder="dfn_clip_l14",
         notes="Apple data-filtering-network CLIP, 224px. apple-amlr licence.",
     ),
-    "pe_core_distilled": EncoderSpec(
-        key="pe_core_distilled",
-        label="PE-Core distilled student",
-        checkpoint="SHAWAF_PE_DISTILLED",
-        builder="pe_core_distilled",
+    "pe_core_trt": EncoderSpec(
+        key="pe_core_trt",
+        label="PE-Core TensorRT vision",
+        checkpoint="local:SHAWAF_PE_TRT_ARTIFACT",
+        builder="pe_core_trt",
         notes=(
-            "Local student checkpoint (env SHAWAF_PE_DISTILLED). Not in the default "
-            "benchmark groups. Text queries stay on pe_core_l14 when the file has no text tower."
+            "TensorRT .plan vision + PyTorch text. Set SHAWAF_PE_TRT_ARTIFACT to an "
+            "optimize_pe_family artifact dir containing vision.plan + meta.json. WSL2 path."
         ),
     ),
     "irra": EncoderSpec(
@@ -282,6 +306,24 @@ def _build_siglip2(device: str) -> VideoTextEncoder:
     return Siglip2Encoder(device=device)
 
 
+def _build_siglip2_b16(device: str, image_size: int | None = None, fit: str | None = None) -> VideoTextEncoder:
+    from shawaf_vlm.models.frame_encoders import Siglip2B16Encoder
+
+    return Siglip2B16Encoder(device=device, image_size=image_size, fit=fit)
+
+
+def _build_internvideo2_ft(device: str) -> VideoTextEncoder:
+    from shawaf_vlm.finetune.encoder import FinetunedInternVideo2Encoder
+
+    return FinetunedInternVideo2Encoder(device=device)
+
+
+def _build_mobileclip2_b_ft(device: str, image_size: int | None = None, fit: str | None = None) -> VideoTextEncoder:
+    from shawaf_vlm.finetune.encoder import FinetunedMobileClip2BEncoder
+
+    return FinetunedMobileClip2BEncoder(device=device, image_size=image_size, fit=fit)
+
+
 def _build_pe_core_l14(device: str, image_size: int | None = None, fit: str | None = None) -> VideoTextEncoder:
     from shawaf_vlm.models.frame_encoders import PerceptionEncoder
 
@@ -348,10 +390,21 @@ def _build_dfn_clip_l14(device: str, image_size: int | None = None, fit: str | N
     return DfnClipL14Encoder(device=device, image_size=image_size, fit=fit)
 
 
-def _build_pe_core_distilled(device: str) -> VideoTextEncoder:
-    from shawaf_vlm.models.frame_encoders import DistilledPeEncoder
+def _build_pe_core_trt(device: str, image_size: int | None = None, fit: str | None = None) -> VideoTextEncoder:
+    import os
+    from pathlib import Path
 
-    return DistilledPeEncoder(device=device)
+    from shawaf_vlm.optim.trt_encoder import build_trt_encoder_from_artifact_dir
+
+    artifact = os.environ.get("SHAWAF_PE_TRT_ARTIFACT", "")
+    if not artifact:
+        raise FileNotFoundError(
+            "pe_core_trt needs SHAWAF_PE_TRT_ARTIFACT pointing at an optimize_pe_family "
+            "artifact directory (vision.plan + meta.json)."
+        )
+    # image_size / fit come from meta.json; kwargs kept for build_encoder compatibility.
+    _ = image_size, fit
+    return build_trt_encoder_from_artifact_dir(Path(artifact), device=device, wait_for_idle=True)
 
 
 def _build_irra(device: str) -> VideoTextEncoder:
@@ -398,6 +451,9 @@ _BUILDERS: dict[str, Callable[..., VideoTextEncoder]] = {
     "internvideo2_s2_1b": _build_internvideo2_s2_1b,
     "siglip2": _build_siglip2,
     "pe_core_l14": _build_pe_core_l14,
+    "siglip2_b16": _build_siglip2_b16,
+    "internvideo2_ft": _build_internvideo2_ft,
+    "mobileclip2_b_ft": _build_mobileclip2_b_ft,
     "pe_core_b16": _build_pe_core_b16,
     "pe_core_b16_ft": _build_pe_core_b16_ft,
     "pe_core_l14_ft": _build_pe_core_l14_ft,
@@ -406,7 +462,7 @@ _BUILDERS: dict[str, Callable[..., VideoTextEncoder]] = {
     "mobileclip2_s2": _build_mobileclip2_s2,
     "mobileclip2_s4": _build_mobileclip2_s4,
     "mobileclip2_b": _build_mobileclip2_b,
-    "pe_core_distilled": _build_pe_core_distilled,
+    "pe_core_trt": _build_pe_core_trt,
     "eva02_clip_l14": _build_eva02_clip_l14,
     "dfn_clip_l14": _build_dfn_clip_l14,
     "irra": _build_irra,

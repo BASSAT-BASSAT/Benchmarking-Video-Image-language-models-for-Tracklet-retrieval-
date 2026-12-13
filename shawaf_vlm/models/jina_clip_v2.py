@@ -51,7 +51,14 @@ class JinaClipV2Encoder(_FrameEncoder):
         features = self.model.encode_image(images, truncate_dim=None)
         return l2_normalize_torch(_to_torch_tensor(features))
 
+    def query_instruction(self) -> str:
+        from shawaf_vlm.protocol import query_instruction
+
+        return query_instruction()
+
     def _encode_text_batch(self, texts: list[str]):
-        # No retrieval prompt: the main benchmark stays zero-shot and neutral.
-        features = self.model.encode_text(texts, truncate_dim=None)
+        # Protocol: the shared neutral query instruction as a prefix (not Jina's task prompts).
+        from shawaf_vlm.protocol import with_prefix
+
+        features = self.model.encode_text(with_prefix(self.query_instruction(), texts), truncate_dim=None)
         return _to_torch_tensor(features)

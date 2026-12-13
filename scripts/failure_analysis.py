@@ -79,12 +79,24 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=ROOT / "results" / "failure_analysis")
     parser.add_argument("--recompute", action="store_true")
     parser.add_argument("--no-sheets", action="store_true")
+    parser.add_argument("--captions", choices=("v1", "v2"), default="v2",
+                        help="Alexandria query captions: v2 audited (protocol) or v1 (= caption_fixed, debugging)")
+    parser.add_argument("--captions-file", default=None, help="captions.csv path or URL")
     args = parser.parse_args()
 
     tag = f"{args.model}_{args.fit}_n{args.max_frames}_{args.dataset.replace(':', '_')}"
     out = args.out / tag
     out.mkdir(parents=True, exist_ok=True)
     splits = load_splits(args.dataset, download=False)
+    if args.dataset.startswith("alexandria"):
+        # Query text from the public caption table (v2 = protocol; v1 = caption_fixed), never the raw annotation text.
+        from shawaf_vlm.data.alexandria_captions import apply_captions, load_caption_table
+
+        splits = apply_captions(splits, load_caption_table(args.captions_file), args.captions)
+        if args.captions != "v2":
+            tag += f"_cap{args.captions}"
+            out = args.out / tag
+            out.mkdir(parents=True, exist_ok=True)
     grouped, gallery_pids = encode_gallery(args, splits, out / "gallery_cache.npz")
 
     from shawaf_vlm.models.registry import build_encoder

@@ -21,7 +21,7 @@ class DatasetSpec:
     modality: str
 
 
-# Families run by kaggle-zero-shot.ipynb / embeddinggemma2_tier_a_zero_shot.ipynb
+# Families run by zero_shot_all_kaggle.ipynb
 TIER_A_ZERO_SHOT_FAMILIES: tuple[str, ...] = ("tvpreid", "rstpreid", "groot_mot17")
 
 LOCAL_ANNOTATIONS_FAMILY = "local"
@@ -38,6 +38,11 @@ TIER_A_DATASETS: tuple[DatasetSpec, ...] = (
     DatasetSpec("groot:appearance", "GroOT-MOT17 appearance", "appearance", "video"),
     DatasetSpec("groot:action", "GroOT-MOT17 action", "action", "video"),
     DatasetSpec("groot:all", "GroOT-MOT17 all", "all", "video"),
+)
+
+# In-domain test sets used by the frozen protocol beyond Tier-A (see configs/protocol.json).
+PROTOCOL_EXTRA_DATASETS: tuple[DatasetSpec, ...] = (
+    DatasetSpec("icfg_pedes:test", "ICFG-PEDES test", "test", "image"),
 )
 
 
@@ -106,6 +111,20 @@ def load_splits(
             if discover_local_groot() is None:
                 download_groot(configs=(subset,), split=split, token=token)
         return load_groot(config=subset, split=split, root=root, token=token)
+
+    if family == "activitynet":
+        from shawaf_vlm.data.activitynet import load_activitynet, prepare_activitynet
+
+        if download:
+            prepare_activitynet(root, token=token)
+        return load_activitynet(config=subset, root=root)
+
+    if family == "icfg_pedes":
+        from shawaf_vlm.data.icfg_pedes import discover_local_icfg, download_icfg_pedes, load_icfg_pedes
+
+        if root is None and download and discover_local_icfg() is None:
+            download_icfg_pedes(split=subset, token=token)
+        return load_icfg_pedes(split=subset, root=root)
 
     if family == LOCAL_ANNOTATIONS_FAMILY:
         from shawaf_vlm.data.local_annotations import load_local_annotations

@@ -68,7 +68,7 @@ def load_siglip2_processor(checkpoint: str = SIGLIP2):
         from transformers import Siglip2Processor
 
         return Siglip2Processor.from_pretrained(checkpoint)
-    except (ImportError, OSError, ValueError):
+    except (ImportError, OSError, ValueError, TypeError):
         pass
 
     try:
@@ -91,6 +91,8 @@ PE_CORE_T16 = "hf-hub:timm/PE-Core-T-16-384"
 MOBILECLIP2_S2 = "hf-hub:timm/MobileCLIP2-S2-OpenCLIP"
 MOBILECLIP2_S4 = "hf-hub:timm/MobileCLIP2-S4-OpenCLIP"
 MOBILECLIP2_B = "hf-hub:timm/MobileCLIP2-B-OpenCLIP"
+# SigLIP 2 ViT-B/16 at 224 px through open_clip (timm vit_base_patch16_siglip_224, Gemma tokenizer, 64 tokens).
+SIGLIP2_B16 = "hf-hub:timm/ViT-B-16-SigLIP2"
 EVA02_CLIP_L14_336 = "hf-hub:timm/eva02_large_patch14_clip_336.merged2b_s6b_b61k"
 DFN2B_CLIP_L14 = "hf-hub:apple/DFN2B-CLIP-ViT-L-14"
 IRRA_DRIVE_ID = "1OBhFhpZpltRMZ88K6ceNUv4vZgevsFCW"
@@ -1110,6 +1112,13 @@ class MobileClip2BEncoder(PerceptionEncoder):
     checkpoint = MOBILECLIP2_B
 
 
+class Siglip2B16Encoder(PerceptionEncoder):
+    """SigLIP 2 ViT-B/16 (224 px) via open_clip. Zero-shot only (Apache-2.0)."""
+
+    name = "siglip2_b16"
+    checkpoint = SIGLIP2_B16
+
+
 class Eva02ClipL14Encoder(PerceptionEncoder):
     """EVA02-CLIP-L/14 at 336 px (open_clip, MIT licence)."""
 
@@ -1122,70 +1131,6 @@ class DfnClipL14Encoder(PerceptionEncoder):
 
     name = "dfn_clip_l14"
     checkpoint = DFN2B_CLIP_L14
-
-
-class DistilledPeEncoder(_FrameEncoder):
-    """Student vision tower mapped into PE-L's embedding space.
-
-    The text tower stays PE-L's. Pass a local checkpoint via ``checkpoint`` or
-    ``SHAWAF_PE_DISTILLED``. This class is not part of the default benchmark groups.
-    """
-
-    name = "pe_core_distilled"
-
-    def __init__(self, device: str = "cuda", checkpoint: str | None = None) -> None:
-        import torch
-
-        super().__init__(device)
-        path = checkpoint or os.environ.get("SHAWAF_PE_DISTILLED", "")
-        if not path:
-            raise FileNotFoundError(
-                "pe_core_distilled needs a local checkpoint. "
-                "Set SHAWAF_PE_DISTILLED or pass checkpoint=."
-            )
-        blob = torch.load(Path(path), map_location="cpu")
-        self.in_dim = int(blob["in_dim"])
-        self.out_dim = int(blob["out_dim"])
-        self._vision = None
-        if blob.get("backbone") == "open_clip":
-            self._vision = PerceptionEncoder(
-                device=device,
-                checkpoint=blob["backbone_checkpoint"],
-                image_size=blob.get("image_size"),
-            )
-            backbone = _VisionForward(self._vision)
-            in_dim = self.in_dim
-        else:
-            backbone = torch.nn.Linear(self.in_dim, self.in_dim)
-            in_dim = self.in_dim
-        from shawaf_vlm.distill.student import StudentWithProjection
-
-        self.student = StudentWithProjection(backbone, in_dim, self.out_dim)
-        self.student.load_state_dict(blob["state_dict"])
-        self.student.eval()
-        place_model(self.student, self.device)
-
-    def _encode_images(self, images: list[Image.Image]):
-        import torch
-
-        if self._vision is not None:
-            feats = self._vision._encode_images(images)
-            projected = self.student.projection(feats)
-            return l2_normalize_torch(projected)
-        rows = []
-        for image in images:
-            color = image.resize((1, 1)).getpixel((0, 0))
-            values = [float(color[0]), float(color[1]), float(color[2])]
-            rows.append(torch.tensor(values, dtype=torch.float32).repeat(self.in_dim)[: self.in_dim])
-        batch = torch.stack(rows, dim=0)
-        return l2_normalize_torch(self.student(batch))
-
-    def _encode_text_batch(self, texts: list[str]):
-        if self._vision is None:
-            raise RuntimeError(
-                "This distilled checkpoint has no text tower. Encode queries with pe_core_l14."
-            )
-        return self._vision._encode_text_batch(texts)
 
 
 class _VisionForward:

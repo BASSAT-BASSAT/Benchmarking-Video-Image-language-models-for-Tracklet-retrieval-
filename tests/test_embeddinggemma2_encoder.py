@@ -27,7 +27,12 @@ def test_embeddinggemma2_mean_pool_text_and_frames() -> None:
                 enc = EmbeddingGemma2Encoder(device="cpu")
     texts = enc.encode_texts(["a", "b"], batch_size=2)
     assert texts.shape == (2, 4)
-    fake_st.encode_query.assert_called_once()
+    # Protocol: shared neutral instruction as the prompt, never Gemma's own query prompt.
+    from shawaf_vlm.protocol import query_instruction
+
+    fake_st.encode_query.assert_not_called()
+    assert fake_st.encode.call_args.kwargs["prompt"] == query_instruction() + " "
+    assert "prompt_name" not in fake_st.encode.call_args.kwargs
 
     import tempfile
 

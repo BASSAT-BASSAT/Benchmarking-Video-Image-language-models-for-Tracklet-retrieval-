@@ -265,6 +265,132 @@ def _ndcg_at_k(relevance: np.ndarray, k: int = 10) -> float:
     return dcg / idcg
 
 
+CMC_KS = (1, 5, 10, 20)
+
+
+def multi_positive_metrics(
+    similarity: np.ndarray,
+    positives: list[set[int]],
+    *,
+    bootstrap: int = 0,
+    seed: int = 0,
+) -> dict[str, Any]:
+    """Ranking metrics where each query may have several correct gallery items.
+
+    ``similarity`` is (Q, G), higher is better; ``positives[i]`` holds the
+    gallery indices that count as correct for query ``i`` (own tracklet only for
+    tracklet level, every tracklet of the same real person for person level).
+
+    Returns percentages: CMC ``R1/R5/R10/R20`` (a positive in the top k), ``mAP``,
+    ``mINP`` (Ye et al., TPAMI 2021: positives / rank of the last positive),
+    ``MRR`` (1 / rank of the first positive), ``R_prec`` (precision at R = number
+    of positives), ``nDCG5`` / ``nDCG10`` (binary gains), plus ``mean_rank`` /
+    ``median_rank`` of the first positive. Ties are broken by gallery order
+    (stable sort), matching ``results/caption_audit/full_metrics.py``.
+    With ``bootstrap`` > 0, also a 95% percentile CI for R1 over resampled queries.
+    """
+
+    sim = np.asarray(similarity)
+    if len(positives) != sim.shape[0]:
+        raise ValueError(f"{len(positives)} positive sets for {sim.shape[0]} queries")
+    return summarize_query_stats(per_query_stats(sim, positives), bootstrap=bootstrap, seed=seed)
+
+
+def chunked_multi_positive_metrics(
+    similarity_rows,
+    positives: list[set[int]],
+    *,
+    chunk: int = 1024,
+    bootstrap: int = 0,
+    seed: int = 0,
+    return_first: bool = False,
+):
+    """Same as :func:`multi_positive_metrics` without materialising the full (Q, G) matrix.
+
+    ``similarity_rows(start, end)`` returns the (end - start, G) similarity block.
+    With ``return_first`` returns ``(metrics, first_rank)`` where ``first_rank[i]`` is
+    the 1-based rank of query ``i``'s first positive (input to paired tests).
+    """
+
+    parts = []
+    for start in range(0, len(positives), chunk):
+        end = min(start + chunk, len(positives))
+        parts.append(per_query_stats(np.asarray(similarity_rows(start, end)), positives[start:end]))
+    stats = {key: np.concatenate([part[key] for part in parts]) for key in parts[0]}
+    summary = summarize_query_stats(stats, bootstrap=bootstrap, seed=seed)
+    if return_first:
+        return summary, stats["first"].astype(np.int64)
+    return summary
+
+
+def per_query_stats(sim: np.ndarray, positives: list[set[int]]) -> dict[str, np.ndarray]:
+    first, ap, inp, rprec, nd5, nd10, npos = [], [], [], [], [], [], []
+    for i in range(sim.shape[0]):
+        pos = list(positives[i])
+        if not pos:
+            raise ValueError(f"query {i} has no positive")
+        order = np.argsort(-sim[i], kind="stable")
+        rel = np.isin(order, pos)
+        hits = np.flatnonzero(rel) + 1  # 1-based ranks of the positives
+        n = len(hits)
+        first.append(hits[0])
+        ap.append(float(np.mean(np.arange(1, n + 1) / hits)))
+        inp.append(n / hits[-1])
+        rprec.append(rel[:n].sum() / n)
+        npos.append(n)
+        for k, store in ((5, nd5), (10, nd10)):
+            gains = rel[:k] / np.log2(np.arange(2, min(k, rel.size) + 2))
+            ideal = (1.0 / np.log2(np.arange(2, min(n, k) + 2))).sum()
+            store.append(gains.sum() / ideal)
+    return {
+        "first": np.asarray(first, dtype=np.float64),
+        "ap": np.asarray(ap), "inp": np.asarray(inp), "rprec": np.asarray(rprec, dtype=np.float64),
+        "nd5": np.asarray(nd5), "nd10": np.asarray(nd10), "npos": np.asarray(npos, dtype=np.float64),
+    }
+
+
+def summarize_query_stats(stats: dict[str, np.ndarray], *, bootstrap: int = 0, seed: int = 0) -> dict[str, Any]:
+    first_arr = stats["first"]
+    num_query = int(first_arr.shape[0])
+    out: dict[str, Any] = {f"R{k}": 100.0 * float(np.mean(first_arr <= k)) for k in CMC_KS}
+    out.update(
+        mAP=100.0 * float(np.mean(stats["ap"])),
+        mINP=100.0 * float(np.mean(stats["inp"])),
+        MRR=100.0 * float(np.mean(1.0 / first_arr)),
+        R_prec=100.0 * float(np.mean(stats["rprec"])),
+        nDCG5=100.0 * float(np.mean(stats["nd5"])),
+        nDCG10=100.0 * float(np.mean(stats["nd10"])),
+        mean_rank=float(first_arr.mean()),
+        median_rank=float(np.median(first_arr)),
+        num_queries=num_query,
+        mean_positives=float(np.mean(stats["npos"])),
+    )
+    if bootstrap > 0:
+        rng = np.random.default_rng(seed)
+        hit1 = (first_arr == 1).astype(np.float64)
+        boots = [hit1[rng.integers(0, num_query, num_query)].mean() for _ in range(int(bootstrap))]
+        out["R1_ci95"] = [
+            round(100.0 * float(np.percentile(boots, 2.5)), 1),
+            round(100.0 * float(np.percentile(boots, 97.5)), 1),
+        ]
+    return out
+
+
+def tracklet_person_metrics(
+    similarity: np.ndarray,
+    tracklet_positives: list[set[int]],
+    person_positives: list[set[int]],
+    *,
+    bootstrap: int = 0,
+) -> dict[str, dict[str, Any]]:
+    """``{"tracklet": ..., "person": ...}`` from :func:`multi_positive_metrics`."""
+
+    return {
+        "tracklet": multi_positive_metrics(similarity, tracklet_positives, bootstrap=bootstrap),
+        "person": multi_positive_metrics(similarity, person_positives, bootstrap=bootstrap),
+    }
+
+
 # Kept for older tests / callers that imported the private helper.
 def _eval_cmc_map(
     distmat: np.ndarray,

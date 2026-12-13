@@ -80,6 +80,10 @@ def run_config(cfg: dict[str, object], args: argparse.Namespace, out_dir: Path) 
     ]
     if cfg["image_size"]:
         cmd += ["--image-size", str(cfg["image_size"])]
+    if getattr(args, "captions", None):
+        cmd += ["--captions", args.captions]
+        if args.captions_file:
+            cmd += ["--captions-file", args.captions_file]
     print(">>", " ".join(cmd[1:]), flush=True)
     proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if proc.returncode != 0:
@@ -128,6 +132,13 @@ def row_from_payload(cfg: dict[str, object], dataset: str, payload: dict) -> dic
         m = metrics.get(pool, {})
         row[f"r1_{pool}"] = _metric(m, "rank1", "Rank-1", "r1")
         row[f"map_{pool}"] = _metric(m, "mAP", "map")
+        for level in ("tracklet", "person"):
+            for name in ("R1", "R5", "R10", "R20", "mAP", "mINP", "MRR", "nDCG5", "nDCG10"):
+                value = (m.get(level) or {}).get(name)
+                if value is not None:
+                    row[f"{level}_{name}_{pool}"] = round(float(value), 2)
+    if payload.get("captions"):
+        row["captions"] = payload["captions"]
     return row
 
 
@@ -149,6 +160,9 @@ def main() -> None:
     parser.add_argument("--device", default="cuda")
     parser.add_argument("--out", type=Path, default=ROOT / "results" / "ingestion" / "sweep.csv")
     parser.add_argument("--rerun", action="store_true", help="Run configs even if their tag is in the CSV")
+    parser.add_argument("--captions", choices=("v1", "v2"), default=None,
+                        help="Alexandria caption set (adds tracklet + person-level metrics); tagged into the row")
+    parser.add_argument("--captions-file", default=None, help="captions.csv path or URL")
     parser.add_argument(
         "--import-only",
         action="store_true",
@@ -164,6 +178,8 @@ def main() -> None:
 
     for text in args.configs:
         cfg = parse_config(text, args.max_frames)
+        if args.captions:
+            cfg["tag"] = f"{cfg['tag']}#{args.captions}"
         if args.import_only:
             found = next((p for p in result_paths(cfg, args.dataset, out_dir) if p.is_file()), None)
             if found is None:

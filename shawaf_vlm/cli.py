@@ -100,6 +100,14 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="Record stage timings and wall time of the gallery encode in the output JSON.",
     )
+    parser.add_argument(
+        "--captions",
+        choices=("v1", "v2"),
+        default=None,
+        help="Alexandria only: query captions from data/alexandria/captions.csv (v1 original, v2 audited) "
+        "and tracklet + person-level metrics. Default: the prepared split's own text.",
+    )
+    parser.add_argument("--captions-file", default=None, help="captions.csv path or URL")
     parser.add_argument("--output", type=Path, default=None)
     return parser.parse_args(argv)
 
@@ -164,6 +172,8 @@ def main(argv: list[str] | None = None) -> None:
 
         splits = load_splits(args.dataset, download=False)
     else:
+        if args.captions:
+            raise SystemExit("--captions needs --dataset alexandria:...")
         try:
             splits = load_tv_mars(data_root, ann_root)
         except CaptionFilesNotFound as exc:
@@ -174,6 +184,23 @@ def main(argv: list[str] | None = None) -> None:
         f"Gallery   : {len(splits.gallery)}\n"
         f"Split     : {splits.source}"
     )
+
+    positives = None
+    if args.captions:
+        if not str(args.dataset).startswith("alexandria"):
+            raise SystemExit("--captions is only defined for Alexandria")
+        from shawaf_vlm.data.alexandria_captions import (
+            apply_captions,
+            load_caption_table,
+            tracklet_and_person_positives,
+        )
+
+        table = load_caption_table(args.captions_file)
+        splits = apply_captions(splits, table, args.captions)
+        positives = tracklet_and_person_positives(
+            [q.track_id for q in splits.query], [g.track_id for g in splits.gallery], table
+        )
+        print(f"Captions  : {args.captions} (tracklet + person-level metrics)")
 
     timer = None
     if args.profile:
@@ -202,6 +229,7 @@ def main(argv: list[str] | None = None) -> None:
             hybrid_alpha=args.hybrid_alpha,
             select=args.select,
             query_modes=tuple(m.strip() for m in args.query_modes.split(",") if m.strip()),
+            positives=positives,
         )
         print()
         for pool, metrics in scored.items():
@@ -260,6 +288,7 @@ def main(argv: list[str] | None = None) -> None:
         "text_batch_size": args.text_batch_size,
         "device": args.device,
         "junk_same_camera": args.junk_same_camera,
+        "captions": args.captions,
         "num_queries": len(splits.query),
         "num_gallery": len(splits.gallery),
         "metrics": metrics_payload,

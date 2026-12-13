@@ -9,7 +9,12 @@ import numpy as np
 from tqdm.auto import tqdm
 
 from shawaf_vlm.data.tv_mars import CaptionQuery, GalleryTracklet, TVMarsSplits
-from shawaf_vlm.metrics import evaluate_from_distmat, evaluate_text_retrieval
+from shawaf_vlm.metrics import (
+    cosine_similarity,
+    evaluate_from_distmat,
+    evaluate_text_retrieval,
+    tracklet_person_metrics,
+)
 from shawaf_vlm.models.protocol import VideoTextEncoder
 from shawaf_vlm.pooling import (
     DEFAULT_POOLS,
@@ -122,6 +127,7 @@ def evaluate_text_to_tracklet_windows(
     hybrid_alpha: float = 0.5,
     select: str = "uniform",
     query_modes: Sequence[str] = ("raw",),
+    positives: tuple[list[set[int]], list[set[int]]] | None = None,
 ) -> dict[str, dict[str, float]]:
     """Encode sliding-window clips once, then score several pooling configs.
 
@@ -129,6 +135,10 @@ def evaluate_text_to_tracklet_windows(
     ``mean_s8`` keeps every other stride-4 window (approx. stride 8).
     ``query_max`` scores max clip–text cosine (late interaction / X-Pool-lite).
     ``global_local`` fuses mean-pooled global and query_max local scores.
+
+    ``positives`` = (tracklet, person) positive gallery-index sets per query (see
+    ``shawaf_vlm.data.alexandria_captions``) adds ``tracklet`` / ``person`` metric
+    dicts (R1/5/10/20, mAP, mINP, MRR, nDCG) to every pool.
     """
 
     t0 = time.perf_counter()
@@ -195,6 +205,7 @@ def evaluate_text_to_tracklet_windows(
             gallery_pids=gallery_pids,
             gallery_camids=gallery_camids,
             junk_same_camera=junk_same_camera,
+            positives=positives,
         ).items():
             metrics["num_clips"] = float(len(flat_windows))
             _attach_runtime(
@@ -223,6 +234,7 @@ def _score_pools(
     gallery_pids: np.ndarray,
     gallery_camids: np.ndarray,
     junk_same_camera: bool,
+    positives: tuple[list[set[int]], list[set[int]]] | None = None,
 ) -> dict[str, dict[str, float]]:
     scored: dict[str, dict[str, float]] = {}
     for pool in pools:
@@ -253,6 +265,7 @@ def _score_pools(
             )
         else:
             gallery_features = _pooled_gallery(grouped, pool=pool, encode_stride=stride)
+            similarity = cosine_similarity(text_features, gallery_features) if positives else None
             metrics = evaluate_text_retrieval(
                 query_features=text_features,
                 gallery_features=gallery_features,
@@ -262,6 +275,8 @@ def _score_pools(
                 gallery_camids=gallery_camids,
                 junk_same_camera=junk_same_camera,
             )
+        if positives:
+            metrics.update(tracklet_person_metrics(similarity, positives[0], positives[1]))
         metrics["_score_s"] = time.perf_counter() - t_score
         scored[pool] = metrics
     return scored

@@ -110,20 +110,16 @@ def test_extended_dependency_profiles_are_mutually_compatible() -> None:
     assert "transformers==4.51.3" in gme
     assert "extended" not in extras
 
-    notebook = json.loads(
-        (root / "notebooks" / "colab_extended_zero_shot.ipynb").read_text(
-            encoding="utf-8"
-        )
-    )
-    source = "\n".join(
-        "".join(cell["source"])
-        for cell in notebook["cells"]
-        if cell["cell_type"] == "code"
-    )
-    assert '"gme_qwen2_vl_2b": "gme"' in source
-    assert '"qwen3_vl_embed_2b": "modern"' in source
-    assert '"modern": "4.57.3", "gme": "4.51.3"' in source
-    assert "RUNTIME RESTART REQUIRED" in source
+    from shawaf_vlm.models.groups import ENV_PROFILE_ORDER, env_profile
+
+    assert env_profile("gme_qwen2_vl_2b") == "gme"
+    assert env_profile("qwen3_vl_embed_2b") == "modern"
+    assert ENV_PROFILE_ORDER[0] == "base"
+    # The zero-shot notebook gives each non-base profile its own venv with that profile's extra.
+    notebook = json.loads((root / "notebooks" / "zero_shot_all_kaggle.ipynb").read_text(encoding="utf-8"))
+    source = "\n".join("".join(cell["source"]) for cell in notebook["cells"] if cell["cell_type"] == "code")
+    assert '"modern": "extended_modern"' in source and '"gme": "extended_gme"' in source
+    assert "--system-site-packages" in source
 
 
 def test_jina_numpy_outputs_are_converted_to_torch() -> None:

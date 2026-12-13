@@ -102,7 +102,7 @@ class Qwen3VLEmbeddingEncoder:
         device: str = "cuda",
         max_length: int = QWEN3_MAX_LENGTH,
         max_frames: int = QWEN3_MAX_FRAMES,
-        instruction: str = NEUTRAL_INSTRUCTION,
+        instruction: str | None = None,
     ) -> None:
         import torch
         from transformers.models.qwen3_vl.processing_qwen3_vl import Qwen3VLProcessor
@@ -115,7 +115,10 @@ class Qwen3VLEmbeddingEncoder:
         self.device = resolve_device(device)
         self.max_length = int(max_length)
         self.max_frames = int(max_frames)
-        self.instruction = instruction
+        from shawaf_vlm.protocol import gallery_instruction
+
+        # Gallery side: the protocol's gallery string (Qwen's generic default); queries: query_instruction().
+        self.instruction = instruction or gallery_instruction() or NEUTRAL_INSTRUCTION
         dtype = torch.float16 if self.device.startswith("cuda") else torch.float32
         model_class = _embedding_model_class()
         self.model = model_class.from_pretrained(
@@ -137,8 +140,14 @@ class Qwen3VLEmbeddingEncoder:
         inputs = [{"video": [Path(path) for path in frames]} for frames in videos]
         return self._encode(inputs, batch_size=max(int(batch_size), 1), label="videos")
 
+    def query_instruction(self) -> str:
+        from shawaf_vlm.protocol import query_instruction
+
+        return query_instruction()
+
     def encode_texts(self, texts: list[str], batch_size: int = 32) -> np.ndarray:
-        inputs = [{"text": text} for text in texts]
+        instruction = self.query_instruction()
+        inputs = [{"text": text, "instruction": instruction} for text in texts]
         return self._encode(inputs, batch_size=max(int(batch_size), 1), label="texts")
 
     def _encode(
@@ -193,7 +202,7 @@ class Qwen3VLEmbeddingEncoder:
         return [
             {
                 "role": "system",
-                "content": [{"type": "text", "text": self.instruction}],
+                "content": [{"type": "text", "text": item.get("instruction") or self.instruction}],
             },
             {"role": "user", "content": content},
         ]

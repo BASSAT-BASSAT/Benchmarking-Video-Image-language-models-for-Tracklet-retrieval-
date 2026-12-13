@@ -14,6 +14,13 @@ A person counts as a valid match if it is the true person, or ``human == yes``,
 or (``human`` empty and ``auto == yes``). Queries use the reviewed captions
 (``caption_fixed`` in ``datasets/alexandria/actions.csv``).
 
+Caption sets (Alexandria): ``--captions v2`` (default: the audited captions, the
+only set the protocol reports) or ``v1`` (original = ``caption_fixed``; debugging
+only), read from ``data/alexandria/captions.csv`` or
+``--captions-file`` (path or URL, e.g. GitHub raw on Kaggle). Every pool also gets
+``full`` metrics at tracklet level (own tracklet only) and person level (any tracklet
+of the same ``person_id``): R1/R5/R10/R20, mAP, mINP, MRR, nDCG@5/10.
+
 Similarity matrices are cached in ``results/rescore/sims/``; ``--from-cache``
 re-scores without the GPU after the labels change.
 """
@@ -36,7 +43,12 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from shawaf_vlm.eval_loop import _group_clip_features, _prepare_window_gallery  # noqa: E402
-from shawaf_vlm.metrics import evaluate_from_distmat  # noqa: E402
+from shawaf_vlm.data.alexandria_captions import (  # noqa: E402
+    caption_text,
+    load_caption_table,
+    tracklet_and_person_positives,
+)
+from shawaf_vlm.metrics import evaluate_from_distmat, tracklet_person_metrics  # noqa: E402
 from shawaf_vlm.pooling import (  # noqa: E402
     global_mean_similarity,
     hybrid_global_local_similarity,
@@ -53,22 +65,35 @@ def gallery_tag(args) -> str:
     tag += f"+{args.select}" if args.select != "uniform" else ""
     hw = os.environ.get("SHAWAF_PE_HW", "").strip()
     tag += f"@{hw}" if hw else ""
+    alpha = os.environ.get("SHAWAF_FT_ALPHA", "").strip()
+    tag += f"~wise{float(alpha):g}" if alpha and args.model.endswith("_ft") else ""
     return tag if args.dataset == "alexandria:all" else f"{args.dataset}|{tag}"
 
 
 def tag_of(args) -> str:
     tag = gallery_tag(args)
+    if getattr(args, "captions", "v2") == "v1":
+        tag += "|cap=v1"
     if args.query_mode != "full":
         tag += f"|q={args.query_mode}@{args.action_weight:g}"
     return tag
 
 
-def query_texts(mode: str, weight: float, tracks, caps, fallback) -> list[tuple[float, list[str]]]:
-    """Weighted text sets whose similarities are summed: [(weight, texts), ...]."""
+def query_texts(mode: str, weight: float, tracks, caps, fallback, table=None, version="v2") -> list[tuple[float, list[str]]]:
+    """Weighted text sets whose similarities are summed: [(weight, texts), ...].
+
+    With a caption ``table`` (``data/alexandria/captions.csv``) the full caption is its
+    ``caption_<version>``; otherwise ``caption_fixed`` from actions.csv (== v1).
+    """
 
     from shawaf_vlm.action_split import action_query
 
-    full = [caps.get(t, {}).get("caption_fixed") or fallback[t] for t in tracks]
+    if table:
+        full = [(caption_text(table[t], version) if t in table else "") or fallback[t] for t in tracks]
+    else:
+        full = [caps.get(t, {}).get("caption_fixed") or fallback[t] for t in tracks]
+    if mode != "full" and version != "v1":
+        raise ValueError("--query-mode other than 'full' splits the v1 caption; use --captions v1")
     if mode == "full":
         return [(1.0, full)]
     app = [caps[t]["appearance"] or full[i] for i, t in enumerate(tracks)]
@@ -87,8 +112,10 @@ def safe(tag: str) -> str:
 
 
 def load_labels(actions: Path, pairs: Path):
-    with actions.open(encoding="utf-8", newline="") as handle:
-        caps = {r["track_id"]: r for r in csv.DictReader(handle)}
+    caps: dict[str, dict] = {}
+    if actions.is_file():
+        with actions.open(encoding="utf-8", newline="") as handle:
+            caps = {r["track_id"]: r for r in csv.DictReader(handle)}
     binary: dict[str, set[str]] = {}
     graded: dict[tuple[str, str], float] = {}
     if pairs.is_file():
@@ -125,8 +152,9 @@ def semantic_metrics(sim, q_tracks, g_tracks, binary, graded) -> dict[str, float
             "mean_valid_per_query": round(float(np.mean([1 + len(binary.get(q, ())) for q in q_tracks])), 2)}
 
 
-def score_all(sims, q_tracks, g_tracks, qpids, gpids, binary, graded) -> dict[str, dict]:
+def score_all(sims, q_tracks, g_tracks, qpids, gpids, binary, graded, table=None) -> dict[str, dict]:
     out = {}
+    positives = tracklet_and_person_positives(list(q_tracks), list(g_tracks), table) if table else None
     for pool, sim in sims.items():
         hard = evaluate_from_distmat(
             distmat=(1.0 - sim).astype(np.float32), query_pids=qpids, gallery_pids=gpids,
@@ -137,6 +165,8 @@ def score_all(sims, q_tracks, g_tracks, qpids, gpids, binary, graded) -> dict[st
             "r10": round(float(hard["Rank-10"]), 2), "map": round(float(hard["mAP"]), 2),
             **semantic_metrics(sim, q_tracks, g_tracks, binary, graded),
         }
+        if positives is not None:
+            out[pool]["full"] = tracklet_person_metrics(sim, *positives, bootstrap=2000)
     return out
 
 
@@ -158,6 +188,10 @@ def main() -> None:
         help="full caption; full + w*action; (1-w)*appearance + w*action (Alexandria only)",
     )
     parser.add_argument("--action-weight", type=float, default=0.5)
+    parser.add_argument("--captions", choices=("v1", "v2"), default="v2",
+                        help="Alexandria caption set: v2 audited (default, the only protocol set); v1 = original, debugging only")
+    parser.add_argument("--captions-file", default=None,
+                        help="captions.csv path or URL (default: $SHAWAF_ALEX_CAPTIONS, then data/alexandria/captions.csv)")
     parser.add_argument(
         "--from-gallery",
         action="store_true",
@@ -170,8 +204,10 @@ def main() -> None:
         (OUT / sub).mkdir(parents=True, exist_ok=True)
     cache = OUT / "sims" / f"{safe(tag)}.npz"
     gallery_cache = OUT / "gallery" / f"{safe(gallery_tag(args))}.npz"
+    table = None
     if args.dataset.startswith("alexandria"):
         caps, binary, graded = load_labels(args.actions, args.pairs)
+        table = load_caption_table(args.captions_file)
     else:
         caps, binary, graded = {}, {}, {}
     if args.query_mode != "full" and not caps:
@@ -229,11 +265,11 @@ def main() -> None:
                 counts=np.array([len(g) for g in grouped]),
                 gpids=gpids,
             )
-        queries = [q for q in splits.query if not caps or q.track_id in caps]
+        queries = [q for q in splits.query if not caps or q.track_id in caps or (table and q.track_id in table)]
         q_tracks = [q.track_id for q in queries]
         qpids = np.array([int(q.person_id) for q in queries])
         fallback = {q.track_id: q.text for q in queries}
-        sets = query_texts(args.query_mode, args.action_weight, q_tracks, caps, fallback)
+        sets = query_texts(args.query_mode, args.action_weight, q_tracks, caps, fallback, table, args.captions)
         encoded = [(w, np.asarray(encoder.encode_texts(texts), dtype=np.float32)) for w, texts in sets]
         sync()
         t3 = time.perf_counter()
@@ -257,9 +293,9 @@ def main() -> None:
                 "peak_mem_mb": round(torch.cuda.max_memory_allocated() / 2**20, 1) if torch.cuda.is_available() else None,
             }
 
-    scores = score_all(sims, q_tracks, g_tracks, qpids, gpids, binary, graded)
+    scores = score_all(sims, q_tracks, g_tracks, qpids, gpids, binary, graded, table)
     labelled = sum(1 for (q, _), v in graded.items() if v in (0.0, 1.0))
-    result = {"tag": tag, "queries": len(q_tracks), "gallery": len(g_tracks), "timing": timing,
+    result = {"tag": tag, "captions": args.captions if table else None, "queries": len(q_tracks), "gallery": len(g_tracks), "timing": timing,
               "labels": {"pairs": len(graded), "queries_with_extra_matches": sum(1 for q in q_tracks if binary.get(q))},
               "scores": scores}
     (OUT / f"{safe(tag)}.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
@@ -267,6 +303,8 @@ def main() -> None:
     best = scores["query_max"]
     row = {"tag": tag, **{f"{k}": best[k] for k in ("r1", "r5", "r10", "map", "sem_r1", "sem_r5", "map_at_r", "ndcg5")},
            "gl_r1": scores["global_local"]["r1"], "gl_sem_r1": scores["global_local"]["sem_r1"],
+           **({f"{lvl}_{m}": round(best["full"][lvl][m], 2) for lvl in ("tracklet", "person")
+               for m in ("R1", "R5", "R10", "R20", "mAP", "mINP", "MRR", "nDCG5", "nDCG10")} if "full" in best else {}),
            **{k: timing.get(k) for k in ("encode_s", "s_per_person", "ms_per_frame", "frames", "model_load_s", "peak_mem_mb")}}
     summary = OUT / "summary.csv"
     rows = []
@@ -276,7 +314,9 @@ def main() -> None:
     rows.append(row)
     tmp = summary.with_suffix(".tmp")
     with tmp.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(row))
+        fields = list(row) + [k for r in rows for k in r if k not in row]
+        fields = list(dict.fromkeys(fields))
+        writer = csv.DictWriter(handle, fieldnames=fields)
         writer.writeheader()
         writer.writerows(rows)
     tmp.replace(summary)
