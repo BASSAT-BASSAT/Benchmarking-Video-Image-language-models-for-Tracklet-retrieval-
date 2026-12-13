@@ -63,13 +63,20 @@ def val_retrieval_metrics(
     device: str,
     batch_size: int = 128,
     num_workers: int = 2,
+    num_frames: int = 1,
 ) -> dict[str, float]:
     was_training = model.training
     model.eval()
-    gallery, gallery_pids = encode_val_gallery(
-        model, samples, image_root=image_root, preprocess=preprocess,
-        device=device, batch_size=batch_size, num_workers=num_workers,
-    )
+    if num_frames > 1:
+        gallery, gallery_pids = encode_val_clip_gallery(
+            model, samples, image_root=image_root, preprocess=preprocess, device=device,
+            num_frames=num_frames, batch_size=max(1, batch_size // num_frames), num_workers=num_workers,
+        )
+    else:
+        gallery, gallery_pids = encode_val_gallery(
+            model, samples, image_root=image_root, preprocess=preprocess,
+            device=device, batch_size=batch_size, num_workers=num_workers,
+        )
     text, query_pids = encode_val_queries(model, tokenizer, samples, device=device, batch_size=batch_size)
     if was_training:
         model.train()
@@ -107,6 +114,61 @@ def encode_val_gallery(
     gallery = torch.stack([F.normalize(feats[idx].mean(0), dim=-1) for idx in groups.values()])
     gallery_pids = [samples[idx[0]].person_id for idx in groups.values()]
     return gallery, gallery_pids
+
+
+class _ClipGallery(Dataset):
+    """One clip per gallery item: a TVPReid video -> ``num_frames`` uniform frames of it;
+    any single crop -> that crop repeated (never frames of different images)."""
+
+    def __init__(self, items: list[list[FinetuneSample]], image_root, preprocess, num_frames: int) -> None:
+        self.items = items
+        self.image_root = Path(image_root)
+        self.preprocess = preprocess
+        self.num_frames = num_frames
+
+    def __len__(self) -> int:
+        return len(self.items)
+
+    def __getitem__(self, index: int):
+        members = sorted(self.items[index], key=lambda s: s.image)
+        picks = [members[round(i * (len(members) - 1) / max(self.num_frames - 1, 1))] for i in range(self.num_frames)]
+        cache: dict[str, torch.Tensor] = {}
+        frames = []
+        for sample in picks:
+            if sample.image not in cache:
+                image = Image.open(_resolve_image(sample, self.image_root)).convert("RGB")
+                cache[sample.image] = self.preprocess(image)
+            frames.append(cache[sample.image])
+        return torch.stack(frames, dim=0), index
+
+
+@torch.no_grad()
+def encode_val_clip_gallery(
+    model,
+    samples: list[FinetuneSample],
+    *,
+    image_root,
+    preprocess,
+    device: str,
+    num_frames: int,
+    batch_size: int = 16,
+    num_workers: int = 2,
+) -> tuple[torch.Tensor, list[str]]:
+    use_cuda = device.startswith("cuda")
+    groups: "OrderedDict[str, list[FinetuneSample]]" = OrderedDict()
+    for sample in samples:
+        groups.setdefault(gallery_key(sample), []).append(sample)
+    items = list(groups.values())
+    loader = DataLoader(
+        _ClipGallery(items, image_root, preprocess, num_frames),
+        batch_size=batch_size, shuffle=False, num_workers=num_workers,
+    )
+    chunks = []
+    for clips, _ in loader:
+        with torch.autocast("cuda", enabled=use_cuda):
+            out = model.encode_image(clips.to(device))
+        chunks.append(F.normalize(out.float(), dim=-1).cpu())
+    return torch.cat(chunks), [members[0].person_id for members in items]
 
 
 @torch.no_grad()

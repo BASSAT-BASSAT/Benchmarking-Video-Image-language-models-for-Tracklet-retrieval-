@@ -178,6 +178,7 @@ def _package_tvpreid(
     max_frames: int = DEFAULT_MAX_FRAMES,
     window: int = DEFAULT_WINDOW,
     stride: int = DEFAULT_STRIDE,
+    splits: tuple[str, ...] = ("train", "val"),
 ):
     """Download TVPReid train+val; dense 8fps decode + sliding windows → stills.
 
@@ -194,7 +195,7 @@ def _package_tvpreid(
         f"window={window} stride={stride}",
         flush=True,
     )
-    for split in ("train", "val"):
+    for split in splits:
         root = download_tvpreid(configs=TVPREID_CONFIGS, split=split)
         for config in TVPREID_CONFIGS:
             jsonl = root / "metadata" / f"{config}-{split}.jsonl"
@@ -237,7 +238,7 @@ def _package_tvpreid(
                     count += 1
                     if max_images is not None and count >= max_images:
                         return train_rows, val_rows
-    if not train_rows:
+    if not train_rows and "train" in splits:
         raise RuntimeError("No TVPReid train frames packaged")
     return train_rows, val_rows
 

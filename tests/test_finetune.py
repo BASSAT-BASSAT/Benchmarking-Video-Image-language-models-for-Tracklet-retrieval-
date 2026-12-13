@@ -329,6 +329,45 @@ def test_lora_weight_property_trains_through_direct_weight_reads():
     assert layer.lora_A.grad is not None and layer.lora_B.grad is not None
 
 
+def test_lora_text_mha_in_proj_gets_grads_through_encode_path():
+    """Text MultheadAttention fused QKV must train when on_text=True."""
+
+    import torch
+
+    from shawaf_vlm.finetune.lora import LoRAInProj, apply_lora, lora_export_state_dict
+
+    class FakeText(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.visual = torch.nn.Module()
+            self.visual.attn = torch.nn.Module()
+            self.visual.attn.qkv = torch.nn.Linear(8, 24)
+            self.visual.attn.proj = torch.nn.Linear(8, 8)
+            self.transformer = torch.nn.Module()
+            block = torch.nn.Module()
+            block.attn = torch.nn.MultiheadAttention(8, 2, batch_first=True)
+            self.transformer.resblocks = torch.nn.ModuleList([block])
+
+        def encode_text(self, tokens: torch.Tensor) -> torch.Tensor:
+            # tokens unused; drive the patched MHA like open_clip residual blocks.
+            x = torch.randn(2, 5, 8, requires_grad=True)
+            out, _ = self.transformer.resblocks[0].attn(x, x, x, need_weights=False)
+            return out.mean(dim=1)
+
+    model = FakeText()
+    wrapped = apply_lora(model, rank=2, on_text=True)
+    assert any(w.endswith("in_proj_lora") for w in wrapped)
+    attn = model.transformer.resblocks[0].attn
+    assert isinstance(attn.in_proj_lora, LoRAInProj)
+    tokens = torch.randint(0, 10, (2, 5))
+    model.encode_text(tokens).sum().backward()
+    assert attn.in_proj_lora.lora_A.grad is not None
+    assert attn.in_proj_lora.lora_B.grad is not None
+    exported = lora_export_state_dict(model)
+    assert any(k.endswith("in_proj_weight") for k in exported)
+    assert not any("in_proj_lora" in k for k in exported)
+
+
 def test_simple_resize_spec_accepts_pe_preprocess_and_rejects_letterbox():
     from torchvision import transforms as T
 
@@ -371,3 +410,254 @@ def test_action_captions_are_clean_phrases():
     for c in hico_captions(pairs, rng, n=3):
         assert " and and " not in c and "lying" not in c
     assert hico_signature(pairs) == hico_signature(list(reversed(pairs)))
+
+
+def test_wise_ft_alpha_interpolates_between_base_and_finetune(tmp_path: Path) -> None:
+    from shawaf_vlm.finetune.checkpoint import wise_ft_blend
+
+    def make() -> torch.nn.Module:
+        torch.manual_seed(0)
+        net = torch.nn.Sequential(torch.nn.Linear(4, 3), torch.nn.LayerNorm(3))
+        net.register_buffer("steps", torch.tensor(7))
+        return net
+
+    base_state = {k: v.clone() for k, v in make().state_dict().items()}
+    tuned = make()
+    with torch.no_grad():
+        for p in tuned.parameters():
+            p.add_(1.0)
+        tuned.steps.fill_(99)
+    ckpt = tmp_path / "ft.pt"
+    save_finetune_checkpoint(ckpt, tuned, base_key="toy", base_checkpoint="toy", epoch=0)
+
+    for alpha, shift in ((0.0, 0.0), (0.5, 0.5), (1.0, 1.0)):
+        model = make()
+        meta = load_finetuned_pe_state(ckpt, model, strict=True, alpha=alpha)
+        assert meta["wise_ft_alpha"] == alpha
+        for key, value in model.state_dict().items():
+            if key == "steps":
+                assert int(value) == 99  # integer buffers come from the checkpoint
+            else:
+                assert torch.allclose(value, base_state[key] + shift)
+
+    with pytest.raises(ValueError):
+        wise_ft_blend(base_state, tuned.state_dict(), 1.5)
+
+
+def test_wise_ft_alpha_env_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    from shawaf_vlm.finetune.checkpoint import wise_ft_alpha_from_env
+
+    monkeypatch.delenv("SHAWAF_FT_ALPHA", raising=False)
+    assert wise_ft_alpha_from_env() == 1.0
+    monkeypatch.setenv("SHAWAF_FT_ALPHA", "0.25")
+    assert wise_ft_alpha_from_env() == 0.25
+
+
+# ---------------------------------------------------------------- model families
+
+class _FakeIV2(torch.nn.Module):
+    """Module names shaped like InternVideo2 CLIP-S (vision_encoder.blocks / text_encoder.transformer)."""
+
+    def __init__(self, dim: int = 8):
+        super().__init__()
+        self.vision_encoder = torch.nn.Module()
+        self.vision_encoder.patch_embed = torch.nn.Linear(3, dim)
+        block = torch.nn.Module()
+        block.attn = torch.nn.Module()
+        block.attn.qkv = torch.nn.Linear(dim, dim)
+        block.attn.proj = torch.nn.Linear(dim, dim)
+        block.mlp = torch.nn.Module()
+        block.mlp.fc1 = torch.nn.Linear(dim, dim)
+        block.mlp.fc2 = torch.nn.Linear(dim, dim)
+        self.vision_encoder.blocks = torch.nn.ModuleList([block])
+        self.vision_encoder.clip_projector = torch.nn.Linear(dim, dim)
+        self.vision_align = torch.nn.Linear(dim, dim)
+        self.text_encoder = torch.nn.Module()
+        self.text_encoder.embedding_layer = torch.nn.Embedding(16, dim)
+        tblock = torch.nn.Module()
+        mha = torch.nn.Module()
+        mha.qkv_proj = torch.nn.Linear(dim, dim)
+        mha.out_proj = torch.nn.Linear(dim, dim)
+        tblock.pre_norm_mha = torch.nn.ModuleList([torch.nn.LayerNorm(dim), mha])
+        tblock.pre_norm_ffn = torch.nn.Sequential(
+            torch.nn.LayerNorm(dim), torch.nn.Linear(dim, dim), torch.nn.GELU(), torch.nn.Dropout(0.0), torch.nn.Linear(dim, dim)
+        )
+        self.text_encoder.transformer = torch.nn.ModuleList([tblock])
+        self.temp = torch.nn.Parameter(torch.tensor(0.0121))
+        self.tokenizer = lambda texts: torch.tensor([[len(t) % 16, 1, 2] for t in texts])
+        self.seen_shapes: list[tuple[int, ...]] = []
+
+    def encode_vision(self, video):  # (B, T, C, H, W)
+        self.seen_shapes.append(tuple(video.shape))
+        x = self.vision_encoder.patch_embed(video.mean(dim=(3, 4)))  # B, T, D
+        blk = self.vision_encoder.blocks[0]
+        x = x + blk.attn.proj(blk.attn.qkv(x)) + blk.mlp.fc2(blk.mlp.fc1(x))
+        return self.vision_align(self.vision_encoder.clip_projector(x.mean(1)))
+
+    def encode_text(self, tokens):
+        x = self.text_encoder.embedding_layer(tokens)
+        blk = self.text_encoder.transformer[0]
+        mha = blk.pre_norm_mha[1]
+        x = x + mha.out_proj(mha.qkv_proj(blk.pre_norm_mha[0](x)))
+        x = x + blk.pre_norm_ffn(x)
+        return x.mean(1)
+
+
+def test_internvideo2_lora_targets_cover_both_towers():
+    from shawaf_vlm.finetune.families import internvideo2_lora_targets
+
+    model = _FakeIV2()
+    attn = internvideo2_lora_targets(model, on_text=True, mlp=False)
+    assert attn == [
+        "vision_encoder.blocks.0.attn.qkv", "vision_encoder.blocks.0.attn.proj",
+        "text_encoder.transformer.0.pre_norm_mha.1.qkv_proj", "text_encoder.transformer.0.pre_norm_mha.1.out_proj",
+    ]
+    full = internvideo2_lora_targets(model, on_text=True, mlp=True)
+    assert "vision_encoder.blocks.0.mlp.fc1" in full and "text_encoder.transformer.0.pre_norm_ffn.4" in full
+    assert not any("clip_projector" in t for t in full)
+    assert all(t.startswith("vision_encoder") for t in internvideo2_lora_targets(model, on_text=False, mlp=True))
+
+
+def test_logit_scale_of_reads_internvideo2_temperature():
+    import math
+
+    from shawaf_vlm.finetune.families import is_temperature_param, logit_scale_of
+
+    model = _FakeIV2()
+    assert math.isclose(float(logit_scale_of(model, "cpu").exp()), 1 / 0.0121, rel_tol=1e-4)
+    assert is_temperature_param("internvideo2", "temp")
+    assert not is_temperature_param("internvideo2", "text_encoder.temperature_proj")
+
+
+def _rows(tmp_path: Path) -> list:
+    images = tmp_path / "images"
+    images.mkdir(exist_ok=True)
+    rows = []
+    for f in range(5):  # one TVPReid video, 5 frames
+        name = f"images/tvpreid_prid_v1_f{f:03d}.jpg"
+        Image.new("RGB", (16, 32), color=(f * 50, 0, 0)).save(tmp_path / name)
+        rows.append(FinetuneSample(name, "tvpreid_prid_v1", ("a man walking",), "train", "tvpreid"))
+    for i in range(3):  # three crops of one RSTPReid identity: different cameras, never one clip
+        name = f"images/rstp_{i}.jpg"
+        Image.new("RGB", (16, 32), color=(0, i * 80, 0)).save(tmp_path / name)
+        rows.append(FinetuneSample(name, "rstpreid_7", ("a woman in green",), "train", "rstpreid"))
+    return rows
+
+
+def test_clip_rows_use_real_sequences_only(tmp_path: Path):
+    from shawaf_vlm.finetune.data import clip_rows, sequence_index
+
+    rows = _rows(tmp_path)
+    seq = sequence_index(rows)
+    assert list(seq) == ["tvpreid_prid_v1"]
+    assert clip_rows(0, rows, seq, 3) == [0, 1, 2]
+    assert clip_rows(4, rows, seq, 3) == [2, 3, 4]
+    assert clip_rows(2, rows, seq, 8) == [0, 1, 2, 3, 4, 4, 4, 4]  # short video: pad with last frame
+    assert clip_rows(6, rows, seq, 4) == [6, 6, 6, 6]  # a crop is repeated, never mixed with its identity's other crops
+
+
+def test_person_caption_dataset_returns_clips(tmp_path: Path):
+    import torchvision.transforms.functional as TF
+
+    rows = _rows(tmp_path)
+    ds = PersonCaptionDataset(rows, image_root=tmp_path, preprocess=lambda im: TF.to_tensor(im.resize((8, 8))),
+                              augment=True, num_frames=4)
+    clip, caption, pid, group = ds[1]
+    assert clip.shape == (4, 3, 8, 8)
+    assert not torch.equal(clip[0], clip[1])  # consecutive real frames differ
+    still, *_ = ds[6]
+    assert all(torch.equal(still[0], still[k]) for k in range(4))
+    single = PersonCaptionDataset(rows, image_root=tmp_path, preprocess=lambda im: TF.to_tensor(im.resize((8, 8))))
+    assert single[0][0].shape == (3, 8, 8)
+
+
+def _write_train_jsonl(tmp_path: Path) -> Path:
+    rows = _rows(tmp_path)
+    path = tmp_path / "train.jsonl"
+    path.write_text("\n".join(json.dumps({"image": r.image, "person_id": r.person_id, "captions": list(r.captions),
+                                          "split": "train", "source": r.source}) for r in rows) + "\n", encoding="utf-8")
+    return path
+
+
+def test_train_internvideo2_family_smoke(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from shawaf_vlm.finetune import families
+    from shawaf_vlm.finetune.train import FinetuneConfig, train_pe
+
+    fake = _FakeIV2()
+    monkeypatch.setattr(families, "build_internvideo2", lambda checkpoint=None: fake)
+    train_jsonl = _write_train_jsonl(tmp_path)
+    out = tmp_path / "out"
+    best = train_pe(FinetuneConfig(
+        family="internvideo2", num_frames=2, train_jsonl=[str(train_jsonl)], val_jsonl=[str(train_jsonl)],
+        image_root=str(tmp_path), output_dir=str(out), epochs=1, batch_size=4, samples_per_identity=2,
+        device="cpu", max_steps=2, num_workers=0, log_every=1, warmup_steps=0, use_lora=True, lora_rank=2,
+        lora_mlp=True, train_vision_head=True, grad_checkpoint=True, fit="letterbox", sdm_weight=1.0,
+    ))
+    assert any(s[1] == 2 for s in fake.seen_shapes), "training items must be 2-frame clips"
+    payload = torch.load(best, map_location="cpu", weights_only=False)
+    assert payload["base_key"] == "internvideo2"
+    assert payload["extra"]["family"] == "internvideo2" and payload["extra"]["num_frames"] == 2
+    keys = set(payload["state_dict"])
+    assert "vision_encoder.blocks.0.attn.qkv.weight" in keys
+    assert not any("lora_" in k or ".base." in k for k in keys)
+    assert not fake.temp.requires_grad  # temperature frozen like PE's logit_scale
+
+    # Eval-side WiSE load into a fresh model: alpha 0 = base weights.
+    fresh = _FakeIV2()
+    base_w = fresh.vision_encoder.blocks[0].attn.qkv.weight.detach().clone()
+    load_finetuned_pe_state(best, fresh, strict=False, alpha=0.0)
+    assert torch.allclose(fresh.vision_encoder.blocks[0].attn.qkv.weight, base_w)
+
+
+def test_train_mobileclip2_family_resolves_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    open_clip = pytest.importorskip("open_clip")
+    from shawaf_vlm.finetune.train import BASE_CHECKPOINTS, FinetuneConfig, resolve_family, train_pe
+
+    created = []
+
+    class _Fake(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.visual = torch.nn.Linear(3 * 8 * 8, 8)
+            self.text = torch.nn.Linear(4, 8)
+            self.logit_scale = torch.nn.Parameter(torch.tensor(2.0))
+
+        def encode_image(self, pixels):
+            return self.visual(pixels.reshape(pixels.shape[0], -1))
+
+        def encode_text(self, tokens):
+            return self.text(tokens.float())
+
+    def fake_create(name):
+        created.append(name)
+        import torchvision.transforms.functional as TF
+
+        return _Fake(), (lambda im: TF.to_tensor(im.resize((8, 8))))
+
+    monkeypatch.setattr(open_clip, "create_model_from_pretrained", fake_create)
+    monkeypatch.setattr(open_clip, "get_tokenizer", lambda name: (lambda texts: torch.zeros(len(texts), 4)))
+    cfg = FinetuneConfig(family="mobileclip2_b")
+    assert resolve_family(cfg) == "mobileclip2_b" and cfg.base_key == "mobileclip2_b"
+    with pytest.raises(KeyError):
+        resolve_family(FinetuneConfig(family="siglip2_b16"))
+    train_jsonl = _write_train_jsonl(tmp_path)
+    best = train_pe(FinetuneConfig(
+        family="mobileclip2_b", train_jsonl=[str(train_jsonl)], image_root=str(tmp_path),
+        output_dir=str(tmp_path / "o"), epochs=1, batch_size=4, device="cpu", max_steps=1, num_workers=0,
+        warmup_steps=0, use_lora=False, unfreeze_last_blocks=None, fit="native",
+    ))
+    assert created == [BASE_CHECKPOINTS["mobileclip2_b"]] == ["hf-hub:timm/MobileCLIP2-B-OpenCLIP"]
+    assert torch.load(best, map_location="cpu", weights_only=False)["extra"]["num_frames"] == 1
+
+
+def test_paper_families_have_registry_keys_and_envs():
+    from shawaf_vlm.finetune.families import FAMILIES, PAPER_FAMILIES
+    from shawaf_vlm.models.registry import all_specs
+
+    specs = all_specs()
+    assert PAPER_FAMILIES == ("pe_core_b16", "internvideo2", "mobileclip2_b")
+    for fam in PAPER_FAMILIES:
+        info = FAMILIES[fam]
+        assert fam in specs and info.ft_registry_key in specs
+        assert specs[info.ft_registry_key].checkpoint == f"local:{info.ft_env}"
+    assert "siglip2_b16" in specs and "siglip2_b16" not in FAMILIES  # zero-shot only

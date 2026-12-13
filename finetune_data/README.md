@@ -11,7 +11,7 @@ python scripts/build_finetune_dataset.py --source rstpreid
 python scripts/build_finetune_dataset.py --source tvpreid
 ```
 
-Notebooks: [`finetune_pe_kaggle.ipynb`](../notebooks/finetune_pe_kaggle.ipynb) (Run A) and [`finetune_pe_v2_kaggle.ipynb`](../notebooks/finetune_pe_v2_kaggle.ipynb) (all five sources, 256×128, 2 × T4).
+Notebook: [`finetune_families_kaggle.ipynb`](../notebooks/finetune_families_kaggle.ipynb) (one run per family, 2 × T4).
 
 | Source | Downloaded from | Split used | Notes |
 |---|---|---|---|

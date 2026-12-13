@@ -79,8 +79,46 @@ def merge_sources(jsonl_paths: list[Path | str]) -> list[FinetuneSample]:
     return rows
 
 
+# Sources whose rows of one person_id are consecutive frames of ONE video (file names
+# ``<person_id>_fNNN.jpg``). Only these may be stacked into clips; every other source is a
+# single crop (PEDES crops lack temporal neighbours, HICO-DET is stills, AVA keyframes).
+SEQUENCE_SOURCES = frozenset({"tvpreid"})
+
+
+def sequence_index(samples: list[FinetuneSample]) -> dict[str, list[int]]:
+    """person_id -> row indices in frame order, for ``SEQUENCE_SOURCES`` rows only."""
+
+    out: dict[str, list[int]] = {}
+    for index, sample in enumerate(samples):
+        if sample.source in SEQUENCE_SOURCES:
+            out.setdefault(sample.person_id, []).append(index)
+    for pid, rows in out.items():
+        rows.sort(key=lambda i: samples[i].image)
+    return out
+
+
+def clip_rows(index: int, samples: list[FinetuneSample], sequences: dict[str, list[int]], num_frames: int) -> list[int]:
+    """Row indices of a ``num_frames`` clip for row ``index``.
+
+    A sequence row gets a window of consecutive frames of its own video around it
+    (last frame repeated if the video is shorter); any other row is repeated.
+    """
+
+    sample = samples[index]
+    frames = sequences.get(sample.person_id) if sample.source in SEQUENCE_SOURCES else None
+    if not frames:
+        return [index] * num_frames
+    pos = frames.index(index)
+    start = max(0, min(pos - num_frames // 2, len(frames) - num_frames))
+    window = frames[start : start + num_frames]
+    return window + [window[-1]] * (num_frames - len(window))
+
+
 class PersonCaptionDataset(Dataset):
-    """One image + one randomly chosen caption per ``__getitem__``."""
+    """One image (or a ``num_frames`` clip) + one randomly chosen caption per ``__getitem__``.
+
+    With ``num_frames`` > 1 the pixel item is ``(T, C, H, W)``: see :func:`clip_rows`.
+    """
 
     def __init__(
         self,
@@ -91,8 +129,11 @@ class PersonCaptionDataset(Dataset):
         augment: bool = True,
         seed: int = 0,
         short_caption_prob: float = 0.0,
+        num_frames: int = 1,
     ) -> None:
         self.samples = list(samples)
+        self.num_frames = max(1, int(num_frames))
+        self._sequences = sequence_index(self.samples) if self.num_frames > 1 else {}
         self.short_caption_prob = float(short_caption_prob)
         self.image_root = Path(image_root)
         self.preprocess = preprocess
@@ -113,16 +154,43 @@ class PersonCaptionDataset(Dataset):
 
     def __getitem__(self, index: int):
         sample = self.samples[index]
-        path = _resolve_image(sample, self.image_root)
-        image = Image.open(path).convert("RGB")
-        if self.augment:
-            image = _train_augment(image, self._rng)
         caption = self._rng.choice(sample.captions)
         if self.augment and self.short_caption_prob > 0 and self._rng.random() < self.short_caption_prob:
             caption = shorten_caption(caption, self._rng)
-        pixel = self.preprocess(image)
+        if self.num_frames > 1:
+            pixel = self._clip(index)
+        else:
+            path = _resolve_image(sample, self.image_root)
+            image = Image.open(path).convert("RGB")
+            if self.augment:
+                image = _train_augment(image, self._rng)
+            pixel = self.preprocess(image)
         group = self._group_to_int.get(sample.group, -1) if sample.group else -1
         return pixel, caption, self.person_id_int(sample.person_id), group
+
+
+def _clip_of(dataset: "PersonCaptionDataset", index: int):
+    import torch
+
+    rows = clip_rows(index, dataset.samples, dataset._sequences, dataset.num_frames)
+    cache: dict[int, object] = {}
+    # One augmentation draw per clip (same flip / erase on every frame).
+    flip = dataset.augment and dataset._rng.random() < 0.5
+    erase_seed = dataset._rng.random() if dataset.augment and dataset._rng.random() < 0.5 else None
+    frames = []
+    for row in rows:
+        if row not in cache:
+            image = Image.open(_resolve_image(dataset.samples[row], dataset.image_root)).convert("RGB")
+            if flip:
+                image = image.transpose(Image.FLIP_LEFT_RIGHT)
+            if erase_seed is not None:
+                image = _random_erase(image, random.Random(erase_seed))
+            cache[row] = dataset.preprocess(image)
+        frames.append(cache[row])
+    return torch.stack(frames, dim=0)
+
+
+PersonCaptionDataset._clip = _clip_of  # type: ignore[attr-defined]
 
 
 def shorten_caption(caption: str, rng: random.Random) -> str:

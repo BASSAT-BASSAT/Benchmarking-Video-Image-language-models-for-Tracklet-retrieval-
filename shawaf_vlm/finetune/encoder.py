@@ -5,26 +5,44 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from shawaf_vlm.finetune.checkpoint import load_finetuned_pe_state
-from shawaf_vlm.models.frame_encoders import PeCoreB16Encoder, PerceptionEncoder
+from shawaf_vlm.finetune.checkpoint import load_finetuned_pe_state, wise_ft_alpha_from_env
+from shawaf_vlm.models.frame_encoders import MobileClip2BEncoder, PeCoreB16Encoder, PerceptionEncoder
+from shawaf_vlm.models.internvideo2 import InternVideo2Encoder
 
 
-def _checkpoint_from_env(env_name: str, explicit: str | Path | None) -> Path:
+# Shipped fine-tuned PE-B when SHAWAF_PE_B16_FT is unset.
+OFFICIAL_PE_B16_FT = (
+    Path(__file__).resolve().parents[2] / "results" / "finetune" / "pe_b16_run_a2" / "best.pt"
+)
+
+
+def _checkpoint_from_env(
+    env_name: str,
+    explicit: str | Path | None,
+    *,
+    default: Path | None = None,
+) -> Path:
     if explicit is not None:
         path = Path(explicit)
     else:
-        raw = os.environ.get(env_name, "")
-        path = Path(raw) if raw else Path()
+        raw = os.environ.get(env_name, "").strip()
+        if raw:
+            path = Path(raw)
+        elif default is not None:
+            path = Path(default)
+        else:
+            path = Path()
     if not path.is_file():
+        hint = f"{env_name} or {default}" if default is not None else env_name
         raise FileNotFoundError(
-            f"Fine-tuned weights not found ({env_name}={raw!r} / path={explicit!r}). "
-            "Train with shawaf_vlm.finetune.train_pe or set the env var to best.pt."
+            f"Fine-tuned weights not found ({hint}; got path={path!r}). "
+            "Pull Run A2 with scripts/pull_finetuned_from_hub.py or set the env var to best.pt."
         )
     return path
 
 
 class FinetunedPeCoreB16Encoder(PeCoreB16Encoder):
-    """PE-B/16 with weights from ``SHAWAF_PE_B16_FT`` or ``checkpoint=``."""
+    """PE-B/16 fine-tuned. Defaults to the shipped checkpoint when ``SHAWAF_PE_B16_FT`` is unset."""
 
     name = "pe_core_b16_ft"
 
@@ -45,8 +63,8 @@ class FinetunedPeCoreB16Encoder(PeCoreB16Encoder):
             frame_microbatch=frame_microbatch,
             num_workers=num_workers,
         )
-        path = _checkpoint_from_env("SHAWAF_PE_B16_FT", checkpoint)
-        meta = load_finetuned_pe_state(path, self.model, strict=False)
+        path = _checkpoint_from_env("SHAWAF_PE_B16_FT", checkpoint, default=OFFICIAL_PE_B16_FT)
+        meta = load_finetuned_pe_state(path, self.model, strict=False, alpha=wise_ft_alpha_from_env())
         self.ft_checkpoint = str(path)
         _apply_trained_input_hw(self, meta)
 
@@ -73,9 +91,48 @@ class FinetunedPeCoreL14Encoder(PerceptionEncoder):
             num_workers=num_workers,
         )
         path = _checkpoint_from_env("SHAWAF_PE_L14_FT", checkpoint)
-        meta = load_finetuned_pe_state(path, self.model, strict=False)
+        meta = load_finetuned_pe_state(path, self.model, strict=False, alpha=wise_ft_alpha_from_env())
         self.ft_checkpoint = str(path)
         _apply_trained_input_hw(self, meta)
+
+
+class FinetunedMobileClip2BEncoder(MobileClip2BEncoder):
+    """MobileCLIP2-B with weights from ``SHAWAF_MOBILECLIP2_B_FT`` (WiSE via ``SHAWAF_FT_ALPHA``)."""
+
+    name = "mobileclip2_b_ft"
+
+    def __init__(
+        self,
+        device: str = "cuda",
+        image_size: int | None = None,
+        fit: str | None = None,
+        checkpoint: str | Path | None = None,
+        frame_microbatch: int | None = None,
+        num_workers: int | None = None,
+    ) -> None:
+        super().__init__(
+            device=device,
+            image_size=image_size,
+            fit=fit,
+            frame_microbatch=frame_microbatch,
+            num_workers=num_workers,
+        )
+        path = _checkpoint_from_env("SHAWAF_MOBILECLIP2_B_FT", checkpoint)
+        meta = load_finetuned_pe_state(path, self.model, strict=False, alpha=wise_ft_alpha_from_env())
+        self.ft_checkpoint = str(path)
+        self.wise_ft_alpha = meta["wise_ft_alpha"]
+        _apply_trained_input_hw(self, meta)
+
+
+class FinetunedInternVideo2Encoder(InternVideo2Encoder):
+    """InternVideo2 CLIP-S with weights from ``SHAWAF_INTERNVIDEO2_FT`` (WiSE via ``SHAWAF_FT_ALPHA``)."""
+
+    def __init__(self, device: str = "cuda", checkpoint: str | Path | None = None) -> None:
+        super().__init__(device=device, name="internvideo2_ft")
+        path = _checkpoint_from_env("SHAWAF_INTERNVIDEO2_FT", checkpoint)
+        meta = load_finetuned_pe_state(path, self.model, strict=False, alpha=wise_ft_alpha_from_env())
+        self.ft_checkpoint = str(path)
+        self.wise_ft_alpha = meta["wise_ft_alpha"]
 
 
 def _apply_trained_input_hw(encoder: PerceptionEncoder, meta: dict) -> None:

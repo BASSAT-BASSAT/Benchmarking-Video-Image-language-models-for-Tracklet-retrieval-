@@ -1,4 +1,8 @@
-"""Train / resume Perception Encoder fine-tuning (Kaggle T4 or local GPU)."""
+"""Train / resume fine-tuning of PE-Core, MobileCLIP2 or InternVideo2 (Kaggle T4 or local GPU).
+
+The family is ``FinetuneConfig.family`` (or ``base_key``); everything family-specific
+lives in ``shawaf_vlm/finetune/families.py``.
+"""
 
 from __future__ import annotations
 
@@ -26,6 +30,7 @@ from shawaf_vlm.finetune.data import (
     load_jsonl,
     merge_sources,
 )
+from shawaf_vlm.finetune import families
 from shawaf_vlm.finetune.lora import apply_lora, lora_export_state_dict
 from shawaf_vlm.finetune.losses import IdentityHead, distill_loss, identity_infonce, sdm_loss
 from shawaf_vlm.finetune.prune import drop_blocks, tower_blocks
@@ -35,6 +40,11 @@ from shawaf_vlm.finetune.val_retrieval import subsample_val, val_retrieval_metri
 @dataclass
 class FinetuneConfig:
     base_key: str = "pe_core_b16"  # Run A; use pe_core_l14 for Run B
+    # Model family to fine-tune: pe_core_b16 | mobileclip2_b | internvideo2 (| pe_core_l14).
+    # Empty = use base_key. See shawaf_vlm/finetune/families.py.
+    family: str = ""
+    # Frames per training item; None = the family's own (1 for image towers, 8 for InternVideo2).
+    num_frames: int | None = None
     train_jsonl: list[str] = field(default_factory=list)
     val_jsonl: list[str] = field(default_factory=list)
     image_root: str = "."
@@ -102,10 +112,21 @@ class FinetuneConfig:
     short_caption_prob: float = 0.0
 
 
-BASE_CHECKPOINTS = {
-    "pe_core_b16": "hf-hub:timm/PE-Core-B-16",
-    "pe_core_l14": "hf-hub:timm/PE-Core-L-14-336",
-}
+BASE_CHECKPOINTS = {key: info.base_checkpoint for key, info in families.FAMILIES.items()}
+
+
+def resolve_family(config: "FinetuneConfig") -> str:
+    """``family`` wins over ``base_key``; both end up equal and must be a known family."""
+
+    if config.family:
+        config.base_key = config.family
+    config.family = config.base_key
+    families.family_info(config.base_key)
+    return config.base_key
+
+
+def clip_frames(config: "FinetuneConfig") -> int:
+    return int(config.num_frames or families.family_info(config.base_key).num_frames)
 
 
 def _dist_setup(config: FinetuneConfig) -> tuple[bool, int, int, str]:
@@ -136,7 +157,8 @@ class _TrainStep(torch.nn.Module):
     def forward(self, pixels, tokens):
         image_feat = self.model.encode_image(pixels)
         text_feat = self.model.encode_text(tokens)
-        return image_feat, text_feat
+        # The temperature goes through forward() so DDP sees it if it is trained.
+        return image_feat, text_feat, families.logit_scale_of(self.model, pixels.device)
 
 
 def _gather(t: torch.Tensor, with_grad: bool) -> torch.Tensor:
@@ -152,6 +174,8 @@ def _gather(t: torch.Tensor, with_grad: bool) -> torch.Tensor:
 def train_pe(config: FinetuneConfig) -> Path:
     """Run fine-tuning and return the best checkpoint path (multi-GPU under torchrun)."""
 
+    resolve_family(config)
+    frames = clip_frames(config)
     distributed, rank, world, device = _dist_setup(config)
     is_main = rank == 0
     log = print if is_main else (lambda *a, **k: None)
@@ -168,6 +192,9 @@ def train_pe(config: FinetuneConfig) -> Path:
         "lora_rank": config.lora_rank,
         "lora_mlp": config.lora_mlp,
         "losses": {"itc": config.itc_weight, "sdm": config.sdm_weight, "id": config.id_weight},
+        "family": config.base_key,
+        "num_frames": frames,
+        "fit": config.fit,
     }
     if pruned:
         ckpt_extra["pruned"] = pruned
@@ -183,6 +210,7 @@ def train_pe(config: FinetuneConfig) -> Path:
         augment=True,
         seed=config.seed + rank,
         short_caption_prob=config.short_caption_prob,
+        num_frames=frames,
     )
     if distributed and not config.samples_per_identity:
         raise ValueError("multi-GPU training needs samples_per_identity (identity-balanced sampler)")
@@ -213,7 +241,8 @@ def train_pe(config: FinetuneConfig) -> Path:
     n_ids = len(train_ds._pid_to_int)
     log(
         f"train rows {len(train_rows):,} identities {n_ids:,} steps/epoch {len(train_loader)} "
-        f"batch {config.batch_size} x {world} GPU(s) = {config.batch_size * world} global",
+        f"batch {config.batch_size} x {world} GPU(s) = {config.batch_size * world} global"
+        f"{f' clips of {frames} frames' if frames > 1 else ''}",
         flush=True,
     )
 
@@ -232,6 +261,7 @@ def train_pe(config: FinetuneConfig) -> Path:
                 preprocess=preprocess,
                 augment=False,
                 seed=config.seed + 1,
+                num_frames=frames,
             )
             val_loader = DataLoader(
                 val_ds,
@@ -299,6 +329,7 @@ def train_pe(config: FinetuneConfig) -> Path:
                     device=device,
                     batch_size=max(config.batch_size, 64),
                     num_workers=config.num_workers,
+                    num_frames=frames,
                 )
             )
         return out
@@ -311,6 +342,7 @@ def train_pe(config: FinetuneConfig) -> Path:
         target = val_retrieval_metrics(
             teacher, tokenizer, val_rows, image_root=config.image_root, preprocess=preprocess,
             device=device, batch_size=max(config.batch_size, 64), num_workers=config.num_workers,
+            num_frames=frames,
         )
         log(json.dumps({"teacher": True, "pruned": pruned or None, **target}), flush=True)
 
@@ -329,12 +361,15 @@ def train_pe(config: FinetuneConfig) -> Path:
 
     global_step = 0
     history: list[dict] = []
+    gpu_log: list[dict] = []
     for epoch in range(start_epoch, config.epochs):
         runner.train()
         running = 0.0
         parts_running: dict[str, float] = {}
         n_batches = 0
+        n_samples = 0
         t0 = time.perf_counter()
+        _reset_peak_gpu(device)
         for pixels, captions, person_ids, groups in train_loader:
             pixels = pixels.to(device, non_blocking=True)
             person_ids = person_ids.to(device)
@@ -348,8 +383,7 @@ def train_pe(config: FinetuneConfig) -> Path:
             except TypeError:
                 amp_ctx = autocast(enabled=use_cuda)
             with amp_ctx:
-                image_feat, text_feat = runner(pixels, tokens)
-            logit_scale = getattr(model, "logit_scale", torch.tensor(4.6052, device=device))
+                image_feat, text_feat, logit_scale = runner(pixels, tokens)
             if distributed and config.gather_features:
                 all_image = _gather(image_feat.float(), with_grad=True)
                 all_text = _gather(text_feat.float(), with_grad=True)
@@ -384,25 +418,52 @@ def train_pe(config: FinetuneConfig) -> Path:
             for key, value in parts.items():
                 parts_running[key] = parts_running.get(key, 0.0) + float(value.detach())
             n_batches += 1
+            n_samples += int(pixels.shape[0])
             global_step += 1
             if config.log_every and global_step % config.log_every == 0:
                 detail = " ".join(f"{k} {v / n_batches:.3f}" for k, v in parts_running.items())
+                peak_now, _ = _gpu_memory_mb(device)
+                peak_txt = f"{peak_now:.0f}MB" if peak_now is not None else "n/a"
                 log(
                     f"epoch {epoch} step {global_step} loss {running / n_batches:.4f} ({detail}) "
-                    f"lr {scheduler.get_last_lr()[0]:.2e} {(time.perf_counter() - t0) / n_batches:.2f}s/step",
+                    f"lr {scheduler.get_last_lr()[0]:.2e} {(time.perf_counter() - t0) / n_batches:.2f}s/step "
+                    f"peak_mem={peak_txt}",
                     flush=True,
                 )
             if config.max_steps and global_step >= config.max_steps:
                 break
         train_loss = running / max(n_batches, 1)
+        epoch_s = time.perf_counter() - t0
+        peak_mb, reserved_mb = _gpu_memory_mb(device)
+        train_gpu = {
+            "epoch": epoch,
+            "samples": n_samples,
+            "batches": n_batches,
+            "seconds": round(epoch_s, 3),
+            "samples_per_s": round(n_samples / max(epoch_s, 1e-6), 2),
+            "ms_per_step": round(1000 * epoch_s / max(n_batches, 1), 2),
+            "peak_mem_mb": peak_mb,
+            "reserved_mem_mb": reserved_mb,
+            "device": str(device),
+        }
         barrier()
         stop = False
         if is_main:
             metrics = {"train_loss": train_loss, **evaluate()}
             metrics.setdefault("val_loss", train_loss)
             score = metrics.get(config.select_metric, metrics["val_loss"])
-            row = {"epoch": epoch, **metrics, "seconds": time.perf_counter() - t0, "step": global_step}
+            row = {
+                "epoch": epoch,
+                **metrics,
+                "seconds": epoch_s,
+                "step": global_step,
+                "train_samples_per_s": train_gpu["samples_per_s"],
+                "train_ms_per_step": train_gpu["ms_per_step"],
+                "train_peak_mem_mb": train_gpu["peak_mem_mb"],
+                "train_reserved_mem_mb": train_gpu["reserved_mem_mb"],
+            }
             history.append(row)
+            gpu_log.append(train_gpu)
             log(json.dumps(row), flush=True)
             opt = optimizer if config.save_optimizer else None
             export_sd = lora_export_state_dict(model) if config.use_lora else None
@@ -432,6 +493,7 @@ def train_pe(config: FinetuneConfig) -> Path:
                     flush=True,
                 )
             (output / "history.json").write_text(json.dumps(history, indent=2), encoding="utf-8")
+            (output / "train_gpu_metrics.json").write_text(json.dumps(gpu_log, indent=2), encoding="utf-8")
             if config.max_steps and global_step >= config.max_steps:
                 stop = True
             if config.early_stop_patience is not None and epochs_without_improve >= config.early_stop_patience:
@@ -459,10 +521,52 @@ def train_pe(config: FinetuneConfig) -> Path:
                 flush=True,
             )
         best_path.write_bytes(last.read_bytes())
+    if is_main and gpu_log:
+        summary = {
+            "epochs": gpu_log,
+            "peak_mem_mb_max": max((g["peak_mem_mb"] or 0) for g in gpu_log),
+            "samples_per_s_mean": round(
+                sum(float(g["samples_per_s"]) for g in gpu_log) / max(len(gpu_log), 1), 2
+            ),
+            "ms_per_step_mean": round(
+                sum(float(g["ms_per_step"]) for g in gpu_log) / max(len(gpu_log), 1), 2
+            ),
+        }
+        (output / "train_gpu_metrics.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+        peak_max = summary["peak_mem_mb_max"]
+        peak_txt = f"{peak_max:.0f}MB" if isinstance(peak_max, (int, float)) and peak_max else "n/a"
+        log(
+            f"train GPU: peak={peak_txt} "
+            f"mean {summary['samples_per_s_mean']:.1f} samples/s "
+            f"{summary['ms_per_step_mean']:.0f} ms/step",
+            flush=True,
+        )
     barrier()
     if distributed:
         dist.destroy_process_group()
     return best_path
+
+
+def _reset_peak_gpu(device: str | torch.device) -> None:
+    if not torch.cuda.is_available():
+        return
+    try:
+        torch.cuda.reset_peak_memory_stats(device)
+        torch.cuda.synchronize(device)
+    except Exception:
+        return
+
+
+def _gpu_memory_mb(device: str | torch.device) -> tuple[float | None, float | None]:
+    if not torch.cuda.is_available():
+        return None, None
+    try:
+        torch.cuda.synchronize(device)
+        peak = round(torch.cuda.max_memory_allocated(device) / 2**20, 1)
+        reserved = round(torch.cuda.max_memory_reserved(device) / 2**20, 1)
+        return peak, reserved
+    except Exception:
+        return None, None
 
 
 def _resolve_device(requested: str) -> str:
@@ -472,15 +576,33 @@ def _resolve_device(requested: str) -> str:
     return requested
 
 
-def _build_trainable_pe(config: FinetuneConfig, device: str, log=print):
-    import open_clip
-
-    from shawaf_vlm.models.frame_encoders import enable_dynamic_img_size, rebuild_preprocess, rect_preprocess
+def _build_base(config: FinetuneConfig):
+    """(model, preprocess, tokenizer) for the family, on CPU in fp32."""
 
     base_ckpt = BASE_CHECKPOINTS[config.base_key]
-    model, preprocess = open_clip.create_model_from_pretrained(base_ckpt)
-    tokenizer = open_clip.get_tokenizer(base_ckpt)
-    preprocess = rebuild_preprocess(preprocess, config.image_size, config.fit)
+    if families.is_open_clip(config.base_key):
+        import open_clip
+
+        from shawaf_vlm.models.frame_encoders import rebuild_preprocess
+
+        model, preprocess = open_clip.create_model_from_pretrained(base_ckpt)
+        tokenizer = open_clip.get_tokenizer(base_ckpt)
+        return model, rebuild_preprocess(preprocess, config.image_size, config.fit), tokenizer
+    if config.base_key == "internvideo2":
+        model = families.build_internvideo2(base_ckpt)
+        families.attach_clip_api(model, clip_frames(config))
+        preprocess = families.internvideo2_train_preprocess(config.fit, config.image_size or 224)
+        return model, preprocess, model.tokenizer
+    raise ValueError(f"no builder for family {config.base_key!r}")
+
+
+def _build_trainable_pe(config: FinetuneConfig, device: str, log=print):
+    from shawaf_vlm.models.frame_encoders import enable_dynamic_img_size, rect_preprocess
+
+    resolve_family(config)
+    info = families.family_info(config.base_key)
+    base_ckpt = BASE_CHECKPOINTS[config.base_key]
+    model, preprocess, tokenizer = _build_base(config)
 
     # Checkpoints hold merged plain PE weights, so load before LoRA wraps the Linears.
     start_epoch = 0
@@ -511,13 +633,18 @@ def _build_trainable_pe(config: FinetuneConfig, device: str, log=print):
             pruned = requested
 
     if config.input_hw:
+        if not families.is_open_clip(config.base_key):
+            raise ValueError(f"input_hw is only supported for open_clip families, not {config.base_key}")
         hw = (int(config.input_hw[0]), int(config.input_hw[1]))
         if not enable_dynamic_img_size(model):
             raise ValueError(f"{config.base_key} has no timm trunk; input_hw is not supported")
         preprocess = rect_preprocess(preprocess, hw)
         log(f"input {hw[0]}x{hw[1]} ({(hw[0] // 16) * (hw[1] // 16)} tokens at patch 16)", flush=True)
 
-    if config.grad_checkpoint and hasattr(model, "visual"):
+    if config.grad_checkpoint and config.base_key == "internvideo2":
+        n = families.enable_internvideo2_grad_checkpoint(model)
+        log(f"gradient checkpointing on {n} InternVideo2 vision blocks", flush=True)
+    elif config.grad_checkpoint and hasattr(model, "visual"):
         visual = model.visual
         if hasattr(visual, "set_grad_checkpointing"):
             visual.set_grad_checkpointing(True)
@@ -525,11 +652,17 @@ def _build_trainable_pe(config: FinetuneConfig, device: str, log=print):
             visual.grad_checkpointing = True
 
     if config.use_lora:
+        targets = mha = None
+        if config.base_key == "internvideo2":
+            targets = families.internvideo2_lora_targets(model, on_text=config.lora_on_text, mlp=config.lora_mlp)
+            mha = []
         wrapped = apply_lora(
             model,
             rank=config.lora_rank,
             on_text=config.lora_on_text,
             mlp=config.lora_mlp,
+            targets=targets,
+            mha_targets=mha,
         )
         log(
             f"LoRA on {len(wrapped)} Linear(s) "
@@ -542,16 +675,16 @@ def _build_trainable_pe(config: FinetuneConfig, device: str, log=print):
 
     if config.train_vision_head:
         for name, param in model.named_parameters():
-            if name.startswith("visual.trunk.attn_pool") or name.startswith("visual.trunk.head"):
+            if name.startswith(info.head_prefixes):
                 if "lora_" not in name:
                     param.requires_grad = True
 
     if config.freeze_logit_scale:
         for name, param in model.named_parameters():
-            if "logit_scale" in name:
+            if families.is_temperature_param(config.base_key, name):
                 param.requires_grad = False
     for tower in config.freeze_towers:
-        prefix = "visual." if tower == "vision" else "text."
+        prefix = info.vision_prefix if tower == "vision" else info.text_prefix
         for name, param in model.named_parameters():
             if name.startswith(prefix):
                 param.requires_grad = False
@@ -577,6 +710,8 @@ def _build_teacher(config: FinetuneConfig, device: str) -> torch.nn.Module:
 
     if not config.init_checkpoint:
         raise ValueError("distill_weight > 0 needs init_checkpoint (the frozen teacher)")
+    if not families.is_open_clip(config.base_key):
+        raise ValueError("distillation is only implemented for open_clip families")
     teacher, _ = open_clip.create_model_from_pretrained(BASE_CHECKPOINTS[config.base_key])
     load_finetuned_pe_state(config.init_checkpoint, teacher, strict=True)
     teacher = teacher.to(device).eval()
@@ -640,7 +775,7 @@ def _eval_loss(model, tokenizer, loader, device: str) -> float:
             tokens = tokens.to(device)
         image_feat = model.encode_image(pixels)
         text_feat = model.encode_text(tokens)
-        logit_scale = getattr(model, "logit_scale", torch.tensor(4.6052, device=device))
+        logit_scale = families.logit_scale_of(model, device)
         loss = identity_infonce(image_feat, text_feat, person_ids, logit_scale=logit_scale, groups=groups)
         total += float(loss)
         n += 1
