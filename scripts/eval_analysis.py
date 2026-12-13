@@ -14,7 +14,7 @@ Experiments (``--experiments``):
   Crossed with every query set of the dataset (Alexandria ``v2`` / ``v2_appearance`` /
   ``v2_action``; GroOT appearance / action / combined; TVPReid default captions).
   Action queries are also split by ``needs_motion`` (``data/analysis/action_motion_labels.csv``,
-  DRAFT). Automatic sanity check: frame-averaging image encoders must give identical
+  rule v1). Automatic sanity check: frame-averaging image encoders must give identical
   features / Rank-1 for ordered8, shuffled8 and reversed8 (and single vs repeat8).
 - ``frame_budget``: protocol windowing with max frames per tracklet in {1, 2, 4, 8, 16};
   ms/frame and s/tracklet as in eval_protocol -> accuracy-vs-visual-cost points.
@@ -281,24 +281,32 @@ def cost_of(meta: dict) -> dict:
 
 
 def motion_split(ctx: Ctx, dataset: str, qset: str, grouped, table) -> dict:
-    """Metrics of one action query set split by the DRAFT needs_motion label."""
+    """Metrics of one action query set split by needs_motion (and, for dynamic actions, single_frame_cue)."""
 
     labels_path = Path(ctx.cfg.get("temporal", {}).get("motion_labels") or ac.MOTION_LABELS_PATH)
     if not labels_path.is_absolute():
         labels_path = ROOT / labels_path
     labels = ac.load_motion_labels(labels_path)
+    rows = ac.load_motion_rows(labels_path)
     qsets, _ = ctx.queries(dataset)
     q = qsets[qset]
-    tags = []
+    tags, cues = [], []
     for query in q["queries"]:
         if dataset.startswith("alexandria"):
             key = ("alexandria", ac.action_key((table.get(query.track_id) or {}).get("action_class", "")))
         else:
             key = ("groot", ac.action_key(query.text))
         tags.append(labels.get(key, "unlabelled"))
-    out = {"labels_file": labels_path.name, "labels_status": "DRAFT", "n_labels": len(labels)}
-    for tag in (*ac.MOTION_VALUES, "unlabelled"):
-        idx = [i for i, t in enumerate(tags) if t == tag]
+        cues.append((rows.get(key) or {}).get("single_frame_cue", "") if tags[-1] == "yes" else "")
+    statuses = sorted({(r.get("status") or "").strip() for r in rows.values()})
+    out = {"labels_file": labels_path.name, "labels_status": "+".join(statuses) or "missing", "n_labels": len(labels)}
+    tags = [*tags]
+    extra = [f"yes_cue_{c}" for c in ("strong", "partial", "weak")]
+    for tag in (*ac.MOTION_VALUES, "unlabelled", *extra):
+        if tag.startswith("yes_cue_"):
+            idx = [i for i, (t, c) in enumerate(zip(tags, cues)) if t == "yes" and c == tag[len("yes_cue_"):]]
+        else:
+            idx = [i for i, t in enumerate(tags) if t == tag]
         if not idx:
             continue
         text = q["text"][idx]
@@ -475,7 +483,7 @@ def draft_motion_labels(args) -> None:
     rows = ac.gather_action_phrases(groot, [r.get("action_class", "") for r in table.values()])
     path = ac.write_motion_labels(rows, overwrite=args.rerun)
     with path.open(encoding="utf-8") as fh:
-        print(f"wrote {path} ({sum(1 for _ in csv.DictReader(fh))} rows, DRAFT)")
+        print(f"wrote {path} ({sum(1 for _ in csv.DictReader(fh))} rows, rule v1)")
 
 
 PAIRED_REFERENCE = {"temporal": "ordered8", "frame_budget": "16", "native": "protocol"}
@@ -533,7 +541,7 @@ def main() -> None:
     parser.add_argument("--rerun", action="store_true", help="recompute result files that exist")
     parser.add_argument("--rerun-cache", action="store_true", help="ignore cached gallery features")
     parser.add_argument("--draft-motion-labels", action="store_true",
-                        help="write data/analysis/action_motion_labels.csv (DRAFT; --rerun overwrites) and exit")
+                        help="write data/analysis/action_motion_labels.csv (rule v1; --rerun overwrites) and exit")
     parser.add_argument("--export-paired-view", type=Path, default=None, metavar="VIEW_DIR",
                         help="write the paired_stats.py view of the results under --out to VIEW_DIR and exit")
     args = parser.parse_args()

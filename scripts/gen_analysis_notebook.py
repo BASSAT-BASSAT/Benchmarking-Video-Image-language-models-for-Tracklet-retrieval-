@@ -55,7 +55,7 @@ Answers the reviewer's questions with `scripts/eval_analysis.py` (see `docs/anal
 
 - **specificity** (RQ2): queries of increasing detail on the cached protocol gallery;
 - **temporal** (RQ3): single / repeat8 / ordered8 / shuffled8 / reversed8 clips per tracklet vs the
-  protocol, per query set, action queries split by `needs_motion` (DRAFT labels), automatic
+  protocol, per query set, action queries split by `needs_motion` (rule v1 labels), automatic
   order-invariance check for frame-averaging encoders;
 - **frame_budget** (RQ3/RQ4): protocol windows with 1/2/4/8/16 frames per tracklet, accuracy vs cost;
 - **native** (subset): native preprocessing and native clip length vs the protocol;

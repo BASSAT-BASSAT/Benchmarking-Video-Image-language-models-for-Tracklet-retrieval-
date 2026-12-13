@@ -40,15 +40,20 @@ Each condition is scored on every query set:
 - GroOT: `groot:appearance`, `groot:action` and `groot:combined`. All three use the same gallery, which is cached once.
 - TVPReid `prid`, `ilids` and `duke`: the default captions.
 
-**Motion split.** The action-only query sets (Alexandria `v2_action` and `groot:action`) are also scored by `needs_motion`. The labels come from `data/analysis/action_motion_labels.csv`, which is a **DRAFT for human review**:
+**Motion split.** The action-only query sets (Alexandria `v2_action` and `groot:action`) are also scored by `needs_motion`, from `data/analysis/action_motion_labels.csv` (rule v1, `shawaf_vlm.analysis_conditions.motion_label`). The rule was fixed before any temporal result was seen and is decided from the action phrase alone:
 
-- Alexandria rows are keyed by `action_class`.
-- GroOT rows are keyed by the normalised query text.
-- The values are:
-  - `yes`: the action cannot be recognised from one frame (crossing, pacing, falling).
-  - `no`: the action can be recognised from one frame (drinking, using a phone, standing, holding something).
-  - `unclear`: for example walking, talking or fighting.
-- Run `python scripts/eval_analysis.py --draft-motion-labels` to recreate the rule-based draft. This never overwrites the file unless you also pass `--rerun`.
+- `yes` (dynamic): the verb denotes body movement over time: locomotion (walk, cross, wander, pace, ride, push or pull while moving), gesture activities (fight, dance, play, talk, present or teach) or posture transitions (fall). A compound phrase with any dynamic verb is dynamic.
+- `no` (static): a posture or an object state (stand, sit, look, watch, wait, hold, phone, laptop or reading, drink, eat, take photos). A phone call counts as an object state.
+- `unclear`: no action is stated ("a person on the street"). These queries are excluded from the split.
+
+A second column, `single_frame_cue` (`strong`, `partial` or `weak`), records how much one frame usually reveals a dynamic action. For example, walking is dynamic, but mid-stride gait shows in one frame, so its cue is `strong`. Crossing, pacing, falling and talking have a `weak` cue. Results report dynamic queries per cue as `yes_cue_<cue>`. That subset is where temporal order should matter most.
+
+| Set | dynamic (`yes`) | static (`no`) | excluded |
+|---|---|---|---|
+| Alexandria `v2_action` (by `action_class`) | 62 queries | 67 | 0 |
+| GroOT `groot:action` | 392 | 59 | 3 |
+
+Alexandria rows are keyed by `action_class`. For 5 tracklets this class disagrees with the action written in the caption (see the notes column of `data/alexandria/caption_slots.csv`). GroOT rows are keyed by the normalised query text. `python scripts/eval_analysis.py --draft-motion-labels --rerun` regenerates the CSV from the rule, and `tests/test_eval_analysis.py` checks that the CSV and the rule agree.
 
 **Sanity check.** Frame-averaging image encoders cannot see frame order. For these encoders, `sanity.passed` must be true:
 

@@ -111,7 +111,8 @@ def test_motion_label_csv_schema():
         assert r["dataset"] in ("alexandria", "groot")
         assert r["needs_motion"] in ac.MOTION_VALUES
         assert r["reason"].strip()
-        assert r["status"] == "DRAFT"
+        assert r["status"] == ac.MOTION_RULE_VERSION
+        assert r["single_frame_cue"] in ("strong", "partial", "weak", "")
         assert r["action"] == ac.action_key(r["action"])
     keys = [(r["dataset"], r["action"]) for r in rows]
     assert len(keys) == len(set(keys))
@@ -128,7 +129,20 @@ def test_draft_motion_rules():
     assert ac.draft_motion_label("person standing on the sidewalk")[0] == "no"  # 'sidewalk' is not 'walk'
     assert ac.draft_motion_label("woman crossing street")[0] == "yes"
     assert ac.draft_motion_label("watching fight")[0] == "no"
-    assert ac.draft_motion_label("man walking on sidewalk")[0] == "unclear"
+    assert ac.draft_motion_label("man walking on sidewalk")[0] == "yes"
+    assert ac.draft_motion_label("man talking to his cell phone")[0] == "no"  # phone call = object state
+    assert ac.draft_motion_label("talking")[0] == "yes"
+    assert ac.draft_motion_label("man standing and using phone")[0] == "no"
+    assert ac.draft_motion_label("man using cell phone while walking")[0] == "yes"  # any dynamic verb wins
+    assert ac.draft_motion_label("a person on the street")[0] == "unclear"
+    assert ac.draft_motion_label("woman walking on sidewalk while talking on cell phone")[0] == "yes"
+    assert ac.motion_label("man walking on the crosswalk")[:2] == ("yes", "strong")  # walking, not crossing
+
+
+def test_motion_csv_matches_rule_v1():
+    for (dataset, action), row in ac.load_motion_rows().items():
+        label, cue, _ = ac.motion_label(action)
+        assert (row["needs_motion"], row["single_frame_cue"]) == (label, cue), (dataset, action)
 
 
 def test_order_invariance_check():

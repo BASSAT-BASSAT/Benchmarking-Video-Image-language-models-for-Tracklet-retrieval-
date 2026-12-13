@@ -1,126 +1,126 @@
-dataset,action,needs_motion,reason,n_queries,status
-alexandria,dancing,yes,a movement pattern; one frame is an ambiguous pose,2,DRAFT
-alexandria,drinking,no,the held object / posture is visible in one frame,14,DRAFT
-alexandria,eating,no,the held object / posture is visible in one frame,4,DRAFT
-alexandria,falling,yes,a fall is a transition between postures; one frame shows only a pose,1,DRAFT
-alexandria,fighting,unclear,a grappling pose is often visible in one frame; hitting vs. contact needs motion,10,DRAFT
-alexandria,laptop / reading,no,the held object / posture is visible in one frame,9,DRAFT
-alexandria,phone,no,the held object / posture is visible in one frame,26,DRAFT
-alexandria,playing,unclear,"depends on the game; some poses are static, others need motion",2,DRAFT
-alexandria,presenting / teaching,unclear,standing in front of others is visible; presenting gestures need motion,3,DRAFT
-alexandria,standing / looking,no,"a static posture or location, visible in one frame",12,DRAFT
-alexandria,talking,unclear,people facing each other is visible in one frame; speech itself is not,42,DRAFT
-alexandria,walking,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",2,DRAFT
-alexandria,watching fight,no,"a static onlooker posture, visible in one frame (the watched event is context)",2,DRAFT
-groot,a boy walking down the hallway,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,a boy walking in the hallway,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,a boy walking on the sidewalk,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,a girl walking down the sidewalk,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,a man crossing street,yes,crossing is a trajectory across the scene; direction needs several frames,1,DRAFT
-groot,a man looking at the store,no,"a static posture or location, visible in one frame",1,DRAFT
-groot,a man pushing a stroller,no,the held object / posture is visible in one frame,1,DRAFT
-groot,a man using cell phone while walking,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,a man walking and carrying a bag,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,a man walking down the hallway,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,a man walking in street,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,a man walking on the sidewalk,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",7,DRAFT
-groot,a man wandering in the hallway,yes,back-and-forth / aimless path is only visible over time,1,DRAFT
-groot,a person on the street,no,"a static posture or location, visible in one frame",3,DRAFT
-groot,a person sitting on a bench,no,"a static posture or location, visible in one frame",1,DRAFT
-groot,a person standing,no,"a static posture or location, visible in one frame",1,DRAFT
-groot,a person standing and waiting,no,"a static posture or location, visible in one frame",1,DRAFT
-groot,a person standing in the hallway,no,"a static posture or location, visible in one frame",1,DRAFT
-groot,a person standing on a sidewalk,no,"a static posture or location, visible in one frame",1,DRAFT
-groot,a person standing on sidewalk and taking photos,no,the held object / posture is visible in one frame,1,DRAFT
-groot,a person standing on the sidewalk,no,"a static posture or location, visible in one frame",6,DRAFT
-groot,a person standing on the street,no,"a static posture or location, visible in one frame",12,DRAFT
-groot,a person walking,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,a person walking down the street,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",2,DRAFT
-groot,a person walking in the hallway,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",14,DRAFT
-groot,a person walking on a street,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,a person walking on the sidewalk,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",54,DRAFT
-groot,a person walking on the sidewalk and carrying a bag,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,a person walking on the street,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",78,DRAFT
-groot,a person walking the sidewalk,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,a person wandering in the hallway,yes,back-and-forth / aimless path is only visible over time,1,DRAFT
-groot,a woman pulling luggage,no,the held object / posture is visible in one frame,1,DRAFT
-groot,a woman standing on the sidewalk,no,"a static posture or location, visible in one frame",2,DRAFT
-groot,a woman using phone while walking,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,a woman walking down the hallway,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,a woman walking down the sidewalk,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,a woman walking down the street,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,a woman walking on the sidewalk,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",5,DRAFT
-groot,a woman walking on the street,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,a young girl walking on the street,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,man carrying an orange cap and walking in the hallway,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,man crossing street,yes,crossing is a trajectory across the scene; direction needs several frames,1,DRAFT
-groot,man crossing the crosswalk,yes,crossing is a trajectory across the scene; direction needs several frames,1,DRAFT
-groot,man crossing the hallway,yes,crossing is a trajectory across the scene; direction needs several frames,1,DRAFT
-groot,man laughing while walking down the hallway,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,man listening to music while walking,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,man opening backpack while walking,unclear,"opening is a state change, but hands at the bag are visible in one frame",1,DRAFT
-groot,man standing and using cell phone,no,the held object / posture is visible in one frame,1,DRAFT
-groot,man standing and using phone,no,the held object / posture is visible in one frame,1,DRAFT
-groot,man standing and waiting,no,"a static posture or location, visible in one frame",1,DRAFT
-groot,man standing and waiting on the sidewalk,no,"a static posture or location, visible in one frame",1,DRAFT
-groot,man standing in the background,no,"a static posture or location, visible in one frame",1,DRAFT
-groot,man standing in the hallway,no,"a static posture or location, visible in one frame",3,DRAFT
-groot,man standing on the street,no,"a static posture or location, visible in one frame",1,DRAFT
-groot,man talking to his cell phone,no,a phone held to the ear is visible in one frame,1,DRAFT
-groot,man texting on cell phone while walking,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,man using cell phone,no,the held object / posture is visible in one frame,1,DRAFT
-groot,man walking down the hallway,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",6,DRAFT
-groot,man walking down the hallway and looking around,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,man walking down the sidewalk,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,man walking down the street,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,man walking down the street holding a bag,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,man walking in the hallway,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",8,DRAFT
-groot,man walking in the store,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,man walking on a sidewalk,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,man walking on sidewalk,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",9,DRAFT
-groot,man walking on the crosswalk,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,man walking on the sidewalk,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",9,DRAFT
-groot,man walking on the sidewalk and carrying a plastic bag,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,man walking on the street,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",4,DRAFT
-groot,man wandering in the hallway,yes,back-and-forth / aimless path is only visible over time,2,DRAFT
-groot,person crossing street,yes,crossing is a trajectory across the scene; direction needs several frames,1,DRAFT
-groot,person holding a bag and walking on the street,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,person pacing on pavement,yes,back-and-forth / aimless path is only visible over time,2,DRAFT
-groot,person riding a bicycle,no,the held object / posture is visible in one frame,1,DRAFT
-groot,person sitting on a bench,no,"a static posture or location, visible in one frame",1,DRAFT
-groot,person sitting on bench,no,"a static posture or location, visible in one frame",1,DRAFT
-groot,person standing in the hallway,no,"a static posture or location, visible in one frame",1,DRAFT
-groot,person standing on sidewalk,no,"a static posture or location, visible in one frame",9,DRAFT
-groot,person standing on the pavement,no,"a static posture or location, visible in one frame",1,DRAFT
-groot,person standing on the sidewalk,no,"a static posture or location, visible in one frame",1,DRAFT
-groot,person standing on the street,no,"a static posture or location, visible in one frame",3,DRAFT
-groot,person walking down the hallway,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,person walking down the street,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,person walking in mall,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,person walking in the hallway,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",2,DRAFT
-groot,person walking on sidewalk,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",22,DRAFT
-groot,person walking on the crosswalk,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,person walking on the pavement,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,person walking on the sidewalk,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",52,DRAFT
-groot,person walking on the street,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",17,DRAFT
-groot,person walking the sidewalk,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,person wandering in the hallway,yes,back-and-forth / aimless path is only visible over time,1,DRAFT
-groot,woman crossing street,yes,crossing is a trajectory across the scene; direction needs several frames,1,DRAFT
-groot,woman crossing the crosswalk,yes,crossing is a trajectory across the scene; direction needs several frames,1,DRAFT
-groot,woman holding a little girl,no,the held object / posture is visible in one frame,1,DRAFT
-groot,woman holding cell phone while walking in the hallway,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,woman looking at the store,no,"a static posture or location, visible in one frame",1,DRAFT
-groot,woman pacing in the hallway,yes,back-and-forth / aimless path is only visible over time,1,DRAFT
-groot,woman standing on the sidewalk,no,"a static posture or location, visible in one frame",2,DRAFT
-groot,woman walking down the hallway,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,woman walking down the hallway while using cell phone,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,woman walking down the sidewalk,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",3,DRAFT
-groot,woman walking down the street,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",3,DRAFT
-groot,woman walking down the street carrying two bags,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,woman walking down the street holding a coat on the hand,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,woman walking in the store,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,woman walking on sidewalk,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",16,DRAFT
-groot,woman walking on sidewalk while talking on cell phone,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",1,DRAFT
-groot,woman walking on the sidewalk,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",15,DRAFT
-groot,woman walking on the street,unclear,"gait is often visible mid-stride in one frame, but walking vs. standing still is only reliable over time",2,DRAFT
-groot,woman wandering in the hallway,yes,back-and-forth / aimless path is only visible over time,1,DRAFT
+dataset,action,needs_motion,single_frame_cue,reason,n_queries,status
+alexandria,dancing,yes,strong,dancing is a movement pattern; one frame shows a pose,2,RULE_V1
+alexandria,drinking,no,strong,object state: bottle/cup at the mouth,14,RULE_V1
+alexandria,eating,no,strong,object state: food at the mouth / in hand,4,RULE_V1
+alexandria,falling,yes,weak,transition between postures; one frame shows only a pose,1,RULE_V1
+alexandria,fighting,yes,partial,an interaction made of strikes and grappling; a contact pose may show in one frame,10,RULE_V1
+alexandria,laptop / reading,no,strong,"object state: phone, laptop or book",9,RULE_V1
+alexandria,phone,no,strong,"object state: phone, laptop or book",26,RULE_V1
+alexandria,playing,yes,partial,a game activity made of movements,2,RULE_V1
+alexandria,presenting / teaching,yes,partial,speaking and gesturing to others; standing at a board is visible in one frame,3,RULE_V1
+alexandria,standing / looking,no,strong,posture,12,RULE_V1
+alexandria,talking,yes,weak,speech and gestures; one frame shows at most people facing each other,42,RULE_V1
+alexandria,walking,yes,strong,locomotion; mid-stride gait usually visible in one frame,2,RULE_V1
+alexandria,watching fight,no,partial,posture of an onlooker; the watched event is context,2,RULE_V1
+groot,a boy walking down the hallway,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,a boy walking in the hallway,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,a boy walking on the sidewalk,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,a girl walking down the sidewalk,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,a man crossing street,yes,weak,crossing is a trajectory across the scene,1,RULE_V1
+groot,a man looking at the store,no,strong,posture,1,RULE_V1
+groot,a man pushing a stroller,yes,strong,locomotion with an object (stroller / luggage) visible in one frame,1,RULE_V1
+groot,a man using cell phone while walking,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,a man walking and carrying a bag,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,a man walking down the hallway,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,a man walking in street,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,a man walking on the sidewalk,yes,strong,locomotion; mid-stride gait usually visible in one frame,7,RULE_V1
+groot,a man wandering in the hallway,yes,weak,"back-and-forth path, only visible over time",1,RULE_V1
+groot,a person on the street,unclear,,no action stated; excluded from the split,3,RULE_V1
+groot,a person sitting on a bench,no,strong,posture,1,RULE_V1
+groot,a person standing,no,strong,posture,1,RULE_V1
+groot,a person standing and waiting,no,strong,posture,1,RULE_V1
+groot,a person standing in the hallway,no,strong,posture,1,RULE_V1
+groot,a person standing on a sidewalk,no,strong,posture,1,RULE_V1
+groot,a person standing on sidewalk and taking photos,no,strong,object state,1,RULE_V1
+groot,a person standing on the sidewalk,no,strong,posture,6,RULE_V1
+groot,a person standing on the street,no,strong,posture,12,RULE_V1
+groot,a person walking,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,a person walking down the street,yes,strong,locomotion; mid-stride gait usually visible in one frame,2,RULE_V1
+groot,a person walking in the hallway,yes,strong,locomotion; mid-stride gait usually visible in one frame,14,RULE_V1
+groot,a person walking on a street,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,a person walking on the sidewalk,yes,strong,locomotion; mid-stride gait usually visible in one frame,54,RULE_V1
+groot,a person walking on the sidewalk and carrying a bag,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,a person walking on the street,yes,strong,locomotion; mid-stride gait usually visible in one frame,78,RULE_V1
+groot,a person walking the sidewalk,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,a person wandering in the hallway,yes,weak,"back-and-forth path, only visible over time",1,RULE_V1
+groot,a woman pulling luggage,yes,strong,locomotion with an object (stroller / luggage) visible in one frame,1,RULE_V1
+groot,a woman standing on the sidewalk,no,strong,posture,2,RULE_V1
+groot,a woman using phone while walking,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,a woman walking down the hallway,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,a woman walking down the sidewalk,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,a woman walking down the street,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,a woman walking on the sidewalk,yes,strong,locomotion; mid-stride gait usually visible in one frame,5,RULE_V1
+groot,a woman walking on the street,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,a young girl walking on the street,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,man carrying an orange cap and walking in the hallway,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,man crossing street,yes,weak,crossing is a trajectory across the scene,1,RULE_V1
+groot,man crossing the crosswalk,yes,weak,crossing is a trajectory across the scene,1,RULE_V1
+groot,man crossing the hallway,yes,weak,crossing is a trajectory across the scene,1,RULE_V1
+groot,man laughing while walking down the hallway,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,man listening to music while walking,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,man opening backpack while walking,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,man standing and using cell phone,no,strong,"object state: phone, laptop or book",1,RULE_V1
+groot,man standing and using phone,no,strong,"object state: phone, laptop or book",1,RULE_V1
+groot,man standing and waiting,no,strong,posture,1,RULE_V1
+groot,man standing and waiting on the sidewalk,no,strong,posture,1,RULE_V1
+groot,man standing in the background,no,strong,posture,1,RULE_V1
+groot,man standing in the hallway,no,strong,posture,3,RULE_V1
+groot,man standing on the street,no,strong,posture,1,RULE_V1
+groot,man talking to his cell phone,no,strong,"object state: phone, laptop or book",1,RULE_V1
+groot,man texting on cell phone while walking,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,man using cell phone,no,strong,"object state: phone, laptop or book",1,RULE_V1
+groot,man walking down the hallway,yes,strong,locomotion; mid-stride gait usually visible in one frame,6,RULE_V1
+groot,man walking down the hallway and looking around,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,man walking down the sidewalk,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,man walking down the street,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,man walking down the street holding a bag,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,man walking in the hallway,yes,strong,locomotion; mid-stride gait usually visible in one frame,8,RULE_V1
+groot,man walking in the store,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,man walking on a sidewalk,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,man walking on sidewalk,yes,strong,locomotion; mid-stride gait usually visible in one frame,9,RULE_V1
+groot,man walking on the crosswalk,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,man walking on the sidewalk,yes,strong,locomotion; mid-stride gait usually visible in one frame,9,RULE_V1
+groot,man walking on the sidewalk and carrying a plastic bag,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,man walking on the street,yes,strong,locomotion; mid-stride gait usually visible in one frame,4,RULE_V1
+groot,man wandering in the hallway,yes,weak,"back-and-forth path, only visible over time",2,RULE_V1
+groot,person crossing street,yes,weak,crossing is a trajectory across the scene,1,RULE_V1
+groot,person holding a bag and walking on the street,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,person pacing on pavement,yes,weak,"back-and-forth path, only visible over time",2,RULE_V1
+groot,person riding a bicycle,yes,strong,locomotion on a bicycle; the bicycle is visible in one frame,1,RULE_V1
+groot,person sitting on a bench,no,strong,posture,1,RULE_V1
+groot,person sitting on bench,no,strong,posture,1,RULE_V1
+groot,person standing in the hallway,no,strong,posture,1,RULE_V1
+groot,person standing on sidewalk,no,strong,posture,9,RULE_V1
+groot,person standing on the pavement,no,strong,posture,1,RULE_V1
+groot,person standing on the sidewalk,no,strong,posture,1,RULE_V1
+groot,person standing on the street,no,strong,posture,3,RULE_V1
+groot,person walking down the hallway,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,person walking down the street,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,person walking in mall,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,person walking in the hallway,yes,strong,locomotion; mid-stride gait usually visible in one frame,2,RULE_V1
+groot,person walking on sidewalk,yes,strong,locomotion; mid-stride gait usually visible in one frame,22,RULE_V1
+groot,person walking on the crosswalk,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,person walking on the pavement,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,person walking on the sidewalk,yes,strong,locomotion; mid-stride gait usually visible in one frame,52,RULE_V1
+groot,person walking on the street,yes,strong,locomotion; mid-stride gait usually visible in one frame,17,RULE_V1
+groot,person walking the sidewalk,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,person wandering in the hallway,yes,weak,"back-and-forth path, only visible over time",1,RULE_V1
+groot,woman crossing street,yes,weak,crossing is a trajectory across the scene,1,RULE_V1
+groot,woman crossing the crosswalk,yes,weak,crossing is a trajectory across the scene,1,RULE_V1
+groot,woman holding a little girl,no,strong,object state,1,RULE_V1
+groot,woman holding cell phone while walking in the hallway,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,woman looking at the store,no,strong,posture,1,RULE_V1
+groot,woman pacing in the hallway,yes,weak,"back-and-forth path, only visible over time",1,RULE_V1
+groot,woman standing on the sidewalk,no,strong,posture,2,RULE_V1
+groot,woman walking down the hallway,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,woman walking down the hallway while using cell phone,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,woman walking down the sidewalk,yes,strong,locomotion; mid-stride gait usually visible in one frame,3,RULE_V1
+groot,woman walking down the street,yes,strong,locomotion; mid-stride gait usually visible in one frame,3,RULE_V1
+groot,woman walking down the street carrying two bags,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,woman walking down the street holding a coat on the hand,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,woman walking in the store,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,woman walking on sidewalk,yes,strong,locomotion; mid-stride gait usually visible in one frame,16,RULE_V1
+groot,woman walking on sidewalk while talking on cell phone,yes,strong,locomotion; mid-stride gait usually visible in one frame,1,RULE_V1
+groot,woman walking on the sidewalk,yes,strong,locomotion; mid-stride gait usually visible in one frame,15,RULE_V1
+groot,woman walking on the street,yes,strong,locomotion; mid-stride gait usually visible in one frame,2,RULE_V1
+groot,woman wandering in the hallway,yes,weak,"back-and-forth path, only visible over time",1,RULE_V1

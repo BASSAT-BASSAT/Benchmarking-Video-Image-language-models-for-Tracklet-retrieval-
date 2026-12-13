@@ -6,7 +6,7 @@ Nothing here changes the frozen protocol. It provides:
   ``single`` / ``repeat8`` / ``ordered8`` / ``shuffled8`` / ``reversed8``) and the
   ``native`` clip (one uniform clip of a video model's native frame count);
 - the gallery feature cache (``.npz``) so text-side experiments never re-encode;
-- the DRAFT action -> needs_motion labels (``data/analysis/action_motion_labels.csv``);
+- the rule-v1 action -> needs_motion labels (``data/analysis/action_motion_labels.csv``);
 - order-invariance sanity checks for frame-averaging image encoders.
 """
 
@@ -44,7 +44,7 @@ VIDEO_MODELS: dict[str, int] = {
     "languagebind": 8,
 }
 
-MOTION_FIELDS = ("dataset", "action", "needs_motion", "reason", "n_queries", "status")
+MOTION_FIELDS = ("dataset", "action", "needs_motion", "single_frame_cue", "reason", "n_queries", "status")
 MOTION_VALUES = ("yes", "no", "unclear")
 
 
@@ -216,41 +216,74 @@ def action_key(text: str) -> str:
     return " ".join(str(text).lower().replace("_", " ").split()).strip(" .,")
 
 
-def draft_motion_label(action: str) -> tuple[str, str]:
-    """DRAFT rule for one action phrase -> (needs_motion, reason). For human review only.
+MOTION_RULE_VERSION = "RULE_V1"
 
-    yes     = defined by change over time (trajectory, transition, repetitive movement);
-    no      = recognisable from one frame (posture, held object, static interaction);
-    unclear = often visible in one frame, but only reliable over time (e.g. walking vs standing).
-    """
+# Rule v1, fixed before any temporal result was seen; decided from the action phrase alone.
+#   needs_motion = yes : the verb denotes body movement over time -- locomotion (walk, cross, wander,
+#                        pace, ride, push/pull while moving), gesture activities (fight, dance, play,
+#                        talk, present/teach) or posture transitions (fall, sit down, stand up).
+#                        A compound phrase with any dynamic verb is dynamic.
+#   needs_motion = no  : a posture or an object state (stand, sit, look, watch, wait, hold, phone,
+#                        laptop/read, drink, eat, take photos). A phone call is an object state.
+#   needs_motion = unclear : no action stated; excluded from the split.
+#   single_frame_cue (strong / partial / weak): how much one frame usually reveals the action; used
+#   only to interpret results (e.g. walking is dynamic but mid-stride gait shows in one frame).
+_DYNAMIC = (
+    (("sitting down", "standing up"), "weak", "posture transition; one frame cannot tell its direction"),
+    (("fall", "faint"), "weak", "transition between postures; one frame shows only a pose"),
+    (("crossing",), "weak", "crossing is a trajectory across the scene"),
+    (("wandering", "pacing"), "weak", "back-and-forth path, only visible over time"),
+    (("talk", "chatting"), "weak", "speech and gestures; one frame shows at most people facing each other"),
+    (("danc",), "strong", "dancing is a movement pattern; one frame shows a pose"),
+    (("fight",), "partial", "an interaction made of strikes and grappling; a contact pose may show in one frame"),
+    (("playing",), "partial", "a game activity made of movements"),
+    (("presenting", "teaching"), "partial",
+     "speaking and gesturing to others; standing at a board is visible in one frame"),
+    (("pushing", "pulling"), "strong", "locomotion with an object (stroller / luggage) visible in one frame"),
+    (("riding",), "strong", "locomotion on a bicycle; the bicycle is visible in one frame"),
+    (("walk",), "strong", "locomotion; mid-stride gait usually visible in one frame"),
+)
+_STATIC = (
+    (("talking on", "talking to his cell", "talking to her cell", "phone", "texting", "laptop", "reading"),
+     "strong", "object state: phone, laptop or book"),
+    (("drinking",), "strong", "object state: bottle/cup at the mouth"),
+    (("eating",), "strong", "object state: food at the mouth / in hand"),
+    (("holding", "taking photos"), "strong", "object state"),
+    (("watching",), "partial", "posture of an onlooker; the watched event is context"),
+    (("standing", "sitting", "looking", "waiting", "in the background"), "strong", "posture"),
+)
+
+
+# Phrases that look dynamic but are static object states / onlooker postures. They are removed
+# before the dynamic rules run, so the rest of a compound phrase still counts
+# ("walking ... while talking on cell phone" stays dynamic; "watching fight" is static).
+_STATIC_OVERRIDES = (
+    r"\btalking (?:on|to) (?:his |her |a |the )?(?:cell )?phone\b",
+    r"\bwatching (?:the )?\w+",
+)
+
+
+def motion_label(action: str) -> tuple[str, str, str]:
+    """Rule v1 for one action phrase -> (needs_motion, single_frame_cue, reason)."""
 
     a = action_key(action)
-    rules = (
-        (("fall", "faint"), "yes", "a fall is a transition between postures; one frame shows only a pose"),
-        (("crossing",), "yes", "crossing is a trajectory across the scene; direction needs several frames"),
-        (("pacing", "wandering"), "yes", "back-and-forth / aimless path is only visible over time"),
-        (("danc",), "yes", "a movement pattern; one frame is an ambiguous pose"),
-        (("sitting down", "standing up"), "yes", "a posture transition; one frame cannot tell its direction"),
-        (("opening",), "unclear", "opening is a state change, but hands at the bag are visible in one frame"),
-        (("watching",), "no", "a static onlooker posture, visible in one frame (the watched event is context)"),
-        (("fight",), "unclear", "a grappling pose is often visible in one frame; hitting vs. contact needs motion"),
-        (("walk",), "unclear", "gait is often visible mid-stride in one frame, but walking vs. standing still is "
-                               "only reliable over time"),
-        (("talking on", "talking to his cell", "talking to her cell"), "no",
-         "a phone held to the ear is visible in one frame"),
-        (("talk", "chatting"), "unclear", "people facing each other is visible in one frame; speech itself is not"),
-        (("presenting", "teaching"), "unclear", "standing in front of others is visible; presenting gestures need motion"),
-        (("playing",), "unclear", "depends on the game; some poses are static, others need motion"),
-        (("phone", "texting", "laptop", "reading", "drinking", "eating", "holding", "carrying", "using",
-          "pulling luggage", "pushing a stroller", "riding a bicycle", "taking photos"), "no",
-         "the held object / posture is visible in one frame"),
-        (("standing", "sitting", "looking", "waiting", "on the street", "in the background"), "no",
-         "a static posture or location, visible in one frame"),
-    )
-    for keys, label, reason in rules:
+    rest = a
+    for pat in _STATIC_OVERRIDES:
+        rest = re.sub(pat, " ", rest)
+    for keys, cue, reason in _DYNAMIC:
+        if any(re.search(r"\b" + re.escape(k), rest) for k in keys):
+            return "yes", cue, reason
+    for keys, cue, reason in _STATIC:
         if any(re.search(r"\b" + re.escape(k), a) for k in keys):
-            return label, reason
-    return "unclear", "no rule matched; needs a human decision"
+            return "no", cue, reason
+    return "unclear", "", "no action stated; excluded from the split"
+
+
+def draft_motion_label(action: str) -> tuple[str, str]:
+    """Back-compat: (needs_motion, reason) under rule v1."""
+
+    label, _cue, reason = motion_label(action)
+    return label, reason
 
 
 def gather_action_phrases(groot_action_texts: Sequence[str], alexandria_classes: Sequence[str]) -> list[dict]:
@@ -269,7 +302,7 @@ def gather_action_phrases(groot_action_texts: Sequence[str], alexandria_classes:
 
 
 def write_motion_labels(rows: list[dict], path: Path = MOTION_LABELS_PATH, overwrite: bool = False) -> Path:
-    """Write the DRAFT CSV (never overwrites an existing, possibly human-edited, file by default)."""
+    """Write the rule-v1 CSV (never overwrites an existing, possibly human-edited, file by default)."""
 
     path = Path(path)
     if path.exists() and not overwrite:
@@ -279,10 +312,21 @@ def write_motion_labels(rows: list[dict], path: Path = MOTION_LABELS_PATH, overw
         w = csv.DictWriter(fh, fieldnames=MOTION_FIELDS)
         w.writeheader()
         for r in rows:
-            label, reason = draft_motion_label(r["action"])
-            w.writerow({"dataset": r["dataset"], "action": r["action"], "needs_motion": label, "reason": reason,
-                        "n_queries": r.get("n_queries", ""), "status": "DRAFT"})
+            label, cue, reason = motion_label(r["action"])
+            w.writerow({"dataset": r["dataset"], "action": r["action"], "needs_motion": label,
+                        "single_frame_cue": cue, "reason": reason, "n_queries": r.get("n_queries", ""),
+                        "status": MOTION_RULE_VERSION})
     return path
+
+
+def load_motion_rows(path: Path = MOTION_LABELS_PATH) -> dict[tuple[str, str], dict]:
+    """``(dataset, action_key) -> CSV row`` (needs_motion, single_frame_cue, status, ...)."""
+
+    path = Path(path)
+    if not path.is_file():
+        return {}
+    with path.open(encoding="utf-8", newline="") as fh:
+        return {(r["dataset"].strip(), action_key(r["action"])): r for r in csv.DictReader(fh)}
 
 
 def load_motion_labels(path: Path = MOTION_LABELS_PATH) -> dict[tuple[str, str], str]:

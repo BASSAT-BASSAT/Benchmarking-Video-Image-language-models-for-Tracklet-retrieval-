@@ -6,7 +6,7 @@
     "seed": 0,
     "alpha": 0.05,
     "noninferiority_margin_r1": 5.0,
-    "noninferiority_margin_note": "Rank-1 points; candidate is non-inferior to the reference if the one-sided 95% paired-bootstrap lower bound of (candidate - reference) R1 is above -margin. PLACEHOLDER: the author must confirm this margin before it is reported.",
+    "noninferiority_margin_note": "Rank-1 points; candidate is non-inferior to the reference if the one-sided 95% paired-bootstrap lower bound of (candidate - reference) R1 is above -margin. Confirmed by the author on 2026-12-13 (fixed before final results).",
     "multiplicity": "holm",
     "family": "all candidate-vs-reference comparisons in one table (dataset x level x caption set x reference)",
     "caption_set": {
