@@ -56,9 +56,7 @@ def test_ingestion_group_and_opt_in() -> None:
     # Broken upstream (chance-level zero-shot); kept in the registry only.
     assert "mobileclip2_s2" not in MODEL_GROUPS["ingestion_fast"]
     assert "pe_core_b16" not in MODEL_GROUPS["base"]
-    assert "pe_core_distilled" in OPT_IN_MODELS
-    assert "pe_core_distilled" not in MODEL_GROUPS["base"]
-    assert "pe_core_distilled" not in MODEL_GROUPS["ingestion_fast"]
+    assert "pe_core_distilled" not in OPT_IN_MODELS
 
 
 def test_build_encoder_passes_checkpoint_without_download(monkeypatch) -> None:

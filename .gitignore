@@ -57,3 +57,15 @@ finetune_data/**/*.png
 !finetune_data/README.md
 !finetune_data/_dataset_metadata_template.json
 !finetune_data/**/dataset-metadata.json
+
+# Kept locally, not in the public repo
+*.mp4
+papers/
+_output_*.zip
+
+# Kaggle results live on the kaggle-results branch; build_leaderboard.py --fetch extracts them here
+results_public/
+
+# Local-only design tool state and screenshots
+.impeccable/
+backend q*.jpeg
