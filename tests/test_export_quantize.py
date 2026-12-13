@@ -10,7 +10,7 @@ import torch
 from torch import nn
 
 from shawaf_vlm.optim.export import export_module_onnx, trtexec_command
-from shawaf_vlm.optim.quantize import int8_ptq, qat_kd
+from shawaf_vlm.optim.quantize import fp8_ptq, int8_ptq, qat_kd
 
 
 class _Tiny(nn.Module):
@@ -24,6 +24,15 @@ def test_trtexec_command_is_printed_not_run() -> None:
     assert "--fp16" in command
     assert "vision.plan" in command
     assert "images:16x3x224x224" in command
+
+
+def test_trtexec_command_fp8_and_int8() -> None:
+    fp8 = trtexec_command("v.onnx", 224, precision="fp8")
+    assert "--fp8" in fp8 and "--fp16" in fp8
+    int8 = trtexec_command("v.onnx", 336, precision="int8", engine_path="out.plan")
+    assert "--int8" in int8 and "out.plan" in int8
+    with pytest.raises(ValueError, match="unsupported precision"):
+        trtexec_command("v.onnx", 224, precision="int4")
 
 
 def test_export_tiny_module(tmp_path) -> None:
@@ -73,6 +82,9 @@ def test_quantize_wrappers_call_modelopt(monkeypatch) -> None:
     assert int8_ptq(model, [torch.zeros(1, 3, 2, 2)]) == "quantized"
     assert calls["looped"] is True
     assert calls["config"]["bits"] == 8
+    quant.FP8_DEFAULT_CFG = {"bits": 8, "fmt": "fp8"}
+    assert fp8_ptq(model, [torch.zeros(1, 3, 2, 2)]) == "quantized"
+    assert calls["config"]["fmt"] == "fp8"
     teacher = _Tiny()
     converted = qat_kd(model, teacher, [torch.zeros(1, 3, 2, 2)], steps=1)
     assert converted is model

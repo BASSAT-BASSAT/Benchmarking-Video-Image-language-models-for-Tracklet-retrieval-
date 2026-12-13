@@ -1,0 +1,21 @@
+# WSL2 / Linux NVIDIA Model Optimizer + TensorRT stack for PE family quantization.
+# Install inside the WSL2 Ubuntu env created by scripts/setup_modelopt_wsl.sh.
+# Do not mix this with the Windows crowd-gpu / Kaggle envs.
+
+# Core (pin loosely; setup script records exact versions in env_report.json)
+nvidia-modelopt>=0.27,<0.40
+onnx>=1.16,<1.19
+onnxruntime-gpu>=1.18,<1.23
+onnxscript>=0.1.0
+numpy>=1.26,<2.3
+pillow>=10.0
+tqdm>=4.66
+
+# Optional helpers for NVML power sampling (already common with nvidia drivers)
+# pynvml is provided by nvidia-ml-py
+nvidia-ml-py>=12.0
+
+# TensorRT Python bindings: install the wheel that matches the TensorRT
+# deb/tar you install in WSL2 (see setup script). Do not pip-install a random
+# tensorrt from PyPI without matching the system libs.
+# tensorrt==10.*
