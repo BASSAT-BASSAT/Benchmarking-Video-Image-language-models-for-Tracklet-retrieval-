@@ -16,6 +16,9 @@ Experiments (``--experiments``):
   Action queries are also split by ``needs_motion`` (``data/analysis/action_motion_labels.csv``,
   rule v1). Automatic sanity check: frame-averaging image encoders must give identical
   features / Rank-1 for ordered8, shuffled8 and reversed8 (and single vs repeat8).
+- ``frame_select``: protocol windowing at a fixed frame budget (4 / 8 / 16) with three ways to pick
+  which frames to keep: ``uniform`` (evenly spaced, the protocol), ``quality`` (sharpest, largest crops),
+  ``diverse`` (most different-looking crops); answers "is uniform sampling the right choice?";
 - ``frame_budget``: protocol windowing with max frames per tracklet in {1, 2, 4, 8, 16};
   ms/frame and s/tracklet as in eval_protocol -> accuracy-vs-visual-cost points.
 - ``native``: ``--fit native`` (no letterbox) and, for video encoders, one uniform clip of
@@ -60,7 +63,7 @@ from shawaf_vlm import analysis_conditions as ac  # noqa: E402
 from shawaf_vlm import protocol  # noqa: E402
 from shawaf_vlm.metrics import chunked_multi_positive_metrics  # noqa: E402
 
-EXPERIMENTS = ("temporal", "frame_budget", "native", "specificity")
+EXPERIMENTS = ("temporal", "frame_budget", "frame_select", "native", "specificity")
 GALLERY_SHARED = {"groot:appearance": "groot", "groot:action": "groot", "groot:combined": "groot",
                   "groot:all": "groot"}
 
@@ -165,6 +168,10 @@ class Ctx:
         if condition == "protocol":
             flat, counts, _ = ep.protocol_windows(gallery, pad, "protocol")
             return flat, counts
+        if condition.startswith("fs_"):
+            _, strategy, k = condition.split("_")
+            flat, counts, _ = ep.protocol_windows(gallery, pad, "protocol", max_frames=int(k), select=strategy)
+            return flat, counts
         if condition.startswith("fb"):
             flat, counts, _ = ep.protocol_windows(gallery, pad, "protocol", max_frames=int(condition[2:]))
             return flat, counts
@@ -189,6 +196,8 @@ class Ctx:
     def gallery(self, dataset: str, condition: str, *, encode: bool = True) -> dict | None:
         """Gallery features for (dataset, condition): from the .npz cache, else encoded and cached."""
 
+        if condition.startswith("fs_uniform_"):  # uniform picking = the frame_budget gallery: share its cache
+            condition = "fb" + condition.rsplit("_", 1)[1]
         if condition == "fb" + str(int(self.proto["gallery"]["max_frames"])):
             condition = "protocol"  # the protocol cap: same windows, same cache
         splits = self.splits(dataset)
@@ -355,6 +364,33 @@ def run_frame_budget(ctx: Ctx, dataset: str) -> tuple[dict, dict]:
     return {"budgets": costs, "results": results, "protocol_max_frames": int(ctx.proto["gallery"]["max_frames"])}, ranks
 
 
+def frame_select_conditions(cfg: dict) -> list[str]:
+    """Condition keys ``<strategy>_<budget>`` of the frame_select experiment (budget-major order)."""
+
+    fs = cfg.get("frame_select", {})
+    strategies = fs.get("strategies", ["uniform", "quality", "diverse"])
+    return [f"{s}_{int(k)}" for k in fs.get("max_frames", [4, 8, 16]) for s in strategies]
+
+
+def run_frame_select(ctx: Ctx, dataset: str) -> tuple[dict, dict]:
+    from shawaf_vlm.frame_select import STRATEGIES
+
+    results, ranks, costs = {}, {}, {}
+    for key in frame_select_conditions(ctx.cfg):
+        strategy = key.rsplit("_", 1)[0]
+        if strategy not in STRATEGIES:
+            raise ValueError(f"unknown frame_select strategy {strategy!r}; use one of {STRATEGIES}")
+        g = ctx.gallery(dataset, f"fs_{key}")
+        res, rk, _ = ctx.score_query_sets(dataset, g)
+        results[key], ranks[key], costs[key] = res, rk, cost_of(g["meta"])
+        head = next(iter(res.values()))[ctx.pool]["tracklet"]
+        print(f"   {key:12s} R1 {head['R1']:.2f}  mAP {head['mAP']:.2f}  "
+              f"{costs[key]['ms_per_frame']} ms/frame  decode {costs[key].get('decode_s')} s", flush=True)
+    return {"conditions": costs, "results": results,
+            "note": "uniform_<k> reuses the frame_budget gallery of the same k (identical frames); quality and "
+                    "diverse previews are charged to decode time"}, ranks
+
+
 def run_native(ctx: Ctx, dataset: str) -> tuple[dict, dict]:
     conds = list(ctx.cfg.get("native", {}).get("conditions", ["protocol", "native_fit", "native_clip",
                                                                  "native_clip_native_fit"]))
@@ -451,7 +487,8 @@ def run_specificity(ctx: Ctx, dataset: str) -> tuple[dict, dict]:
     return body, ranks
 
 
-RUNNERS = {"temporal": run_temporal, "frame_budget": run_frame_budget, "native": run_native,
+RUNNERS = {"temporal": run_temporal, "frame_budget": run_frame_budget, "frame_select": run_frame_select,
+           "native": run_native,
            "specificity": run_specificity}
 
 
@@ -486,7 +523,8 @@ def draft_motion_labels(args) -> None:
         print(f"wrote {path} ({sum(1 for _ in csv.DictReader(fh))} rows, rule v1)")
 
 
-PAIRED_REFERENCE = {"temporal": "ordered8", "frame_budget": "16", "native": "protocol"}
+PAIRED_REFERENCE = {"temporal": "ordered8", "frame_budget": "16", "frame_select": "uniform_8",
+                    "native": "protocol"}
 
 
 def export_paired_view(analysis_root: Path, view_root: Path) -> dict[str, dict[str, list[str]]]:

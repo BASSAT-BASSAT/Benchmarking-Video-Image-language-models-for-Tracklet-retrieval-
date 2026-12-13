@@ -89,6 +89,28 @@
       "tvpreid:duke"
     ]
   },
+  "frame_select": {
+    "description": "Which frames to keep under a fixed budget. Protocol windowing (window 8, stride 4) with at most 4 / 8 / 16 frames per tracklet, picked by shawaf_vlm.frame_select: uniform = evenly spaced (the protocol); quality = top-k by sharpness x box area; diverse = greedy farthest-point on small thumbnails, seeded with the sharpest crop. All keep temporal order. uniform_k is the frame_budget gallery of the same k. Reference for paired tests: uniform_8.",
+    "strategies": [
+      "uniform",
+      "quality",
+      "diverse"
+    ],
+    "max_frames": [
+      4,
+      8,
+      16
+    ],
+    "datasets": [
+      "alexandria:all",
+      "groot:appearance",
+      "groot:action",
+      "groot:combined",
+      "tvpreid:prid",
+      "tvpreid:ilids",
+      "tvpreid:duke"
+    ]
+  },
   "native": {
     "description": "Labelled ablation for a representative subset: native preprocessing (no letterbox pre-padding; --fit native) and, for video encoders, one uniform clip of the model's native frame count over the whole tracklet, vs the protocol.",
     "conditions": [

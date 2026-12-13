@@ -58,6 +58,7 @@ Answers the reviewer's questions with `scripts/eval_analysis.py` (see `docs/anal
   protocol, per query set, action queries split by `needs_motion` (rule v1 labels), automatic
   order-invariance check for frame-averaging encoders;
 - **frame_budget** (RQ3/RQ4): protocol windows with 1/2/4/8/16 frames per tracklet, accuracy vs cost;
+- **frame_select** (RQ3/RQ4): which frames to keep at 4/8/16 frames: uniform (protocol) vs quality vs diverse;
 - **native** (subset): native preprocessing and native clip length vs the protocol;
 - **deploy cost** (RQ4): `scripts/bench_deploy.py` on one GPU alone;
 - **paired statistics**: `scripts/paired_stats.py` on the headline zero-shot ranks and on the analysis conditions.
@@ -76,7 +77,7 @@ EXPECTED_VERSION = "{version}"
 
 MODELS = None               # None = configs/analysis.json models (zero_shot + finetuned); or a list of keys
 SKIP_MODELS = []
-EXPERIMENTS = ["specificity", "temporal", "frame_budget", "native"]   # run in this order
+EXPERIMENTS = ["specificity", "temporal", "frame_budget", "frame_select", "native"]   # run in this order
 RUN_DEPLOY = True           # scripts/bench_deploy.py on GPU 0 alone
 RUN_PAIRED = True           # scripts/paired_stats.py (headline zero-shot + analysis conditions)
 HF_FT_USER = None           # Hub user of the fine-tuned checkpoints; None = the HF_TOKEN's user
@@ -183,7 +184,7 @@ for exp in EXPERIMENTS:
         md("""
 ## 7. Run the experiments (models sharded over the GPUs; results pushed after every model)
 
-specificity -> temporal -> frame_budget -> native. Specificity encodes and caches the protocol gallery
+specificity -> temporal -> frame_budget -> frame_select -> native. Specificity encodes and caches the protocol gallery
 first; later steps load it from `CACHE`. If `shawaf_vlm/specificity.py` is missing the specificity job
 fails with a clear message and the rest still runs.
 """),
@@ -234,7 +235,7 @@ if RUN_DEPLOY:
 (a) Headline zero-shot ranks from `kaggle-results` -> `results_public/analysis/paired_stats/`.
 (b) Analysis conditions: each condition becomes a pseudo-model `<model>@<condition>`
 (`eval_analysis.py --export-paired-view`), compared within a model against a reference condition
-(temporal: ordered8; frame_budget: 16 frames; native: protocol) ->
+(temporal: ordered8; frame_budget: 16 frames; frame_select: uniform_8; native: protocol) ->
 `results_public/analysis/paired_stats_analysis/<experiment>/<model>/`.
 """),
         code('''
@@ -252,7 +253,7 @@ if RUN_PAIRED:
     if VIEW.exists():
         shutil.rmtree(VIEW)
     run([sys.executable, "scripts/eval_analysis.py", "--out", OUT, "--export-paired-view", VIEW], cwd=ROOT)
-    REF = {"temporal": "ordered8", "frame_budget": "16", "native": "protocol"}
+    REF = {"temporal": "ordered8", "frame_budget": "16", "frame_select": "uniform_8", "native": "protocol"}
     PS_OUT = OUT / "paired_stats_analysis"
     for exp, ref in REF.items():
         for model_dir in sorted((VIEW / exp / "zero_shot").glob("*@" + ref)):
@@ -273,7 +274,7 @@ def r1(res, qset=None):
 
 
 versions = set()
-for exp in ("temporal", "frame_budget", "native"):
+for exp in ("temporal", "frame_budget", "frame_select", "native"):
     print(f"\\n== {exp}")
     for f in sorted((OUT / exp).glob("*/*.json")):
         if f.name.endswith(".ranks.json"):

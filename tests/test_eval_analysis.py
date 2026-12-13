@@ -232,3 +232,17 @@ def test_specificity_guard_and_wiring(monkeypatch):
     assert set(ranks["protocol"]) == {"cumulative:0", "cumulative:1"}
     assert ranks["protocol"]["cumulative:0"]["target_tracklet"] == [1, 1, 1]
     assert body["target_metrics"]["protocol"]["cumulative:1"]["target_person"]["R1"] == 100.0
+
+
+def test_frame_select_conditions_and_config():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("eval_analysis_fs", ROOT / "scripts" / "eval_analysis.py")
+    ea = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ea)
+    cfg = json.loads((ROOT / "configs" / "analysis.json").read_text(encoding="utf-8"))
+    conds = ea.frame_select_conditions(cfg)
+    assert conds[:3] == ["uniform_4", "quality_4", "diverse_4"]
+    assert "uniform_8" in conds and ea.PAIRED_REFERENCE["frame_select"] == "uniform_8"
+    assert "frame_select" in ea.EXPERIMENTS and "frame_select" in ea.RUNNERS
+    assert ea.frame_select_conditions({}) == [f"{s}_{k}" for k in (4, 8, 16) for s in ("uniform", "quality", "diverse")]

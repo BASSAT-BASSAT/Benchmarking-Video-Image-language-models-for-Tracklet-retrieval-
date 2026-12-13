@@ -133,11 +133,13 @@ def split_type(dataset: str) -> str:
     return "other"
 
 
-def protocol_windows(gallery, pad_cache, fit: str = "protocol", max_frames: int | None = None):
+def protocol_windows(gallery, pad_cache, fit: str = "protocol", max_frames: int | None = None,
+                     select: str | None = None):
     """Protocol gallery: decode, sliding windows and fit for every tracklet.
 
     Returns ``(flat_windows, counts, gallery_pids)``; ``counts[i]`` = windows of tracklet ``i``.
-    ``max_frames`` overrides the protocol cap (analysis ablations only; None = protocol).
+    ``max_frames`` overrides the protocol cap and ``select`` the frame-picking strategy
+    (uniform / quality / diverse; analysis ablations only; None = protocol).
     """
 
     from shawaf_vlm.eval_loop import _prepare_window_gallery
@@ -145,7 +147,7 @@ def protocol_windows(gallery, pad_cache, fit: str = "protocol", max_frames: int 
     g = protocol.load_protocol()["gallery"]
     groups, gpids, _ = _prepare_window_gallery(
         gallery, window=int(g["window"]), stride=int(g["stride"]), sample_fps=float(g["sample_fps"]),
-        max_frames=int(g["max_frames"]) if max_frames is None else int(max_frames), select=str(g["select"]),
+        max_frames=int(g["max_frames"]) if max_frames is None else int(max_frames), select=str(g["select"]) if select is None else str(select),
     )
     flat, counts = [], []
     for windows in groups:
