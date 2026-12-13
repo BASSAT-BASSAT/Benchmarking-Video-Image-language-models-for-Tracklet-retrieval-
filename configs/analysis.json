@@ -1,0 +1,153 @@
+{
+  "version": "shawaf-analysis-1.0",
+  "stats": {
+    "n_boot": 10000,
+    "n_perm": 10000,
+    "seed": 0,
+    "alpha": 0.05,
+    "noninferiority_margin_r1": 5.0,
+    "noninferiority_margin_note": "Rank-1 points; candidate is non-inferior to the reference if the one-sided 95% paired-bootstrap lower bound of (candidate - reference) R1 is above -margin. PLACEHOLDER: the author must confirm this margin before it is reported.",
+    "multiplicity": "holm",
+    "family": "all candidate-vs-reference comparisons in one table (dataset x level x caption set x reference)",
+    "caption_set": {
+      "alexandria:all": "v2"
+    },
+    "clusters": {
+      "alexandria:all": {
+        "primary": "person",
+        "sensitivity": [
+          "clip"
+        ]
+      },
+      "tvpreid:duke": {
+        "primary": "person"
+      },
+      "tvpreid:prid": {
+        "primary": "person"
+      },
+      "tvpreid:ilids": {
+        "primary": "person"
+      },
+      "rstpreid:test": {
+        "primary": "person"
+      }
+    }
+  },
+  "temporal": {
+    "description": "One 8-frame clip per tracklet, uniform over the whole tracklet, letterbox fit, pool query_max. Conditions: single = middle frame alone; repeat8 = middle frame x8; ordered8; shuffled8 (seeded per tracklet: crc32(track_id) ^ seed); reversed8. 'protocol' = the frozen protocol windows (reference). Frame-averaging image encoders are order-invariant: ordered8 == shuffled8 == reversed8 and single == repeat8 are checked automatically (sanity.passed).",
+    "conditions": [
+      "protocol",
+      "single",
+      "repeat8",
+      "ordered8",
+      "shuffled8",
+      "reversed8"
+    ],
+    "clip_frames": 8,
+    "shuffle_seed": 0,
+    "datasets": [
+      "alexandria:all",
+      "groot:appearance",
+      "groot:action",
+      "groot:combined",
+      "tvpreid:prid",
+      "tvpreid:ilids",
+      "tvpreid:duke"
+    ],
+    "query_sets": {
+      "alexandria:all": [
+        "v2",
+        "v2_appearance",
+        "v2_action"
+      ],
+      "default": [
+        "default"
+      ]
+    },
+    "motion_labels": "data/analysis/action_motion_labels.csv",
+    "motion_split_sets": {
+      "alexandria:all": "v2_action",
+      "groot:action": "default"
+    }
+  },
+  "frame_budget": {
+    "description": "Protocol windowing (window 8, stride 4, 8 fps, uniform select) with the per-tracklet frame cap varied; max_frames 16 is the protocol itself. Windows shorter than 8 frames are padded by repeating the last frame (protocol behaviour). Cost = ms/frame and s/tracklet as in eval_protocol (after one untimed warm-up batch).",
+    "max_frames": [
+      1,
+      2,
+      4,
+      8,
+      16
+    ],
+    "datasets": [
+      "alexandria:all",
+      "groot:appearance",
+      "groot:action",
+      "groot:combined",
+      "tvpreid:prid",
+      "tvpreid:ilids",
+      "tvpreid:duke"
+    ]
+  },
+  "native": {
+    "description": "Labelled ablation for a representative subset: native preprocessing (no letterbox pre-padding; --fit native) and, for video encoders, one uniform clip of the model's native frame count over the whole tracklet, vs the protocol.",
+    "conditions": [
+      "protocol",
+      "native_fit",
+      "native_clip",
+      "native_clip_native_fit"
+    ],
+    "models": [
+      "pe_core_b16",
+      "siglip2",
+      "mobileclip2_b",
+      "internvideo2",
+      "xclip",
+      "languagebind"
+    ],
+    "datasets": [
+      "alexandria:all",
+      "groot:combined",
+      "tvpreid:prid"
+    ]
+  },
+  "specificity": {
+    "description": "Queries of increasing detail (shawaf_vlm.specificity.build_specificity) scored with the protocol pool (query_max) on cached gallery features; positive rules strict / coarse / lenient; target positives = own tracklet + same person (Alexandria person_id from captions.csv; elsewhere same person_id). Also scored on the temporal 'single' and 'ordered8' galleries when cached (detail x visual evidence).",
+    "datasets": [
+      "alexandria:all",
+      "tvpreid:prid",
+      "tvpreid:ilids",
+      "tvpreid:duke"
+    ],
+    "gallery_conditions": [
+      "protocol",
+      "single",
+      "ordered8"
+    ],
+    "rules": [
+      "strict",
+      "coarse",
+      "lenient"
+    ]
+  },
+  "models": {
+    "zero_shot": [
+      "pe_core_l14",
+      "pe_core_b16",
+      "pe_core_s16",
+      "siglip2",
+      "siglip2_b16",
+      "mobileclip2_b",
+      "irra",
+      "internvideo2",
+      "languagebind",
+      "xclip"
+    ],
+    "finetuned": [
+      "pe_core_b16_ft",
+      "internvideo2_ft",
+      "mobileclip2_b_ft"
+    ],
+    "finetuned_note": "fine-tuned checkpoints come from the Hugging Face Hub (<hf user>/<family hub_repo_name>/best.pt, as pushed by the fine-tune notebook); a model whose checkpoint is unavailable is skipped with a message"
+  }
+}

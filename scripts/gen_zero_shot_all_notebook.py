@@ -22,12 +22,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from notebook_common import (  # noqa: E402
     EVAL_DATA_CELL,
+    PROFILE_CELL,
     PUSH_CELL,
     REPO_BRANCH,
     REPO_SLUG,
     ROOT,
     SECRETS_CELL,
-    SETUP_CELL,
+    SETUP_CELL_INTERNVIDEO,
     SHARD_CELL,
     code,
     md,
@@ -71,7 +72,7 @@ RERUN = False              # True = recompute files already on kaggle-results
 RESULTS_REL = "results_public/zero_shot"
 '''),
         md("## 2. Setup (clone `main`, install, protocol)"),
-        code(SETUP_CELL),
+        code(SETUP_CELL_INTERNVIDEO),
         code(SECRETS_CELL),
         code(PUSH_CELL),
         md("## 3. Models, datasets and GPUs"),
@@ -124,24 +125,7 @@ Some models pin incompatible `transformers` versions. Each profile other than `b
 virtualenv that sees the base packages (`--system-site-packages`) and overrides only its pins, so
 the kernel's own environment never changes.
 """),
-        code('''
-PROFILE_EXTRAS = {"modern": "extended_modern", "gme": "extended_gme", "embeddinggemma2": "embeddinggemma2"}
-PROFILE_PY = {"base": Path(sys.executable)}
-
-
-def profile_python(profile):
-    if profile in PROFILE_PY:
-        return PROFILE_PY[profile]
-    venv = Path("/tmp/venv_" + profile) if ON_KAGGLE else WORK / f"venv_{profile}"
-    py = venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-    if not py.exists():
-        run([sys.executable, "-m", "venv", "--system-site-packages", venv])
-        run([py, "-m", "pip", "install", "-q", "-e", f"{ROOT}[{PROFILE_EXTRAS[profile]}]"])
-        if profile == "embeddinggemma2":  # torchcodec/torchaudio wheels clash with the pinned torch on Kaggle
-            subprocess.call([str(py), "-m", "pip", "uninstall", "-y", "torchcodec", "torchaudio"])
-    PROFILE_PY[profile] = py
-    return py
-'''),
+        code(PROFILE_CELL),
         md("## 7. Run (models sharded over the GPUs; results pushed after every model)"),
         code('''
 def eval_argv(model, datasets):

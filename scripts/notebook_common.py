@@ -89,6 +89,60 @@ PROTOCOL = load_protocol()
 print("protocol", PROTOCOL["version"])
 '''
 
+# internvideo2_s2_1b imports the upstream InternVideo code: notebooks that run it use this
+# variant of SETUP_CELL (sparse clone of InternVideo2/multi_modality + INTERNVIDEO_ROOT).
+INTERNVIDEO_CLONE = r'''
+    # internvideo2_s2_1b imports the upstream InternVideo code (weights come from the Hub).
+    # Sparse checkout: only InternVideo2/multi_modality is needed.
+    IV_ROOT = WORK / "InternVideo"
+    if not (IV_ROOT / "InternVideo2" / "multi_modality").is_dir():
+        if IV_ROOT.exists():
+            shutil.rmtree(IV_ROOT)
+        run(["git", "clone", "--depth", "1", "--filter=blob:none", "--sparse",
+             "https://github.com/OpenGVLab/InternVideo.git", IV_ROOT])
+        run(["git", "sparse-checkout", "set", "InternVideo2/multi_modality"], cwd=IV_ROOT)
+    os.environ["INTERNVIDEO_ROOT"] = str(IV_ROOT)
+'''
+_SETUP_ANCHOR = "else:\n    ROOT = next("
+assert _SETUP_ANCHOR in SETUP_CELL
+SETUP_CELL_INTERNVIDEO = SETUP_CELL.replace(_SETUP_ANCHOR, INTERNVIDEO_CLONE.lstrip("\n") + _SETUP_ANCHOR, 1)
+
+# Per-profile virtualenvs for models with incompatible pins. Kaggle's python has no ensurepip,
+# so venvs are created --without-pip (pip is importable from the system site-packages) with a
+# get-pip.py fallback. Needs ``run``, ``ON_KAGGLE``, ``WORK``, ``ROOT`` from SETUP_CELL.
+PROFILE_CELL = r'''
+PROFILE_EXTRAS = {"modern": "extended_modern", "gme": "extended_gme", "embeddinggemma2": "embeddinggemma2"}
+PROFILE_PY = {"base": Path(sys.executable)}
+
+
+def _venv_has_pip(py):
+    return subprocess.call([str(py), "-m", "pip", "--version"],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) == 0
+
+
+def profile_python(profile):
+    if profile in PROFILE_PY:
+        return PROFILE_PY[profile]
+    venv = Path("/tmp/venv_" + profile) if ON_KAGGLE else WORK / f"venv_{profile}"
+    py = venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    if not py.exists():
+        # Kaggle's system python ships without ensurepip, so `python -m venv` fails while
+        # bootstrapping pip. --without-pip skips that; pip is still importable from the
+        # system site-packages and installs into the venv (its sys.prefix).
+        run([sys.executable, "-m", "venv", "--system-site-packages", "--without-pip", venv])
+        if not _venv_has_pip(py):  # fallback: bootstrap pip into the venv
+            import urllib.request
+            get_pip = venv / "get-pip.py"
+            urllib.request.urlretrieve("https://bootstrap.pypa.io/get-pip.py", get_pip)
+            run([py, get_pip, "-q"])
+        run([py, "-m", "pip", "install", "-q", "-e", f"{ROOT}[{PROFILE_EXTRAS[profile]}]"])
+        if profile == "embeddinggemma2":  # torchcodec/torchaudio wheels clash with the pinned torch on Kaggle
+            subprocess.call([str(py), "-m", "pip", "uninstall", "-y", "torchcodec", "torchaudio"])
+    PROFILE_PY[profile] = py
+    return py
+'''
+
+
 SECRETS_CELL = r'''
 def kaggle_secret(*names):
     for name in names:

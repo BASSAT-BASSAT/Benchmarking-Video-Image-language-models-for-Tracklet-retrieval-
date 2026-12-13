@@ -1,0 +1,130 @@
+track_id,person_id,age_gender,hair,face,build,upper_color,upper_type,upper_under,lower_color,lower_type,footwear,accessories,held,posture,action,action_class,reviewed,notes
+day1_1/person_1,day1_1/person_1,young man,short curly hair,,,black,t-shirt,,,,,smartwatch,black bottle,,drinking,drinking,,
+day1_1/person_2,day1_1/person_2,young man,,glasses,,dark grey,t-shirt,,grey,sweatpants,,,,seated,drinking,drinking,,
+day1_1/person_3,P05,young man,,glasses+beard,,light pink,button-up shirt,,black,jeans,,,black bottle,,drinking,drinking,,
+day1_1/person_4,day1_1/person_4,young woman,hair tied back,,,black,t-shirt,,light blue,jeans,,,,seated,talking,talking,,crop_flag=partial
+day1_1/person_5,P07,young woman,long dark hair,,,black,printed t-shirt,,blue,jeans,,laptop,,seated,talking,talking,,'seated at a desk with a laptop': desk dropped; laptop stored as accessory (not held)
+day1_1/person_6,day1_1/person_6,young man,,,,black,t-shirt,,,,,,,seated,talking on the phone,phone,,
+day1_1/person_7,day1_1/person_7,young woman,curly hair,glasses,,pink,t-shirt,,,,,,,,talking,talking,,crop_flag=tiny; 'to her friends' dropped
+day1_10/person_1,P07,young woman,long dark hair,,,black,t-shirt,,,,,,,seated,using a laptop,laptop / reading,,'typing on her laptop' -> using a laptop
+day1_10/person_2,P06,young woman,wavy hair,,,black,button-up blouse,,blue,jeans,,,,seated,reading a book,laptop / reading,,
+day1_3/person_1,P04,young woman,mauve hijab,,,maroon,long jacket,,grey,wide trousers,white sneakers,,,,drinking,drinking,,'drinking water' -> drinking
+day1_3/person_2,P03,young woman,long dark hair,,,dark brown,button-up shirt,,black,wide trousers,,,,standing with hands clasped,,talking,,AMBIGUOUS: action_class=talking but caption only says standing with hands clasped; action slot left empty
+day1_4/person_1,P06,young woman,long wavy hair,,,black,button-up shirt,,light blue,jeans,,,turquoise bowl,seated,eating,eating,,'eating from a turquoise bowl' -> eating + held bowl
+day1_5/person_1,P01,young woman,black hijab,,,yellow,blouse,,,jeans,,,,,fighting,fighting,,
+day1_5/person_2,day1_5/person_2,young woman,ponytail,,,black,t-shirt,,cream,wide trousers,,,,,fighting,fighting,,
+day1_5/person_3,P05,young man,,glasses+beard,,light pink,shirt,,,,,,,,watching a fight,watching fight,,crop_flag=partial
+day1_6/person_1,day1_6/person_1,young man,short hair,,,black,t-shirt,,,,,watch,,seated,reading papers,laptop / reading,,'reading a sheet of paper' -> reading papers
+day1_6/person_2,day1_6/person_2,young man,,,,white,graphic t-shirt,,,,,,,seated,talking,talking,,crop_flag=partial
+day1_6/person_3,day1_6/person_3,young man,,beard,,black,t-shirt,,,,,,,seated,talking;gesturing,talking,,
+day1_6/person_4,day1_6/person_4,young man,short hair,,,black,t-shirt,,,,,,,seated,looking around,standing / looking,,'by the window' dropped; action_class standing/looking but caption says seated
+day1_7/person_2,P01,young woman,black hijab,,,yellow,blouse,,blue,wide jeans,,,,,talking,talking,,
+day1_7/person_1,P02,young woman,patterned pink hijab,,,black,jacket,,blue,wide jeans,,,,,eating chips,eating,,
+day1_8/person_1,P17,young man,curly hair,glasses,,black,t-shirt,,olive,cargo pants,,,,,shaking hands,talking,,
+day1_8/person_2,P05,young man,,glasses+beard,,light pink,shirt,,black,trousers,,,,,talking,talking,,
+day1_8/person_3,P01,young woman,black hijab,glasses,,yellow,blouse,,,,,,,,talking,talking,,
+day1_8/person_4,P03,young woman,long dark hair,,,black,button-up shirt,,black,trousers,,,,,talking,talking,,
+day1_8/person_5,P02,young woman,patterned pink hijab,,,black,jacket,,,,,,,,talking,talking,,
+day1_8/person_6,P04,young woman,mauve hijab,,,maroon,long jacket,,,,,,,,talking,talking,,
+day2_11/person_1,day2_11/person_1,young man,,,,navy,t-shirt with a red logo,,grey,sweatpants,,,,,drinking,drinking,,
+day2_11/person_2,P08,young woman,long curly hair,,,white,t-shirt,,dark blue,wide jeans,,,,,drinking,drinking,,
+day2_12/person_1,day2_12/person_1,young man,curly hair,glasses,,black,printed t-shirt,,black,trousers,,,,,drinking,drinking,,
+day2_12/person_2,day2_12/person_2,young man,,glasses,,navy,t-shirt,,dark,jeans,,,black bottle,,drinking,drinking,,'navy blue' -> navy
+day2_13/person_1,day2_13/person_1,middle-aged man,,,,grey,button-up shirt,,,,,,,seated,using a laptop,laptop / reading,,'at a desk' dropped
+day2_13/person_2,P11,young woman,brown hijab,,,beige,blouse,,,jeans,,,,seated,talking,talking,,crop_flag=partial
+day2_14/person_1,day2_14/person_1,young man,,,,mint green,t-shirt,,black,trousers,,,,,talking on the phone,phone,,
+day2_14/person_2,P10,young woman,braid,,,grey,fitted t-shirt,,black,wide trousers,,,,,talking,talking,,
+day2_15/person_1,day2_15/person_1,young man,,,,light blue,t-shirt,,light grey,jeans,white sneakers,,,,reading papers,laptop / reading,,
+day2_15/person_2,P11,young woman,brown hijab,,,beige,blouse,,grey,wide jeans,,,,,reading,laptop / reading,,
+day2_16/person_1,day2_16/person_1,young man,,,,black,t-shirt,,black,trousers,,blue backpack,,,talking,talking,,
+day2_16/person_2,day2_16/person_2,young man,,,,black,t-shirt,,light grey,jeans,,,black jacket,standing,,standing / looking,,caption has no action beyond standing
+day2_17/person_1,P09,young woman,green cap,,,black,outfit,,,,,black shoulder bag,,,talking,talking,,cap stored in hair slot (headwear); 'all-black outfit' -> upper black outfit; lower not separately stated
+day2_17/person_2,P10,young woman,,,,grey,fitted t-shirt,,black,wide trousers,,black bag,,standing,,standing / looking,,caption has no action beyond standing
+day2_17/person_3,day2_17/person_3,young woman,long ponytail,,,black,t-shirt,,light blue,jeans,,,,arms crossed,talking,talking,,'arms crossed' stored as posture
+day2_18/person_1,P09,young woman,green cap,,,black,outfit,,,,,black shoulder bag,,,drinking,drinking,,cap stored in hair slot (headwear); 'all-black outfit'; 'drinking water' -> drinking
+day2_18/person_2,P08,young woman,long curly hair,,,white,t-shirt,,dark blue,wide jeans,,black bag,,,using a phone,phone,,
+day3_19/person_1,day3_19/person_1,young woman,,,,black,jacket,grey top,,,,,,seated,drinking,drinking,,crop_flag=partial
+day3_19/person_2,P14,young woman,curly hair,,,green,knit sweater,,,,,,,seated,eating,eating,,crop_flag=partial
+day3_19/person_3,P12,young woman,,,,white,open shirt,red top,,,,,,seated,using a phone,phone,,crop_flag=tiny; 'red top under an open white shirt' -> outer open white shirt over red top
+day3_19/person_4,P13,young man,,,,dark green,hoodie,,green,sweatpants,,,,standing,talking,talking,,
+day3_19/person_5,day3_19/person_5,young woman,black hijab,glasses,,black,top,,,,,,,seated,talking,talking,,
+day3_20/person_1,P12,young woman,,,,white,open shirt,red top,blue,jeans,,red shoulder bag,,,talking,talking,,'red top under an open white shirt' -> outer open white shirt over red top
+day3_20/person_2,P14,young woman,curly hair,,,green,knit sweater,,black,jeans,,,,,talking,talking,,
+day3_20/person_3,P13,young man,,,,dark green,hoodie,,green,sweatpants,,,,,using a phone,phone,,
+day3_21/person_1,day3_21/person_1,young woman,,,,black and white,tie-dye top,,black,wide jeans,,black bag,,,using a phone,phone,,
+day3_21/person_2,day3_21/person_2,young man,curly hair,glasses,,beige,t-shirt,,olive,cargo pants,,black backpack,,standing,,standing / looking,,caption has no action beyond standing
+day3_22/person_1,day3_22/person_1,man,,beard,,navy,t-shirt,,light blue,jeans,,,,,presenting at a whiteboard,presenting / teaching,,age not stated (man)
+day3_23/person_1,day3_23/person_1,older man,grey hair,,,light blue,shirt,,black,trousers,,,,,teaching at a board,presenting / teaching,,
+day3_23/person_2,day3_23/person_2,young man,curly hair,,,white,printed t-shirt,,,,,,,seated,listening,presenting / teaching,,AMBIGUOUS: action_class=presenting/teaching but caption says listening to the teacher
+day4_26/person_1,P28,young woman,hair clip,,,black,t-shirt,,light grey,wide sweatpants,,,,,eating chips,eating,,
+day4_26/person_2,day4_26/person_2,young woman,long dark hair,,,dark green,jacket,,black,jeans,,,,seated,using a phone,phone,,
+day4_27/person_1,P18,young woman,long dark hair,,,dark,long-sleeve top,,black,wide jeans,,,,,using a phone,phone,,
+day4_27/person_2,P15,young woman,white hijab,,,pink,striped shirt,,grey,wide jeans,,,,,looking in the mirror,standing / looking,,
+day4_27/person_3,P16,young man,curly hair,,,black,denim jacket,white t-shirt,black,sweatpants,,,,,using a phone,phone,,
+day4_28/person_1,P17,young man,curly hair,glasses,,black,graphic t-shirt,,olive,cargo pants,,,,,dancing,dancing,,
+day4_28/person_2,P16,young man,curly hair,,,black,denim jacket,white t-shirt,black,sweatpants,,,,,dancing,dancing,,
+day4_29/person_1,P15,young woman,white hijab,,,pink,striped shirt,,grey,wide jeans,,,,,decorating the wall,standing / looking,,action_class standing/looking but caption says decorating the wall
+day4_29/person_2,P16,young man,curly hair,,,black,denim jacket,,black,trousers,,,,,talking,talking,,'by the signature wall' dropped
+day4_29/person_3,P18,young woman,long dark hair,,,grey,long-sleeve top,,black,jeans,,,,,talking,talking,,'by the signature wall' dropped
+day4_30/person_1,day4_30/person_1,young woman,,,,black,outfit,,,,,brown tote bag,,,talking,talking,,'all-black outfit'; lower not separately stated
+day4_30/person_2,day4_30/person_2,young woman,patterned hijab,,,white,shirt,,light blue,jeans,,,laptop,,talking,talking,,hijab colour not stated
+day4_31/person_1,P17,young man,curly hair,glasses,,black,graphic t-shirt,,olive,cargo pants,,,,,talking on the phone,phone,,
+day4_31/person_2,P23,young man,,,,grey,sleeveless top,black long-sleeve shirt,black,jeans,,,,,looking at a phone,phone,,'with his friend' dropped
+day4_31/person_3,day4_31/person_3,young man,,,heavy-set,olive,t-shirt,,black,jeans,,,,,looking at a phone,phone,,'with his friend' dropped
+day4_32/person_1,P22,young woman,white hijab,,,light blue,long denim dress,,,,,,,,talking,talking,,dress stored in upper slot; lower not applicable
+day4_32/person_2,P19,young woman,long dark hair,,,maroon,printed sweatshirt,,grey,wide trousers,,,,,talking,talking,,
+day4_32/person_3,P21,young woman,brown hijab,,,brown,shirt-jacket,,blue,jeans,,,,,using a phone,phone,,
+day4_32/person_4,P20,young woman,patterned white hijab,,,lime yellow,blouse,,grey,long skirt,,,,,using a phone,phone,,
+day4_33/person_1,day4_33/person_1,young woman,dark hair,,,white,t-shirt,,dark navy,jeans,,,,,drinking;talking,drinking,,'drinking water' -> drinking
+day4_33/person_2,day4_33/person_2,young man,curly hair,,,white,printed t-shirt,,black,jeans,,,,,reading papers;talking,laptop / reading,,
+day4_34/person_1,P19,young woman,long dark hair,,,maroon,printed sweatshirt,,grey,wide trousers,,,,,falling,falling,,
+day4_34/person_2,P20,young woman,white hijab,,,lime yellow,blouse,,grey,long skirt,,,,standing,,standing / looking,,"caption has no action beyond standing; caption_v2 says white hijab (no pattern), unlike day4_32/person_4"
+day4_34/person_3,P21,young woman,brown hijab,,,brown,shirt-jacket,,blue,jeans,,,,,using a phone,phone,,
+day4_34/person_4,P22,young woman,white hijab,,,light blue,long denim dress,,,,,black handbag,,standing,,standing / looking,,dress stored in upper slot; caption has no action beyond standing
+day4_35/person_1,P18,young woman,long dark hair,,,grey,long-sleeve top,,dark,jeans,,,,,talking;looking at a painting,talking,,crop_flag=partial
+day4_35/person_2,P28,young woman,hair clip,,,black,jacket,,light grey,wide sweatpants,,,,,talking;looking at a painting,talking,,
+day4_35/person_3,day4_35/person_3,woman,white hijab,,,,leopard-print shirt,,black,trousers,,,laptop,,using a phone;talking,phone,,age not stated (woman); pattern without colour
+day4_35/person_4,day4_35/person_4,man,,,,light pink,sweatshirt,,,jeans,,black shoulder bag,,,looking at a phone;talking,phone,,age not stated (man); looking at the woman's phone
+day4_36/person_1,P24,man,,glasses+beard,,orange,polo shirt,,dark,jeans,,black backpack,,standing,,standing / looking,,age not stated (man); caption has no action beyond standing
+day4_37/person_1,P24,man,,glasses+beard,,orange,polo shirt,,dark,jeans,,,,leaning on the wall,using a phone,phone,,crop_flag=empty_frames; age not stated (man)
+day4_37/person_2,day4_37/person_2,young man,,,,navy,long-sleeve shirt,,black,jeans,,,,,fighting,fighting,,
+day4_37/person_3,P25,young man,,,,white,t-shirt,,blue,jeans,,black backpack,,,fighting,fighting,,
+day4_38/person_1,P24,man,,glasses+beard,,orange,polo shirt,,dark,jeans,,,,leaning on the wall,using a phone,phone,,age not stated (man)
+day4_38/person_2,P25,young man,,,,white,t-shirt,,blue,jeans,,,,,fighting,fighting,,
+day4_38/person_3,P17,young man,curly hair,glasses,,black,graphic t-shirt,,olive,cargo pants,,,,,fighting,fighting,,
+day4_39/person_1,day4_39/person_1,young man,,glasses,,cream,short-sleeve shirt,,blue,jeans,,,,seated,using a phone,laptop / reading,,AMBIGUOUS: action_class=laptop/reading but caption says on his phone
+day4_39/person_2,day4_39/person_2,young woman,patterned beige hijab,,,light blue,jacket,,,,,,,seated,using a laptop,laptop / reading,,
+day4_40/person_1,day4_40/person_1,young man,,,,maroon,polo shirt,,grey,trousers,,black backpack,,standing,,standing / looking,,caption has no action beyond standing
+day4_40/person_2,day4_40/person_2,young man,,glasses,,black,t-shirt,,blue,jeans,,black backpack,,,talking,talking,,
+day4_40/person_3,day4_40/person_3,young man,,,,light grey,hoodie,,black,trousers,,grey backpack,,,talking,talking,,
+day4_41/person_1,P17,young man,curly hair,glasses,,black,graphic t-shirt,,olive,cargo pants,,,,,fighting,fighting,,crop_flag=id_switch
+day4_41/person_2,day4_41/person_2,man,,,heavy-set,white,t-shirt,,blue,jeans,,,,,fighting,fighting,,age not stated (man)
+day4_41/person_3,P19,young woman,long dark hair,,,maroon,sweatshirt,,,,,,,,watching a fight,watching fight,,crop_flag=occluded; 'by the wall' dropped
+day4_42/person_1,P17,young man,curly hair,glasses,,black,t-shirt,,olive,cargo pants,,,,,fighting,fighting,,
+day4_42/person_2,P23,young man,,,,grey,sleeveless top,black long-sleeve shirt,black,trousers,,,,,fighting,fighting,,
+day5_43/person_1,day5_43/person_1,young woman,ponytail,,,black,jacket,red patterned t-shirt,black,jeans,,,,,using a phone,phone,,
+day5_43/person_4,day5_43/person_4,young man,,beard,,blue,plaid flannel shirt,,grey,sweatpants,,,,,using a phone,phone,,
+day5_43/person_2,day5_43/person_2,young woman,long dark hair,,,grey,cardigan,white t-shirt,light blue,jeans,,,,,shaking hands,talking,,caption lists 'a grey cardigan and a white t-shirt' -> stored as cardigan over t-shirt
+day5_43/person_3,day5_43/person_3,young woman,long dark hair,,,light pink,t-shirt,,grey,wide trousers,,black bag,,,shaking hands,talking,,crop_flag=occluded
+day5_43/person_5,P26,young woman,patterned brown hijab,,,beige,jacket,,grey,long skirt,,,,standing,,standing / looking,,crop_flag=occluded; caption has no action beyond standing
+day5_43/person_6,P27,young woman,long dark hair,,,black,t-shirt,,,,,black shoulder bag,,standing,,standing / looking,,crop_flag=partial; caption has no action beyond standing
+day5_44/person_1,P26,young woman,patterned brown hijab,,,beige,jacket,,grey,long skirt,,,,,talking,talking,,
+day5_44/person_2,day5_44/person_2,young woman,black hijab,,,dark,denim jacket,,black,long skirt,,,,,drinking,drinking,,'drinking water' -> drinking
+day5_44/person_3,day5_44/person_3,young woman,black hijab,,,green,blouse,,black,wide trousers,,,,,using a phone,phone,,
+day5_44/person_4,P27,young woman,long dark hair,,,black,t-shirt,,,,,black shoulder bag,,,drinking,drinking,,'drinking water' -> drinking
+day5_49/person_1,day5_49/person_1,young woman,mauve hijab,,,pink,oversized shirt,,blue,jeans,,,,,talking,talking,,
+day5_49/person_2,day5_49/person_2,young woman,navy hijab,,,navy and white,floral blouse,,blue,jeans,,,,,talking,talking,,
+day5_49/person_3,day5_49/person_3,young man,curly hair,,,white,t-shirt,,,,,black backpack,,,talking,talking,,
+day5_50/person_1,day5_50/person_1,young man,,,,white,printed shirt,,white,trousers,,,,,using a phone,phone,,
+day5_50/person_2,day5_50/person_2,young man,,,,black,hoodie,,black,trousers,,,,walking,,walking,,walking stored as posture
+day5_50/person_3,day5_50/person_3,young man,,beard,,black and white,zip jacket,,black,trousers,,,,walking,,walking,,walking stored as posture
+day5_50/person_4,day5_50/person_4,young man,,,,white,graphic t-shirt,,light blue,jeans,,,,,using a phone,phone,,
+day5_51/person_3,day5_51/person_3,young woman,beige hijab,,,white,top,,dark,jeans,,beige handbag,,,talking,talking,,
+day5_51/person_1,day5_51/person_1,young woman,black hijab,glasses,,maroon,shirt,,grey,wide jeans,,,,,using a phone,phone,,
+day5_51/person_2,day5_51/person_2,young man,,,,black,polo shirt,,light grey,trousers,,,,,talking,talking,,
+day5_52/person_1,day5_52/person_1,young man,,,,olive,zip hoodie,white t-shirt,light blue,jeans,,,,,drinking,drinking,,'drinking water' -> drinking
+day5_52/person_2,day5_52/person_2,young man,,glasses,,maroon,printed t-shirt,,black,sweatpants,,,,,talking,talking,,
+day5_52/person_3,day5_52/person_3,young man,,,,dark navy,t-shirt,,cream,trousers,,blue backpack,,,talking,talking,,
+day5_52/person_4,day5_52/person_4,young man,,beard,,white,printed t-shirt,,black,sweatpants,,,,,using a phone,phone,,
+day5_53/person_1,day5_53/person_1,young woman,beige hijab,,,white,long cardigan,,dark,wide jeans,,,,,playing,playing,,
+day5_53/person_2,day5_53/person_2,young woman,long dark hair,,,light pink,t-shirt,,dark grey,jeans,,,,seated,playing,playing,,

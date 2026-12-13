@@ -133,6 +133,73 @@ def split_type(dataset: str) -> str:
     return "other"
 
 
+def protocol_windows(gallery, pad_cache, fit: str = "protocol", max_frames: int | None = None):
+    """Protocol gallery: decode, sliding windows and fit for every tracklet.
+
+    Returns ``(flat_windows, counts, gallery_pids)``; ``counts[i]`` = windows of tracklet ``i``.
+    ``max_frames`` overrides the protocol cap (analysis ablations only; None = protocol).
+    """
+
+    from shawaf_vlm.eval_loop import _prepare_window_gallery
+
+    g = protocol.load_protocol()["gallery"]
+    groups, gpids, _ = _prepare_window_gallery(
+        gallery, window=int(g["window"]), stride=int(g["stride"]), sample_fps=float(g["sample_fps"]),
+        max_frames=int(g["max_frames"]) if max_frames is None else int(max_frames), select=str(g["select"]),
+    )
+    flat, counts = [], []
+    for windows in groups:
+        counts.append(len(windows))
+        flat.extend(windows)
+    flat = protocol.apply_fit_to_windows(flat, pad_cache, None if fit == "protocol" else fit)
+    return flat, counts, gpids
+
+
+def query_sets(dataset: str, splits, captions_file=None):
+    """Protocol query sets of one dataset -> ``(caption_sets, alexandria_caption_table_or_None)``.
+
+    Alexandria: audited captions (``v2``) + action-gap sets; every other set: ``default``.
+    """
+
+    proto = protocol.load_protocol()
+    caption_sets: dict[str, object] = {}
+    table = None
+    if dataset.startswith("alexandria"):
+        from shawaf_vlm.data.alexandria_captions import apply_captions, load_caption_table
+
+        table = load_caption_table(captions_file)
+        for version in proto["alexandria_captions"]:
+            caption_sets[version] = apply_captions(splits, table, version)
+        if "v2" in caption_sets and proto.get("action_gap", {}).get("alexandria"):
+            caption_sets.update(action_gap_sets(splits, caption_sets["v2"]))
+    else:
+        caption_sets["default"] = splits
+    return caption_sets, table
+
+
+def positive_levels(q_tracks, qpids, g_tracks, gpids, table):
+    """Protocol positives per query -> ``(levels, keep)``.
+
+    Alexandria (``table`` given): ``tracklet`` (own tracklet) and ``person`` (same real person).
+    Otherwise ``tracklet`` = every gallery item with the query's person_id; queries without
+    any gallery positive are dropped and ``keep`` lists the surviving query indices
+    (``keep`` is None when nothing was dropped).
+    """
+
+    if table is not None:
+        from shawaf_vlm.data.alexandria_captions import tracklet_and_person_positives
+
+        return dict(zip(("tracklet", "person"), tracklet_and_person_positives(q_tracks, g_tracks, table))), None
+    index: dict[int, set[int]] = {}
+    for j, pid in enumerate(gpids):
+        index.setdefault(int(pid), set()).add(j)
+    levels = {"tracklet": [index.get(int(p), set()) for p in qpids]}
+    keep = [i for i, pos in enumerate(levels["tracklet"]) if pos]
+    if len(keep) == len(qpids):
+        return levels, None
+    return {"tracklet": [levels["tracklet"][i] for i in keep]}, keep
+
+
 class _Grouped:
     """Window features of every gallery tracklet as one matrix + owner offsets."""
 
@@ -180,23 +247,13 @@ def _gpu() -> dict:
 def evaluate_dataset(encoder, model_key: str, dataset: str, args, run: dict) -> dict:
     import torch
 
-    from shawaf_vlm.eval_loop import _prepare_window_gallery
     from shawaf_vlm.query_text import encode_queries
     from shawaf_vlm.retrieval.datasets import load_splits
 
     proto = protocol.load_protocol()
-    g = proto["gallery"]
     splits = load_splits(dataset, download=args.download)
     t0 = time.perf_counter()
-    groups, gpids, _ = _prepare_window_gallery(
-        splits.gallery, window=int(g["window"]), stride=int(g["stride"]), sample_fps=float(g["sample_fps"]),
-        max_frames=int(g["max_frames"]), select=str(g["select"]),
-    )
-    flat, counts = [], []
-    for windows in groups:
-        counts.append(len(windows))
-        flat.extend(windows)
-    flat = protocol.apply_fit_to_windows(flat, args.pad_cache, None if args.fit == "protocol" else args.fit)
+    flat, counts, gpids = protocol_windows(splits.gallery, args.pad_cache, args.fit)
     decode_s = time.perf_counter() - t0
     frames = len({str(p) for w in flat for p in w})
     batch = MODEL_BATCH.get(model_key, 8)
@@ -214,18 +271,7 @@ def evaluate_dataset(encoder, model_key: str, dataset: str, args, run: dict) -> 
         raise RuntimeError(f"{len(g_tracks) - len(counts)} gallery tracklets produced no frames")
     gpids = np.asarray(gpids)
 
-    caption_sets: dict[str, object] = {}
-    table = None
-    if dataset.startswith("alexandria"):
-        from shawaf_vlm.data.alexandria_captions import apply_captions, load_caption_table
-
-        table = load_caption_table(args.captions_file)
-        for version in proto["alexandria_captions"]:
-            caption_sets[version] = apply_captions(splits, table, version)
-        if "v2" in caption_sets and proto.get("action_gap", {}).get("alexandria"):
-            caption_sets.update(action_gap_sets(splits, caption_sets["v2"]))
-    else:
-        caption_sets["default"] = splits
+    caption_sets, table = query_sets(dataset, splits, args.captions_file)
 
     pools = [proto["pool"], *proto.get("ablation_pools", [])]
     alpha_gl = float(proto.get("global_local_alpha", 0.5))
@@ -245,21 +291,11 @@ def evaluate_dataset(encoder, model_key: str, dataset: str, args, run: dict) -> 
         q_tracks = [q.track_id for q in sp.query]
         qids = [f"{i}:{t}" for i, t in enumerate(q_tracks)]
         qpids = np.asarray([int(q.person_id) for q in sp.query])
-        if table is not None:
-            from shawaf_vlm.data.alexandria_captions import tracklet_and_person_positives
-
-            levels = dict(zip(("tracklet", "person"), tracklet_and_person_positives(q_tracks, g_tracks, table)))
-        else:
-            index: dict[int, set[int]] = {}
-            for j, pid in enumerate(gpids):
-                index.setdefault(int(pid), set()).add(j)
-            levels = {"tracklet": [index.get(int(p), set()) for p in qpids]}
-            keep = [i for i, pos in enumerate(levels["tracklet"]) if pos]
-            if len(keep) != len(qpids):
-                print(f"{dataset}: {len(qpids) - len(keep)} queries without a gallery positive dropped", flush=True)
-                text = text[keep]
-                qids = [qids[i] for i in keep]
-                levels = {"tracklet": [levels["tracklet"][i] for i in keep]}
+        levels, keep = positive_levels(q_tracks, qpids, g_tracks, gpids, table)
+        if keep is not None:
+            print(f"{dataset}: {len(qpids) - len(keep)} queries without a gallery positive dropped", flush=True)
+            text = text[keep]
+            qids = [qids[i] for i in keep]
         per_pool = {}
         for pool in pools:
             per_pool[pool] = {}
