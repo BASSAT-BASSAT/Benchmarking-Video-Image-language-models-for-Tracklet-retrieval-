@@ -179,6 +179,10 @@ def push_results(local_dir, rel_dir, message, patterns=("*.json", "*.csv", "*.md
         print("push skipped: no GITHUB_TOKEN secret; files are in", local_dir)
         return False
     assert RESULTS_BRANCH != "main"
+    if not Path(local_dir).is_dir() or not any(
+            f for pattern in patterns for f in Path(local_dir).rglob(pattern)):
+        print("push skipped: no result files in", local_dir)
+        return False
     for attempt in range(3):
         try:
             work = _checkout_results(WORK / "_results_push")
@@ -299,8 +303,11 @@ def run_sharded(jobs, python=sys.executable, on_done=None):
                 code_ = subprocess.call([str(python), *map(str, argv)], cwd=str(ROOT), env=env,
                                         stdout=fh, stderr=subprocess.STDOUT)
             ok = code_ == 0
-            tail = [l for l in log.read_text(encoding="utf-8", errors="replace").splitlines()
+            lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
+            tail = [l for l in lines
                     if l.strip().startswith(("R1", "FAILED", "==")) or " R1 " in l][-6:]
+            if not ok:  # show why: the last lines hold the traceback
+                tail += ["--- log tail: " + str(log)] + [l for l in lines if l.strip()][-12:]
             with lock:
                 print(f"[gpu{gpu}] {'ok ' if ok else 'ERR'} {label} ({(time.time() - t0) / 60:.1f} min)", flush=True)
                 for l in tail:

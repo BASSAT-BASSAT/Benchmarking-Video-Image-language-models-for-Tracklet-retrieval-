@@ -85,9 +85,9 @@ RUN_ID = None               # None = <family>_<UTC date>; reuse an id to resume 
 
 FAMILY_DEFAULTS = {{
     # batch = clips (or crops) per GPU; IV2 items are 8-frame clips, so batches are small and SYNTH is off.
-    "pe_core_b16":   dict(batch_per_gpu=128, lr=2e-4, epochs=15, grad_checkpoint=False, synth=20000,
+    "pe_core_b16":   dict(batch_per_gpu=128, lr=2e-4, epochs=15, grad_checkpoint=True,  synth=20000,
                           hico=20000, ava=20000, prune=True,  compress=True),
-    "mobileclip2_b": dict(batch_per_gpu=128, lr=2e-4, epochs=15, grad_checkpoint=False, synth=20000,
+    "mobileclip2_b": dict(batch_per_gpu=128, lr=2e-4, epochs=15, grad_checkpoint=True,  synth=20000,
                           hico=20000, ava=20000, prune=False, compress=True),
     "internvideo2":  dict(batch_per_gpu=8,   lr=1e-4, epochs=5,  grad_checkpoint=True,  synth=0,
                           hico=5000,  ava=5000,  prune=False, compress=False),
@@ -194,7 +194,7 @@ if not (TRAIN_DIR / "best.pt").is_file():
     script = ROOT / "scripts" / "train_pe_finetune.py"
     launch = ([sys.executable, "-m", "torch.distributed.run", "--standalone", f"--nproc_per_node={N_GPUS}"]
               if N_GPUS > 1 else [sys.executable]) + [str(script), "--config", str(cfg_path)]
-    env = dict(os.environ, PYTHONUNBUFFERED="1", TOKENIZERS_PARALLELISM="false", OMP_NUM_THREADS="2")
+    env = dict(os.environ, PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True", PYTHONUNBUFFERED="1", TOKENIZERS_PARALLELISM="false", OMP_NUM_THREADS="2")
     t0 = time.time()
     proc = subprocess.Popen(launch, cwd=str(ROOT), env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                             text=True, bufsize=1)

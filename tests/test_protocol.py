@@ -93,3 +93,39 @@ def test_jina_prefixes_protocol_instruction(custom_protocol: dict) -> None:
 def test_stamp_records_version(custom_protocol: dict) -> None:
     out = protocol.stamp({"x": 1})
     assert out["protocol_version"] == "test-9.9"
+
+
+def test_letterbox_concurrent_writers_do_not_collide(tmp_path: Path) -> None:
+    """Two GPU workers share the pad cache; both padding one crop must succeed."""
+
+    from concurrent.futures import ThreadPoolExecutor
+
+    from PIL import Image
+
+    src = tmp_path / "crop.png"
+    Image.new("RGB", (32, 64), (200, 10, 10)).save(src)
+    cache = tmp_path / "cache"
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        outs = list(pool.map(lambda _: protocol.letterbox_frame(src, cache, (127, 127, 127)), range(32)))
+    assert len(set(outs)) == 1 and outs[0].is_file()
+    with Image.open(outs[0]) as image:
+        assert image.size == (64, 64)
+    assert not list(cache.rglob("*.tmp.png"))
+
+
+def test_tvpreid_partial_root_downloads_missing_subset(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A root holding only prid must not stop ilids from being fetched."""
+
+    from shawaf_vlm.data import tvpreid
+
+    partial = tmp_path / "partial"
+    (partial / "metadata").mkdir(parents=True)
+    (partial / "metadata" / "prid-test.jsonl").write_text("", encoding="utf-8")
+    full = tmp_path / "full"
+    calls = []
+    monkeypatch.setattr(tvpreid, "discover_local_tvpreid", lambda: partial)
+    monkeypatch.setattr(tvpreid, "download_tvpreid", lambda **kw: calls.append(kw["configs"]) or full)
+    monkeypatch.setattr(tvpreid, "load_tvpreid_from_root", lambda root, config, split: (root, config))
+    assert tvpreid.load_tvpreid("ilids") == (full, "ilids")
+    assert calls == [("ilids",)]
+    assert tvpreid.load_tvpreid("prid") == (partial, "prid")

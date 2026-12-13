@@ -110,9 +110,21 @@ def letterbox_frame(src: Path, cache_dir: Path, fill: tuple[int, int, int]) -> P
     side = max(w, h)
     canvas = Image.new("RGB", (side, side), tuple(fill))
     canvas.paste(rgb, ((side - w) // 2, (side - h) // 2))
-    tmp = out.with_suffix(".tmp.png")
-    canvas.save(tmp, format="PNG")
-    os.replace(tmp, out)
+    # Unique temp name: several eval processes (one per GPU) share this cache and
+    # may pad the same crop at once; os.replace keeps the final file atomic.
+    import uuid
+
+    tmp = out.with_name(f"{key}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp.png")
+    try:
+        canvas.save(tmp, format="PNG")
+        try:
+            os.replace(tmp, out)
+        except PermissionError:  # Windows: another writer holds ``out`` open, so it already exists
+            if not out.is_file():
+                raise
+    finally:
+        if tmp.exists():
+            tmp.unlink(missing_ok=True)
     return out
 
 

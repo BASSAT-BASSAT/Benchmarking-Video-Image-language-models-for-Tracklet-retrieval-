@@ -644,6 +644,11 @@ def _build_trainable_pe(config: FinetuneConfig, device: str, log=print):
     if config.grad_checkpoint and config.base_key == "internvideo2":
         n = families.enable_internvideo2_grad_checkpoint(model)
         log(f"gradient checkpointing on {n} InternVideo2 vision blocks", flush=True)
+    elif config.grad_checkpoint and hasattr(model, "set_grad_checkpointing"):
+        # open_clip: checkpoints both the vision and the text transformer.
+        # Same maths, less activation memory; keeps the global batch (and so the negatives) unchanged.
+        model.set_grad_checkpointing(True)
+        log("gradient checkpointing on vision + text towers", flush=True)
     elif config.grad_checkpoint and hasattr(model, "visual"):
         visual = model.visual
         if hasattr(visual, "set_grad_checkpointing"):

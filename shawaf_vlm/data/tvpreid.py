@@ -75,6 +75,8 @@ def load_tvpreid(
     snapshot = Path(root) if root is not None else None
     if snapshot is None:
         snapshot = discover_local_tvpreid()
+    if snapshot is not None and not (snapshot / "metadata" / f"{config}-{split}.jsonl").is_file():
+        snapshot = None  # root has other subsets only (e.g. prid); fetch this one
     if snapshot is None:
         snapshot = download_tvpreid(
             repo_id=repo_id,
