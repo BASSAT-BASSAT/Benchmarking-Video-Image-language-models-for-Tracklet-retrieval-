@@ -1,0 +1,29 @@
+person_id,confidence,tracklets
+P01,high,day1_5/person_1 day1_7/person_2 day1_8/person_3
+P02,high,day1_7/person_1 day1_8/person_5
+P03,high,day1_3/person_2 day1_8/person_4
+P04,medium,day1_3/person_1 day1_8/person_6
+P05,high,day1_1/person_3 day1_5/person_3 day1_8/person_2
+P06,medium,day1_4/person_1 day1_10/person_2
+P07,medium,day1_1/person_5 day1_10/person_1
+P08,high,day2_11/person_2 day2_18/person_2
+P09,high,day2_17/person_1 day2_18/person_1
+P10,high,day2_14/person_2 day2_17/person_2
+P11,high,day2_13/person_2 day2_15/person_2
+P12,high,day3_19/person_3 day3_20/person_1
+P13,high,day3_19/person_4 day3_20/person_3
+P14,high,day3_19/person_2 day3_20/person_2
+P15,high,day4_27/person_2 day4_29/person_1
+P16,high,day4_27/person_3 day4_28/person_2 day4_29/person_2
+P17,high,day4_28/person_1 day4_31/person_1 day4_38/person_3 day4_41/person_1 day4_42/person_1 day1_8/person_1
+P18,medium,day4_27/person_1 day4_29/person_3 day4_35/person_1
+P19,high,day4_32/person_2 day4_34/person_1 day4_41/person_3
+P20,high,day4_32/person_4 day4_34/person_2
+P21,high,day4_32/person_3 day4_34/person_3
+P22,high,day4_32/person_1 day4_34/person_4
+P23,high,day4_31/person_2 day4_42/person_2
+P24,high,day4_36/person_1 day4_37/person_1 day4_38/person_1
+P25,medium,day4_37/person_3 day4_38/person_2
+P26,high,day5_43/person_5 day5_44/person_1
+P27,medium,day5_43/person_6 day5_44/person_4
+P28,medium,day4_26/person_1 day4_35/person_2
