@@ -183,17 +183,21 @@ class Qwen3VLEmbeddingEncoder:
         content: list[dict[str, Any]] = []
         video = item.get("video")
         if video:
-            ordered = [Path(path).resolve().as_uri() for path in video]
-            if len(ordered) > self.max_frames:
-                indices = np.linspace(0, len(ordered) - 1, self.max_frames, dtype=int)
-                ordered = [ordered[int(index)] for index in indices]
-            content.append(
-                {
-                    "type": "video",
-                    "video": ordered,
-                    "total_pixels": QWEN3_TOTAL_PIXELS,
-                }
-            )
+            paths = [Path(path).resolve() for path in video]
+            if len(paths) > self.max_frames:
+                indices = np.linspace(0, len(paths) - 1, self.max_frames, dtype=int)
+                paths = [paths[int(index)] for index in indices]
+            element: dict[str, Any] = {
+                "type": "video",
+                "video": [path.as_uri() for path in paths],
+                "total_pixels": QWEN3_TOTAL_PIXELS,
+            }
+            common = _common_frame_size(paths)
+            if common is not None:
+                # Frames of one tracklet differ in size (e.g. Alexandria crops): qwen-vl-utils
+                # resizes each frame on its own and then cannot stack them, so give one size.
+                element["resized_height"], element["resized_width"] = common
+            content.append(element)
         text = item.get("text")
         if text is not None:
             content.append({"type": "text", "text": str(text)})
@@ -260,3 +264,17 @@ class Qwen3VLEmbeddingEncoder:
         columns = attention_mask.shape[1] - last_one - 1
         rows = torch.arange(hidden_state.shape[0], device=hidden_state.device)
         return hidden_state[rows, columns]
+
+
+def _common_frame_size(paths: list[Path]) -> tuple[int, int] | None:
+    """None when every frame has the same size; else the smallest height and width."""
+
+    from PIL import Image
+
+    sizes = set()
+    for path in paths:
+        with Image.open(path) as image:
+            sizes.add(image.size)
+    if len(sizes) <= 1:
+        return None
+    return min(h for _, h in sizes), min(w for w, _ in sizes)

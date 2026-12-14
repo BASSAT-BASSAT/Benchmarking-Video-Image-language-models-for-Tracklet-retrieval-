@@ -555,6 +555,11 @@ class InternVideo2S2Encoder:
         import torch
         import torch.nn.functional as F
 
+        if len(paths) != NUM_FRAMES:
+            # The 1B Stage-2 tower has a 4-frame temporal position embedding; protocol windows
+            # are 8 frames, so take 4 evenly spaced frames (first and last kept).
+            idx = np.linspace(0, len(paths) - 1, NUM_FRAMES).round().astype(int)
+            paths = [paths[int(i)] for i in idx]
         frames = frames_to_uint8_tchw(paths, size=224).float() / 255.0
         frames = F.interpolate(
             frames,
