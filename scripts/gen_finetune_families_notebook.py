@@ -82,6 +82,7 @@ REPO_SLUG = "{REPO_SLUG}"
 REPO_BRANCH = "{REPO_BRANCH}"
 EXPECTED_VERSION = "{version}"
 RUN_ID = None               # None = <family>_<UTC date>; reuse an id to resume a run
+FINISH_FROM_HUB = False     # True (with RUN_ID): take best.pt from the Hub, skip training, run only what is missing
 
 FAMILY_DEFAULTS = {{
     # batch = clips (or crops) per GPU; IV2 items are 8-frame clips, so batches are small and SYNTH is off.
@@ -96,6 +97,9 @@ FAMILY_DEFAULTS = {{
 assert FAMILY in FAMILY_DEFAULTS, FAMILY
 CFG = dict(FAMILY_DEFAULTS[FAMILY])
 CFG.update({{}})            # per-run overrides, e.g. {{"epochs": 3}}
+if FINISH_FROM_HUB:         # only the WiSE val sources are needed (calibration / pruning scan)
+    assert RUN_ID, "FINISH_FROM_HUB needs the RUN_ID of the finished run"
+    CFG.update(synth=0, hico=0, ava=0)
 
 LORA_RANK = 16
 LORA_MLP = True
@@ -104,7 +108,7 @@ ITC_WEIGHT, SDM_WEIGHT = 1.0, 1.0
 SHORT_CAPTION_PROB = 0.3
 WARMUP_STEPS = 300
 EARLY_STOP_PATIENCE = 3
-USE_CUHK, USE_ICFG = True, True
+USE_CUHK, USE_ICFG = (False, False) if FINISH_FROM_HUB else (True, True)
 AVA_VIDEOS = 40
 TVPREID = dict(sample_fps=8.0, max_frames=64, window=8, stride=4)
 MAX_STEPS = None            # e.g. 30 for a smoke run
@@ -189,8 +193,16 @@ cfg = dict(
     log_every=25, save_every_epoch=False, save_optimizer=False,
 )
 cfg_path = TRAIN_DIR / "train_config.json"
-cfg_path.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
 TRAIN_WALL_S = None
+if FINISH_FROM_HUB and not (TRAIN_DIR / "best.pt").is_file():
+    from huggingface_hub import HfApi, hf_hub_download
+
+    _repo = f"{HfApi(token=HF_TOKEN).whoami()['name']}/{INFO.hub_repo_name}"
+    for _name in ("best.pt", "history.json", "train_config.json"):
+        hf_hub_download(repo_id=_repo, filename=_name, local_dir=str(TRAIN_DIR), token=HF_TOKEN)
+    print("finished run: best.pt from https://huggingface.co/" + _repo)
+if not FINISH_FROM_HUB:
+    cfg_path.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
 if not (TRAIN_DIR / "best.pt").is_file():
     script = ROOT / "scripts" / "train_pe_finetune.py"
     launch = ([sys.executable, "-m", "torch.distributed.run", "--standalone", f"--nproc_per_node={N_GPUS}"]
@@ -212,29 +224,35 @@ assert (TRAIN_DIR / "best.pt").is_file(), "no best.pt: no epoch beat zero-shot v
         md("## 5. Training record (val curve, GPU-hours, peak VRAM)"),
         code('''
 history = json.loads((TRAIN_DIR / "history.json").read_text(encoding="utf-8"))
-prev = RUN_DIR / "training.json"
-old = json.loads(prev.read_text(encoding="utf-8")) if prev.is_file() else {}
-train_s = sum(float(r.get("seconds", 0)) for r in history if r.get("epoch", 0) >= 0)
-training = {
-    "family": FAMILY, "run_id": RUN_ID, "kind": "training", "gpu": GPU_NAME, "gpus": N_GPUS,
-    "protocol_version": PROTOCOL["version"], "config": cfg,
-    "val_curve": [{k: r.get(k) for k in ("epoch", "train_loss", "val_r1", "val_r5", "val_map", "seconds",
-                                         "train_peak_mem_mb")} for r in history],
-    "best_epoch": max(history, key=lambda r: r.get("val_r1", -1))["epoch"],
-    "train_wall_s": TRAIN_WALL_S or old.get("train_wall_s") or train_s,
-    "peak_vram_mb": max((r.get("train_peak_mem_mb") or 0) for r in history) or None,
-}
-training["train_gpu_hours"] = round(training["train_wall_s"] * N_GPUS / 3600, 3)
-prev.write_text(json.dumps(training, indent=2), encoding="utf-8")
-for r in training["val_curve"]:
-    print(r)
-print("GPU-hours", training["train_gpu_hours"], "| peak VRAM MB", training["peak_vram_mb"])
-push_results(RUN_DIR, RESULTS_REL, f"{FAMILY} {RUN_ID}: training record")
+if FINISH_FROM_HUB and (RUN_DIR / "training.json").is_file():
+    print("training record already on kaggle-results; kept as is")
+else:
+    history = json.loads((TRAIN_DIR / "history.json").read_text(encoding="utf-8"))
+    prev = RUN_DIR / "training.json"
+    old = json.loads(prev.read_text(encoding="utf-8")) if prev.is_file() else {}
+    train_s = sum(float(r.get("seconds", 0)) for r in history if r.get("epoch", 0) >= 0)
+    training = {
+        "family": FAMILY, "run_id": RUN_ID, "kind": "training", "gpu": GPU_NAME, "gpus": N_GPUS,
+        "protocol_version": PROTOCOL["version"], "config": cfg,
+        "val_curve": [{k: r.get(k) for k in ("epoch", "train_loss", "val_r1", "val_r5", "val_map", "seconds",
+                                             "train_peak_mem_mb")} for r in history],
+        "best_epoch": max(history, key=lambda r: r.get("val_r1", -1))["epoch"],
+        "train_wall_s": TRAIN_WALL_S or old.get("train_wall_s") or train_s,
+        "peak_vram_mb": max((r.get("train_peak_mem_mb") or 0) for r in history) or None,
+    }
+    training["train_gpu_hours"] = round(training["train_wall_s"] * N_GPUS / 3600, 3)
+    prev.write_text(json.dumps(training, indent=2), encoding="utf-8")
+    for r in training["val_curve"]:
+        print(r)
+    print("GPU-hours", training["train_gpu_hours"], "| peak VRAM MB", training["peak_vram_mb"])
+    push_results(RUN_DIR, RESULTS_REL, f"{FAMILY} {RUN_ID}: training record")
 '''),
         md("## 6. Publish `best.pt` to the Hugging Face Hub (one repo per family)"),
         code('''
 HUB_REPO = None
-if PUSH_TO_HUB and HF_TOKEN:
+if FINISH_FROM_HUB:
+    print("Hub upload skipped: the model is already on the Hub")
+elif PUSH_TO_HUB and HF_TOKEN:
     try:
         from huggingface_hub import HfApi
 
