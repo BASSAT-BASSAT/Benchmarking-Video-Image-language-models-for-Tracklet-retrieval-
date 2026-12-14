@@ -255,5 +255,5 @@
   },
   "run_id": "pe_core_b16_20261213",
   "gpu": "Tesla T4",
-  "hub_repo": "bassatbassat/pe-core-b16-person-text-retrieval"
+  "hub_repo": null
 }
