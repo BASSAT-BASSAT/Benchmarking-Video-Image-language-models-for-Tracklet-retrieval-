@@ -219,7 +219,7 @@ def t_effect():
         fam = at(r, 0) if at(r, 0) != prev else ""
         prev = at(r, 0)
         stage = str(at(r, 1) or "")
-        cls = "ship-row" if ("val-selected" in stage and at(r, 0) == ship_family()) else ("grp" if fam else "")
+        cls = "ship-row" if ("shipped" in stage and at(r, 0) == ship_family()) else ("grp" if fam else "")
         name = f'<th scope="row">{e(str(fam))}<span class="sub">{e(stage)}</span></th>'
         body.append(tr([name] + [num(at(r, i)) for i in range(2, 2 + len(short))], cls))
     head = (f'<tr><th scope="col" rowspan="2">Family, stage</th><th scope="colgroup" colspan="{n_ood}" class="grp-h">Held out (OOD)</th>'
@@ -257,6 +257,7 @@ def t_paired():
 
 def t_wise():
     sel = selected_alpha(ship_family())
+    val_a = next(((at(r, 1) or {}).get("val_alpha") for r in rows("wise_curves") if at(r, 0) == ship_family()), None)
     old = next(((at(r, 1) or {}).get("old_test_pick") for r in rows("wise_curves") if at(r, 0) == ship_family()), None)
     body = []
     for r in rows("wise"):
@@ -267,7 +268,9 @@ def t_wise():
         if a == 1:
             sub.append("fine-tuned")
         if a is not None and a == sel:
-            sub.append("val-selected")
+            sub.append("shipped (fixed)")
+        if a is not None and a == val_a and a != sel:
+            sub.append("val-selected (ablation)")
         if a is not None and a == old:
             sub.append("old pick, chosen on test sets")
         lab = f"alpha {a:g}" if isnum(a) else "alpha"
@@ -353,11 +356,11 @@ def svg_wise_panel(fam, info):
     y = lambda v: T + (hi - v) / (hi - lo) * (H - T - B)  # noqa: E731
     sa, old = info.get("selected_alpha"), info.get("old_test_pick")
     tid = "wc-" + "".join(c for c in str(fam).lower() if c.isalnum())
-    lab = lambda n: "Val (selection)" if n == "val" else n  # noqa: E731
+    lab = lambda n: "Val" if n == "val" else n  # noqa: E731
     if vals:
         desc = "; ".join(f"{lab(n)}: " + ", ".join(f"alpha {a:g} {v}" for a, v in pts if isnum(v)) for n, pts in sets
                          if any(isnum(v) for _, v in pts))
-        desc += f". Selected alpha {sa:g}." if isnum(sa) else ". Alpha not selected yet."
+        desc += f". Shipped alpha {sa:g} (fixed)." if isnum(sa) else "."
         if isnum(old):
             desc += f" Old pick {old:g} was chosen on the test sets."
     else:
@@ -412,7 +415,7 @@ def wise_panels():
         fam, info = at(r, 0), at(r, 1) or {}
         sel = info.get("selected_alpha")
         rule = info.get("selection_rule") or "validation"
-        tag = f"Selected alpha {sel:g}, {e(rule)}" if isnum(sel) else f"Alpha will be selected {e(rule)}"
+        tag = f"Shipped alpha {sel:g}: {e(rule)}" if isnum(sel) else f"Alpha: {e(rule)}"
         old = info.get("old_test_pick")
         oldtxt = f" The point labelled old pick (alpha {old:g}) was chosen on the test sets earlier and is not used." if isnum(old) else ""
         out.append(f'<figure class="panel"><div class="plate">{svg_wise_panel(fam, info)}</div>'

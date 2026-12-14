@@ -280,13 +280,14 @@ def build(store: Store, pinned: dict[str, str]) -> dict:
         if run is None:
             continue
         base = run["base"] or zs.get(family, {})
-        sel = (run.get("wise_select") or {}).get("selected_alpha")
-        sel = None if sel is None else round(float(sel), 2)
+        sel = round(float(proto["wise_ft"]["shipped_alpha"]), 2)
+        val_sel = (run.get("wise_select") or {}).get("selected_alpha")
+        val_sel = None if val_sel is None else round(float(val_sel), 2)
         ft1 = run["ft"].get(1.0, {})
-        wsel = run["ft"].get(sel, {}) if sel is not None else {}
-        stages = [("zero-shot", base), ("fine-tuned (alpha 1)", ft1)]
-        if sel is not None:
-            stages.append((f"WiSE alpha {sel:g} (val-selected)", wsel))
+        wsel = run["ft"].get(sel, {})
+        stages = [("zero-shot", base), ("fine-tuned (alpha 1)", ft1), (f"WiSE alpha {sel:g} (shipped, fixed)", wsel)]
+        if val_sel is not None and val_sel not in (sel, 1.0):
+            stages.append((f"WiSE alpha {val_sel:g} (val-selected, ablation)", run["ft"].get(val_sel, {})))
         rows = []
         for stage, src in stages:
             rows.append({"stage": stage, **{ds: r1(src.get(ds)) for ds in all_sets}})
@@ -294,21 +295,22 @@ def build(store: Store, pinned: dict[str, str]) -> dict:
             rows.append({"stage": f"delta {stage.split(' (')[0]} vs zero-shot",
                          **{ds: (None if r1(src.get(ds)) is None or r1(base.get(ds)) is None
                                  else round(r1(src.get(ds)) - r1(base.get(ds)), 2)) for ds in all_sets}})
-        effect.append({"family": family, "run_id": run["run_id"], "selected_alpha": sel, "rows": rows})
+        effect.append({"family": family, "run_id": run["run_id"], "selected_alpha": sel, "val_alpha": val_sel,
+                       "rows": rows})
         curve = {"val": [[r["alpha"], r["mean_val_r1"]] for r in (run.get("wise_select") or {}).get("curve", [])]}
         for ds in all_sets:
             pts = [[a, r1(run["ft"][a].get(ds))] for a in sorted(run["ft"])]
             if any(v is not None for _, v in pts):
                 curve[ds] = pts
-        curves.append({"family": family, "selected_alpha": sel, "points": curve,
-                       "selection_rule": proto["wise_ft"]["selection"]})
-        for stage, src in stages:
+        curves.append({"family": family, "selected_alpha": sel, "val_alpha": val_sel, "points": curve,
+                       "selection_rule": proto["wise_ft"]["shipped_rule"]})
+        for stage, src in stages[:3]:
             d = src.get("alexandria:all")
             action_gap.append({"family": family, "stage": stage,
                                **{f"alexandria {c}": r1(d, caption=c) for c in ("v2", "v2_appearance", "v2_action")},
                                **{DS_LABEL[g]: r1(src.get(g)) for g in ("groot:appearance", "groot:action", "groot:combined")}})
         comps = [("fine-tuned (alpha 1)", ft1, "zero-shot base", base)]
-        if sel is not None:
+        if wsel:
             comps += [(f"WiSE {sel:g}", wsel, "zero-shot base", base),
                       (f"WiSE {sel:g}", wsel, "frozen PE-L/14", zs.get(FROZEN_REFERENCE, {}))]
         comps.append(("fine-tuned (alpha 1)", ft1, "frozen PE-L/14", zs.get(FROZEN_REFERENCE, {})))
@@ -318,7 +320,7 @@ def build(store: Store, pinned: dict[str, str]) -> dict:
                 if t:
                     paired.append({"family": family, "a": f"{FAMILY_LABEL.get(family, family)} {an}", "b": bn,
                                    "dataset": ds, **t})
-        runs_out[family] = {"run_id": run["run_id"], "selected_alpha": sel, "training": run.get("training"),
+        runs_out[family] = {"run_id": run["run_id"], "selected_alpha": sel, "val_alpha": val_sel, "training": run.get("training"),
                             "deploy_cost": run.get("deploy_cost"), "prune_scan": run.get("scan"),
                             "int8": {ds: {"fp16_r1": r1(wsel.get(ds) or ft1.get(ds)), "int8_r1": r1(d),
                                           "fp16_map": metric(wsel.get(ds) or ft1.get(ds), "mAP"),
@@ -434,12 +436,12 @@ def site_tables(lb: dict, store: Store, pinned: dict[str, str], old: dict) -> di
             ad, gd = ship["ft"][a].get("alexandria:all"), ship["ft"][a].get("groot:combined")
             wise_rows.append([a, r1(ad), metric(ad, "R5"), metric(ad, "mAP"), r1(gd), metric(gd, "R5"), metric(gd, "mAP")])
     tab("wise", ["alpha", "alex R1", "alex R5", "alex mAP", "groot R1", "groot R5", "groot mAP"], wise_rows,
-        f"{ship_family}; selected alpha {sel} on validation" if ship_family else None)
+        f"{ship_family}; shipped alpha {sel} (fixed)" if ship_family else None)
 
     T["wise_curves"] = {"protocol": proto, "source": src, "columns": old.get("wise_curves", {}).get("columns"),
                         "rows": [[FAMILY_LABEL.get(c["family"], c["family"]),
-                                  {"protocol": proto, "selection_rule": "on validation (RSTPReid val + TVPReid val)",
-                                   "selected_alpha": c["selected_alpha"],
+                                  {"protocol": proto, "selection_rule": "fixed 0.5 for every family (val-selected alpha shown as ablation)",
+                                   "selected_alpha": c["selected_alpha"], "val_alpha": c.get("val_alpha"),
                                    "points": {DS_LABEL.get(k, k): v for k, v in c["points"].items()
                                               if k in ("alexandria:all", "groot:combined", "val")}}]
                                  for c in lb["wise_curves"]]}
@@ -568,7 +570,7 @@ def markdown(lb: dict) -> str:
     out += ["", "## Effect of fine-tuning", ""]
     for e in lb["effect_of_finetuning"]:
         dss = [k for k in e["rows"][0] if k != "stage"]
-        out += [f"### {FAMILY_LABEL.get(e['family'], e['family'])} (run `{e['run_id']}`, alpha selected on val = {e['selected_alpha']})", "",
+        out += [f"### {FAMILY_LABEL.get(e['family'], e['family'])} (run `{e['run_id']}`, shipped alpha {e['selected_alpha']} fixed; val-selected {e.get('val_alpha')})", "",
                 "| stage | " + " | ".join(DS_LABEL.get(d, d) for d in dss) + " |", "|---" * (len(dss) + 1) + "|"]
         for r in e["rows"]:
             out.append(f"| {r['stage']} | " + " | ".join(fmt(r[d]) for d in dss) + " |")
@@ -577,7 +579,7 @@ def markdown(lb: dict) -> str:
     for c in lb["wise_curves"]:
         keys = list(c["points"])
         alphas = sorted({a for k in keys for a, _ in c["points"][k]})
-        out += [f"### {FAMILY_LABEL.get(c['family'], c['family'])} (selected alpha {c['selected_alpha']})", "",
+        out += [f"### {FAMILY_LABEL.get(c['family'], c['family'])} (shipped alpha {c['selected_alpha']}, val-selected {c.get('val_alpha')})", "",
                 "| alpha | " + " | ".join(DS_LABEL.get(k, k) for k in keys) + " |", "|---" * (len(keys) + 1) + "|"]
         for a in alphas:
             vals = [dict((round(x, 2), y) for x, y in c["points"][k]).get(round(a, 2)) for k in keys]

@@ -69,10 +69,12 @@ time. On GroOT none of the paired differences is significant; paired tests on
 Alexandria are not run yet. The same checkpoint gave GroOT 29.36 and 29.65 in two
 other runs.
 
-**WiSE-FT alpha is selected on validation** (mean of RSTPReid val and TVPReid val
+**WiSE-FT: reported at a fixed alpha 0.5 for every model.** The val-selected alpha (mean of RSTPReid val and TVPReid val
 Rank-1, alpha 0.0 to 1.0 in steps of 0.1, ties to the larger alpha). For PE-B the
 val curve rises all the way to alpha 1.0 (25.13 at 0, 46.74 at 0.7, 48.63 at 1.0),
-so the shipped model is the plain fine-tune. An earlier pick of 0.75 was made on
+so validation alone would ship the plain fine-tune. Since 2026-12-14 every model is
+reported at a fixed alpha 0.5 (val-selected alpha kept as an ablation; see
+[docs/protocol.md](docs/protocol.md)). An earlier pick of 0.75 was made on
 the test sets; it is shown only as a labelled point and is not used.
 
 <p align="center"><img src="assets/wiseft_sweep.svg" alt="PE-B WiSE-FT curve. Val mean Rank-1 rises from 25.13 at alpha 0 to 48.63 at alpha 1.0, the selected alpha. Alexandria 77.5, 82.2 (old pick), 80.6 at alpha 0, 0.75, 1; GroOT 24.42, 28.20, 29.94, 31.40, 29.07 at alpha 0, 0.25, 0.5, 0.75, 1." width="400"></p>

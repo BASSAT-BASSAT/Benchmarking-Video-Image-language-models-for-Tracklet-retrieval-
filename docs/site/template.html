@@ -299,7 +299,7 @@ footer p{max-width:80ch}
   <div class="strip" role="list" aria-label="Headline numbers, Alexandria Rank-1 unless stated">
     {{FRAMES}}
   </div>
-  <p class="strip-note">Grease pencil marks one decision: the model we ship, {{SHIP}}. Its WiSE-FT alpha was selected on validation (RSTPReid val + TVPReid val), not on the test sets. Hatched frames and cells were not run. Every Alexandria score on this page uses the audited captions (see <a href="https://github.com/BASSAT-BASSAT/Benchmarking-Video-Image-language-models-for-Tracklet-retrieval-/blob/main/data/alexandria/README.md">data/alexandria/README.md</a>). Alexandria has 129 queries, so one query is 0.78 Rank-1 points and gaps of a few points are noise.</p>
+  <p class="strip-note">Grease pencil marks one decision: the model we ship, {{SHIP}}. Every fine-tuned model is reported at the same fixed WiSE-FT blend, alpha 0.5 (half frozen, half fine-tuned weights); the validation-selected alpha is shown as an ablation. Hatched frames and cells were not run. Every Alexandria score on this page uses the audited captions (see <a href="https://github.com/BASSAT-BASSAT/Benchmarking-Video-Image-language-models-for-Tracklet-retrieval-/blob/main/data/alexandria/README.md">data/alexandria/README.md</a>). Alexandria has 129 queries, so one query is 0.78 Rank-1 points and gaps of a few points are noise.</p>
 
   <section id="story" aria-labelledby="story-h">
     <p class="kicker">The work</p>
@@ -309,7 +309,7 @@ footer p{max-width:80ch}
       <li><a href="#finetune"><b>Fine-tune</b><span>LoRA on public person descriptions only. PE-B done; InternVideo2 CLIP-S and MobileCLIP2-B next.</span></a></li>
       <li><a href="#finetune"><b>Re-test</b><span>Alexandria and GroOT stay held out. Paired tests against frozen PE-L.</span></a></li>
       <li><a href="#captions"><b>Caption audit</b><span>129 Alexandria captions checked; 72 changed.</span></a></li>
-      <li><a href="#wise"><b>WiSE-FT blend</b><span>Average frozen and tuned weights; alpha selected on validation.</span></a></li>
+      <li><a href="#wise"><b>WiSE-FT blend</b><span>Average frozen and tuned weights; fixed alpha 0.5 for every model.</span></a></li>
       <li><a href="#speed"><b>Speed and compression</b><span>Fewer frames and tokens, INT8, depth pruning.</span></a></li>
       <li><a href="#statistics"><b>Paired statistics</b><span>Which gaps are real: paired, person-clustered tests and a non-inferiority margin.</span></a></li>
       <li><a href="#questions"><b>Analysis</b><span>Query detail, temporal evidence and deployment cost, as labelled ablations. Kaggle run pending.</span></a></li>
@@ -381,7 +381,7 @@ footer p{max-width:80ch}
   <section id="wise" aria-labelledby="wise-h">
     <p class="kicker">Step 5</p>
     <h2 id="wise-h">WiSE-FT: blend tuned and frozen weights</h2>
-    <p>WiSE-FT averages the frozen and fine-tuned weights: alpha 0 is the frozen model, alpha 1 is the fine-tune. Each family gets one curve over alpha 0.0 to 1.0 in steps of 0.1. The dotted line is the selection metric, the mean of RSTPReid val and TVPReid val Rank-1; the other lines are the test sets. The ring marks the alpha selected on validation (ties go to the larger alpha), which is then reported on every test set without re-selection.</p>
+    <p>WiSE-FT averages the frozen and fine-tuned weights: alpha 0 is the frozen model, alpha 1 is the fine-tune. Each family gets one curve over alpha 0.0 to 1.0 in steps of 0.1. The dotted line is the mean of RSTPReid val and TVPReid val Rank-1; the other lines are the test sets. Every model is reported at the fixed alpha 0.5, the same for all families, to keep what the pretrained model knows. The ring marks the alpha validation would have picked (ties to the larger alpha), reported as an ablation.</p>
     {{WISE_PANELS}}
     <div class="callout warn"><p><b>PE-B: validation picks alpha 1.</b> Validation Rank-1 rises all the way to the plain fine-tune, so the shipped model is fine-tuned PE-B with no blending. An earlier pick of alpha 0.75 was made by looking at the test sets; it stays on the curve as a labelled point only. Alexandria at alpha 0.25 and 0.5 is not run yet on the audited captions, so that test curve has a gap.</p></div>
     {{T_WISE}}

@@ -69,8 +69,9 @@ def test_leaderboard_builds_every_derived_table(tree: Path, tmp_path: Path) -> N
     assert lb["zero_shot"]["alexandria:all"][0]["model"] == "pe_core_l14"
     assert [c["model"] for c in lb["family_selection"]["top3"]][:2] == ["pe_core_l14", "siglip2_b16"]
     effect = lb["effect_of_finetuning"][0]
-    assert effect["selected_alpha"] == 0.7
-    assert [r["stage"] for r in effect["rows"]][:3] == ["zero-shot", "fine-tuned (alpha 1)", "WiSE alpha 0.7 (val-selected)"]
+    assert effect["selected_alpha"] == 0.5 and effect["val_alpha"] == 0.7  # fixed shipped alpha; val pick = ablation
+    assert [r["stage"] for r in effect["rows"]][:4] == ["zero-shot", "fine-tuned (alpha 1)", "WiSE alpha 0.5 (shipped, fixed)",
+                                                       "WiSE alpha 0.7 (val-selected, ablation)"]
     assert lb["paired"] and all(0.0 <= p["p_mcnemar"] <= 1.0 for p in lb["paired"])
     assert {p["b"] for p in lb["paired"]} == {"zero-shot base", "frozen PE-L/14"}
     assert lb["action_gap"][0]["alexandria v2_action"] == 5.0
@@ -79,7 +80,8 @@ def test_leaderboard_builds_every_derived_table(tree: Path, tmp_path: Path) -> N
     site = json.loads((ROOT / "docs" / "site" / "data.json").read_text(encoding="utf-8"))
     tables = mod.site_tables(lb, store, {}, site["tables"])
     assert tables["wise"]["rows"][0][0] == 0.0 and len(tables["wise"]["rows"]) == 11
-    assert tables["wise_curves"]["rows"][0][1]["selected_alpha"] == 0.7
+    assert tables["wise_curves"]["rows"][0][1]["selected_alpha"] == 0.5
+    assert tables["wise_curves"]["rows"][0][1]["val_alpha"] == 0.7
     assert all(v is None for r in tables["tokens"]["rows"] for v in r[1:])
     assert tables["alexandria_zero_shot"]["rows"][0][0]
 

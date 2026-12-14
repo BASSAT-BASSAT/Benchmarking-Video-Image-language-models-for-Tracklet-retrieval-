@@ -285,8 +285,10 @@ if not wise_path.is_file():
 wise = json.loads(wise_path.read_text(encoding="utf-8"))
 wise.update(family=FAMILY, run_id=RUN_ID, gpu=GPU_NAME, hub_repo=HUB_REPO)
 wise_path.write_text(json.dumps(wise, indent=2), encoding="utf-8")
-ALPHA = float(wise["selected_alpha"])
-print("selected alpha (val):", ALPHA)
+from shawaf_vlm.protocol import shipped_alpha
+
+ALPHA = shipped_alpha()      # fixed equal blend for every family (protocol wise_ft.shipped_alpha)
+print("val-selected alpha (ablation):", wise["selected_alpha"], "| shipped alpha (fixed):", ALPHA)
 push_results(RUN_DIR, RESULTS_REL, f"{FAMILY} {RUN_ID}: WiSE alpha {ALPHA} (val)")
 '''),
         md("## 8. Evaluation data"),
@@ -380,7 +382,7 @@ def head(path, key="v2"):
     return res[PROTOCOL["pool"]]["tracklet"]["R1"] if res else None
 
 
-print(f"selected alpha (val) = {ALPHA}")
+print(f"shipped alpha (fixed) = {ALPHA} | val-selected (ablation) = {wise['selected_alpha']}")
 rows = sorted(p for p in RUN_DIR.rglob("*.json") if not p.name.endswith(".ranks.json")
               and p.parent.name in ("zero_shot_base", "finetuned", "compression", "prune"))
 for p in rows:

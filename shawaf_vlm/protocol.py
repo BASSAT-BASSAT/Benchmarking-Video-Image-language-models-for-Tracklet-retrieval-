@@ -83,6 +83,12 @@ def wise_alphas() -> list[float]:
     return [float(a) for a in load_protocol()["wise_ft"]["alphas"]]
 
 
+def shipped_alpha() -> float:
+    """The WiSE-FT alpha every fine-tuned family is reported at (fixed, not selected)."""
+
+    return float(load_protocol()["wise_ft"]["shipped_alpha"])
+
+
 def select_wise_alpha(val_r1_by_alpha: dict[float, float]) -> float:
     """Protocol rule: highest mean val Rank-1; ties go to the larger alpha."""
 

@@ -96,10 +96,12 @@ Kaggle T4.
   - A clip is never built from different images of the same identity.
 - **WiSE-FT:**
   - The blended weights are `base + alpha * (fine-tuned - base)`, with alpha in {0.0, 0.1, ..., 1.0}.
-  - **Alpha is selected on validation only:** the RSTPReid val and TVPReid val splits, the same splits used for
-    checkpoint selection.
-  - The selection metric is the mean of the two val Rank-1 scores. Ties go to the larger alpha.
-  - The full curve is then reported on every test set, and alpha is not selected again.
+  - **Reported alpha is fixed at 0.5 for every family** (`wise_ft.shipped_alpha`): an equal blend that keeps
+    the pretrained model's knowledge. Nothing is selected per model or per dataset.
+  - Ablation: the alpha selected on validation (RSTPReid val + TVPReid val, mean Rank-1, ties to the larger
+    alpha) and the full 0.0 to 1.0 curve on every test set.
+  - Record: the fixed 0.5 rule was adopted on 2026-12-14, after the PE-B and MobileCLIP2-B curves were seen;
+    before that the val-selected alpha was the reported one.
 - **Top-3 family rule:**
   1. Group the zero-shot models by family.
   2. Score every model by its mean protocol Rank-1 over the four OOD sets.

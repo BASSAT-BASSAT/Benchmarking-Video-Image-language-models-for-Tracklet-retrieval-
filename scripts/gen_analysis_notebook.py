@@ -11,8 +11,8 @@ Order: specificity (cheap; encodes and caches the protocol gallery), temporal,
 frame_budget, native (subset), deploy cost (``scripts/bench_deploy.py`` on one GPU alone),
 paired statistics (headline zero-shot ranks and the analysis conditions).
 Fine-tuned models get ``best.pt`` from the Hugging Face Hub, the repo the fine-tune
-notebook pushes to (``<hf user>/<family hub_repo_name>``); WiSE alpha = the val-selected
-alpha found on ``kaggle-results`` (else 1.0). Unavailable checkpoints are skipped.
+notebook pushes to (``<hf user>/<family hub_repo_name>``); WiSE alpha = the protocol's fixed
+shipped alpha (``wise_ft.shipped_alpha``, 0.5). Unavailable checkpoints are skipped.
 
     python scripts/gen_analysis_notebook.py
 """
@@ -81,7 +81,7 @@ EXPERIMENTS = ["specificity", "temporal", "frame_budget", "frame_select", "nativ
 RUN_DEPLOY = True           # scripts/bench_deploy.py on GPU 0 alone
 RUN_PAIRED = True           # scripts/paired_stats.py (headline zero-shot + analysis conditions)
 HF_FT_USER = None           # Hub user of the fine-tuned checkpoints; None = the HF_TOKEN's user
-FT_ALPHA = None             # None = val-selected WiSE alpha from kaggle-results (else 1.0); or a float
+FT_ALPHA = None             # None = protocol's fixed shipped alpha (0.5); or a float
 RERUN = False               # True = recompute files already on kaggle-results
 RESULTS_REL = "results_public/analysis"
 DEPLOY_MODELS = {list(DEPLOY_MODELS)}
@@ -116,8 +116,8 @@ print("datasets", EVAL_DATASETS)
 ## 5. Fine-tuned checkpoints from the Hugging Face Hub
 
 `best.pt` from `<hf user>/<family hub_repo_name>` (pushed by `finetune_families_kaggle.ipynb`); the
-checkpoint env var is set for the eval subprocesses. WiSE alpha: the val-selected alpha in
-`results_public/<family>/<run_id>/wise_select.json` on `kaggle-results` (latest run), else 1.0.
+checkpoint env var is set for the eval subprocesses. WiSE alpha: the protocol's fixed shipped alpha
+(`wise_ft.shipped_alpha` = 0.5, the same for every family).
 A model whose checkpoint is unavailable is skipped.
 """),
         code('''
@@ -129,7 +129,6 @@ _spec.loader.exec_module(eval_protocol)
 from shawaf_vlm.finetune.families import family_info
 
 FT_ALPHAS = {}
-_results_checkout = _checkout_results(WORK / "_results_alpha")
 for m in [m for m in MODELS if m in FT_MODELS]:
     info = family_info(eval_protocol.FT_FAMILY[m])
     try:
@@ -144,9 +143,10 @@ for m in [m for m in MODELS if m in FT_MODELS]:
         MODELS.remove(m)
         continue
     alpha = FT_ALPHA
-    if alpha is None:
-        sel = sorted((_results_checkout / "results_public" / info.key).glob("*/wise_select.json"))
-        alpha = float(json.loads(sel[-1].read_text(encoding="utf-8"))["selected_alpha"]) if sel else 1.0
+    if alpha is None:  # fixed equal blend for every family (protocol wise_ft.shipped_alpha)
+        from shawaf_vlm.protocol import shipped_alpha
+
+        alpha = shipped_alpha()
     FT_ALPHAS[m] = float(alpha)
     print(f"{m}: {path} | alpha {FT_ALPHAS[m]}")
 '''),
