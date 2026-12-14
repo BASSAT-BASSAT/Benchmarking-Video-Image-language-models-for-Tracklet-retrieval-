@@ -307,8 +307,9 @@ labelled as such: its timing is not deploy speed. InternVideo2 is not exported (
 """),
         code('''
 if COMPRESS and FAMILY != "internvideo2":
-    subprocess.call([sys.executable, "-m", "pip", "install", "-q", "nvidia-modelopt>=0.27,<0.40", "onnx>=1.16,<1.19",
-                     "onnxruntime-gpu>=1.18,<1.23", "onnxscript"])
+    # one pip call per package: a package with no wheel for this Python must not block the others
+    for pkg in ("nvidia-modelopt>=0.43", "onnx>=1.17", "onnxruntime-gpu>=1.21", "onnxscript"):
+        subprocess.call([sys.executable, "-m", "pip", "install", "-q", pkg])
     subprocess.call([sys.executable, "-m", "pip", "install", "-q", "tensorrt"])  # optional; TRT EP only if it imports
     env = dict(os.environ, SHAWAF_FT_ALPHA=str(ALPHA))
     rc = subprocess.call([sys.executable, "scripts/deploy_compress.py", "--model", FT_KEY,
@@ -355,6 +356,8 @@ else:
         code('''
 def head(path, key="v2"):
     d = json.loads(path.read_text(encoding="utf-8"))
+    if "results" not in d:  # e.g. compression/deploy_cost.json (speed only)
+        return None
     res = d["results"].get(key) or d["results"].get("default")
     return res[PROTOCOL["pool"]]["tracklet"]["R1"] if res else None
 

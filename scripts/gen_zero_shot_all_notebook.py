@@ -66,7 +66,7 @@ REPO_BRANCH = "{REPO_BRANCH}"
 EXPECTED_VERSION = "{version}"
 
 MODELS = None              # None = MODEL_GROUPS["paper_zero_shot"] minus known-broken; or a list of keys
-SKIP_MODELS = []           # e.g. ["gme_qwen2_vl_2b"] to leave a slow model for a later session
+SKIP_MODELS = []           # e.g. ["embeddinggemma2"] to leave a slow model for a later session
 INCLUDE_ACTIVITYNET = True  # optional "general video" set (ActivityNet Captions val1, 1000 videos)
 RERUN = False              # True = recompute files already on kaggle-results
 RESULTS_REL = "results_public/zero_shot"

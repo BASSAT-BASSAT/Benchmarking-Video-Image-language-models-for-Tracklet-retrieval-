@@ -110,6 +110,9 @@ def main() -> None:
             model.encode_image(x)
         report["torch_fp16_peak_mb"] = round(torch.cuda.max_memory_allocated() / 2**20, 1)
 
+    # torch.compile'd encode_image cannot be traced for ONNX; export the eager function.
+    if getattr(encoder, "_eager_encode_image", None) is not None:
+        model.encode_image = encoder._eager_encode_image
     onnx_path = work / "vision.onnx"
     try:
         from shawaf_vlm.optim.export import export_module_onnx

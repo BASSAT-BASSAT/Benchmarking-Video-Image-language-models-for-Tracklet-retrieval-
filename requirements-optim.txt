@@ -3,7 +3,7 @@
 # Do not mix this with the Windows crowd-gpu / Kaggle envs.
 
 # Core (pin loosely; setup script records exact versions in env_report.json)
-nvidia-modelopt>=0.27,<0.40
+nvidia-modelopt>=0.27
 onnx>=1.16,<1.19
 onnxruntime-gpu>=1.18,<1.23
 onnxscript>=0.1.0
