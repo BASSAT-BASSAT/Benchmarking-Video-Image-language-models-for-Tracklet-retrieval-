@@ -131,7 +131,7 @@ python scripts/bootstrap_ci.py --help
 ```
 
 `pe_core_b16_ft` loads the Hub checkpoint
-[`bassatbassat/pe-core-b16-person-text-retrieval-a2`](https://huggingface.co/bassatbassat/pe-core-b16-person-text-retrieval-a2)
+[`bassatbassat/pe-core-b16-person-text-retrieval`](https://huggingface.co/bassatbassat/pe-core-b16-person-text-retrieval)
 or the path in `SHAWAF_PE_B16_FT`. How frames, windows and pooling work:
 [`docs/retrieval_protocol_and_pooling.md`](docs/retrieval_protocol_and_pooling.md).
 

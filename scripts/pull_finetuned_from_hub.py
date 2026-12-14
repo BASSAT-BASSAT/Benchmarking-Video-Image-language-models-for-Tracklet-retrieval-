@@ -4,7 +4,7 @@
 Example::
 
     python scripts/pull_finetuned_from_hub.py \\
-        --repo YOURUSER/pe-core-b16-person-text-retrieval-a2 \\
+        --repo bassatbassat/pe-core-b16-person-text-retrieval \\
         --out results/finetune/pe_b16_run_a2
 
 Then::
@@ -21,7 +21,7 @@ from pathlib import Path
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--repo", required=True, help="HF model repo id, e.g. user/pe-core-b16-person-text-retrieval-a2")
+    parser.add_argument("--repo", required=True, help="HF model repo id, e.g. bassatbassat/pe-core-b16-person-text-retrieval")
     parser.add_argument("--out", type=Path, default=Path("results/finetune/pe_b16_run_a2"))
     parser.add_argument("--file", default="best.pt")
     args = parser.parse_args()

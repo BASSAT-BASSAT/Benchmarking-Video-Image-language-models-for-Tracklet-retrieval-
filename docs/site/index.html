@@ -349,7 +349,7 @@ footer p{max-width:80ch}
   <section id="finetune" aria-labelledby="ft-h">
     <p class="kicker">Steps 2 and 3</p>
     <h2 id="ft-h">Fine-tune the fast families, then re-test held out</h2>
-    <p>LoRA on both towers (including the text tower's fused QKV), ITC plus SDM loss, learning rate 1e-4, batch 64, early stop on mixed validation Rank-1. Training data is RSTPReid and TVPReid train only. Hub checkpoint: <a href="https://huggingface.co/bassatbassat/pe-core-b16-person-text-retrieval-a2">bassatbassat/pe-core-b16-person-text-retrieval-a2</a>.</p>
+    <p>LoRA on both towers (including the text tower's fused QKV), ITC plus SDM loss, learning rate 1e-4, batch 64, early stop on mixed validation Rank-1. Training data is RSTPReid and TVPReid train only. Hub checkpoint: <a href="https://huggingface.co/bassatbassat/pe-core-b16-person-text-retrieval">bassatbassat/pe-core-b16-person-text-retrieval</a>.</p>
     <h3 id="families">Effect of fine-tuning, held out vs in-domain</h3>
     <p>Three families are picked from the zero-shot sweep by the rule in the frozen protocol, fine-tuned with one recipe, and re-tested on the same sets: PE-Core-B/16 (done), InternVideo2 CLIP-S (a video encoder) and MobileCLIP2-B. SigLIP 2 stays in the zero-shot sweep only. InternVideo2 and MobileCLIP2-B run through a new Kaggle notebook; their rows stay blank until those runs and the frozen-protocol zero-shot re-run finish.</p>
     <ul class="legend"><li><span class="nr-mark"></span>not run yet</li><li><i style="background:var(--wash)"></i>the model we ship</li></ul>
@@ -613,7 +613,7 @@ python docs/site/build.py</code></pre>
 
 <footer>
   <div class="wrap">
-    <p>SHAWAF. Source, data loaders and every script that produced these numbers: <a href="https://github.com/BASSAT-BASSAT/Benchmarking-Video-Image-language-models-for-Tracklet-retrieval-">GitHub repository</a>. Fine-tuned PE-B: <a href="https://huggingface.co/bassatbassat/pe-core-b16-person-text-retrieval-a2">Hugging Face</a>. Alexandria video and crops are private and not shown here.</p>
+    <p>SHAWAF. Source, data loaders and every script that produced these numbers: <a href="https://github.com/BASSAT-BASSAT/Benchmarking-Video-Image-language-models-for-Tracklet-retrieval-">GitHub repository</a>. Fine-tuned PE-B: <a href="https://huggingface.co/bassatbassat/pe-core-b16-person-text-retrieval">Hugging Face</a>. Alexandria video and crops are private and not shown here.</p>
     <p><a href="#top">Back to top</a></p>
   </div>
 </footer>

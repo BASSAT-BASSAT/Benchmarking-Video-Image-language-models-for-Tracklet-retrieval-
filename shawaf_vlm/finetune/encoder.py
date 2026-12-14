@@ -36,7 +36,7 @@ def _checkpoint_from_env(
         hint = f"{env_name} or {default}" if default is not None else env_name
         raise FileNotFoundError(
             f"Fine-tuned weights not found ({hint}; got path={path!r}). "
-            "Pull Run A2 with scripts/pull_finetuned_from_hub.py or set the env var to best.pt."
+            "Pull the final PE-B checkpoint with scripts/pull_finetuned_from_hub.py or set the env var to best.pt."
         )
     return path
 

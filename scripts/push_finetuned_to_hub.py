@@ -3,11 +3,9 @@
 
 Examples::
 
-    # Official FT (already public as pe-core-b16-person-text-retrieval-a2)
-    python scripts/push_finetuned_to_hub.py --run a2
-
-    # Text −6 prune trained from A2
-    python scripts/push_finetuned_to_hub.py --run prune-t6
+    # Final PE-B fine-tune (public as bassatbassat/pe-core-b16-person-text-retrieval).
+    # Kaggle fine-tune notebooks upload best.pt themselves; this is for local runs.
+    python scripts/push_finetuned_to_hub.py --run final
 
 Requires ``HF_TOKEN`` / ``huggingface-cli login`` with write scope.
 """
@@ -21,27 +19,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 RUNS = {
-    "a2": {
-        "local": ROOT / "results" / "finetune" / "pe_b16_run_a2",
-        "repo": "bassatbassat/pe-core-b16-person-text-retrieval-a2",
+    "final": {
+        "local": ROOT / "results" / "finetune" / "pe_core_b16_final",
+        "repo": "bassatbassat/pe-core-b16-person-text-retrieval",
         "private": False,
-        "title": "PE-B/16 person–text retrieval (SHAWAF fine-tuned)",
+        "title": "PE-B/16 person-text retrieval (SHAWAF fine-tuned)",
         "card_extra": (
-            "Official fine-tuned PE-B for SHAWAF (LoRA + SDM on RSTPReid+TVPReid train). "
-            "Never trained on Alexandria / GroOT. Load with registry key `pe_core_b16_ft` "
-            "or `SHAWAF_PE_B16_FT=best.pt`."
-        ),
-    },
-    "prune-t6": {
-        "local": ROOT / "results" / "finetune" / "pe_b16_ft_prune_t6",
-        "repo": "bassatbassat/pe-core-b16-person-text-retrieval-a2-text-prune-t6",
-        "private": False,
-        "title": "PE-B/16 text −6 prune (SHAWAF)",
-        "card_extra": (
-            "Depth-pruned text tower (blocks 3,6,7,9,13,18 dropped) distilled from "
-            "`pe-core-b16-person-text-retrieval-a2`. Vision frozen — galleries stay valid. "
-            "Optional query-latency path; ship default remains the full fine-tune. "
-            "Set `SHAWAF_PE_B16_FT=best.pt` and use `pe_core_b16_ft` (config stores prune lists)."
+            "Final fine-tuned PE-B for SHAWAF (LoRA + WiSE-FT). Never trained on Alexandria / GroOT. "
+            "Load with registry key `pe_core_b16_ft` or `SHAWAF_PE_B16_FT=best.pt`."
         ),
     },
 }
