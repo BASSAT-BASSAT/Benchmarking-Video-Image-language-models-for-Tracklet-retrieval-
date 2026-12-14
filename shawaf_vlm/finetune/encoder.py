@@ -69,6 +69,45 @@ class FinetunedPeCoreB16Encoder(PeCoreB16Encoder):
         _apply_trained_input_hw(self, meta)
 
 
+class TemporalPeCoreB16Encoder(FinetunedPeCoreB16Encoder):
+    """Fine-tuned PE-B (frozen) + a trained temporal head over the frames of each window.
+
+    Head weights from ``SHAWAF_TEMPORAL_HEAD``. Text tower unchanged. With the head's gate at 0
+    this is exactly the protocol's mean pooling of ``pe_core_b16_ft``.
+    """
+
+    name = "pe_core_b16_ft_temporal"
+
+    def __init__(self, *args, head_path: str | Path | None = None, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        from shawaf_vlm.temporal_head import load_head
+
+        path = _checkpoint_from_env("SHAWAF_TEMPORAL_HEAD", head_path)
+        self.temporal_head = load_head(path, device=self.device)
+        self.temporal_head_path = str(path)
+
+    def encode_videos(self, videos, batch_size: int = 1):
+        import numpy as np
+        import torch
+
+        from shawaf_vlm.models.frame_encoders import path_key
+        from shawaf_vlm.temporal_head import pad_windows
+
+        if not videos:
+            raise ValueError("No clips to encode.")
+        unique, feats = self.encode_frames([p for clip in videos for p in clip])
+        feats = feats.float().cpu()
+        index = {path_key(p): i for i, p in enumerate(unique)}
+        out = []
+        step = 256
+        with torch.no_grad():
+            for start in range(0, len(videos), step):
+                rows = [[index[path_key(p)] for p in clip] for clip in videos[start : start + step]]
+                x, m = pad_windows(rows, feats, self.device)
+                out.append(self.temporal_head(x, m).float().cpu().numpy())
+        return np.concatenate(out, axis=0)
+
+
 class FinetunedPeCoreL14Encoder(PerceptionEncoder):
     """PE-L/14 with weights from ``SHAWAF_PE_L14_FT`` or ``checkpoint=``."""
 

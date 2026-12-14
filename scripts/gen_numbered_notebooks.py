@@ -9,6 +9,7 @@ Each file is fully configured; the only thing to do on Kaggle is upload and Run 
     4_analysis.ipynb                  all analysis experiments
     5_finish_pe_core_b16.ipynb        INT8 / ONNX / pruning for the finished PE-B run (model from the Hub)
     6_finish_mobileclip2_b.ipynb      INT8 / ONNX for the finished MobileCLIP2-B run (model from the Hub)
+    7_temporal_head_pe_b16.ipynb      temporal head on frozen PE-B (TVPReid) vs mean pooling
 
 They are built from the same generators as the notebooks in notebooks/, so they never drift:
 
@@ -25,6 +26,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import gen_analysis_notebook  # noqa: E402
 import gen_finetune_families_notebook  # noqa: E402
+import gen_temporal_notebook  # noqa: E402
 import gen_zero_shot_all_notebook  # noqa: E402
 from notebook_common import md, write_notebook  # noqa: E402
 
@@ -96,6 +98,11 @@ def main() -> None:
          with_family(gen_finetune_families_notebook.build(), "mobileclip2_b", finish_run="mobileclip2_b_20261213"),
          banner(6, "finish MobileCLIP2-B (INT8, ONNX)", "Same as step 5 for MobileCLIP2-B: model from "
                 "Hugging Face, no training, only INT8 accuracy and ONNX speed run.")),
+        ("7_temporal_head_pe_b16.ipynb", gen_temporal_notebook.build(),
+         banner(7, "temporal head on PE-B (does modelling time help?)", "Keeps the fine-tuned PE-B frozen and "
+                "trains a small transformer over the frames of each window on TVPReid, then evaluates it on every "
+                "dataset against the same PE-B with plain frame averaging. Needs only the PE-B model on Hugging "
+                "Face (already there), so it can run any time. One session.")),
     ]
     for name, cells, head in plan:
         write_notebook(OUT_DIR / name, [head, *cells])

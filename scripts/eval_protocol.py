@@ -51,7 +51,7 @@ MODEL_BATCH = {"qwen3_vl_embed_2b": 1, "gme_qwen2_vl_2b": 1, "jina_clip_v2": 1, 
                "internvideo2": 2, "internvideo2_ft": 2, "internvideo2_s2_1b": 1, "internvideo2_clip_1b": 1}
 FT_FAMILY = {"pe_core_b16_ft": "pe_core_b16", "pe_core_l14_ft": "pe_core_l14",
              "mobileclip2_b_ft": "mobileclip2_b", "internvideo2_ft": "internvideo2",
-             "siglip2_b16_ft": "siglip2_b16"}
+             "siglip2_b16_ft": "siglip2_b16", "pe_core_b16_ft_temporal": "pe_core_b16"}
 
 
 def safe_name(text: str) -> str:

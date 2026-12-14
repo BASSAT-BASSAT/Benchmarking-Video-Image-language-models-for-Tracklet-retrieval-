@@ -68,6 +68,13 @@ _SPECS: dict[str, EncoderSpec] = {
         builder="internvideo2_ft",
         notes="InternVideo2 CLIP-S fine-tuned (LoRA, 8-frame clips). Set SHAWAF_INTERNVIDEO2_FT; WiSE alpha via SHAWAF_FT_ALPHA.",
     ),
+    "pe_core_b16_ft_temporal": EncoderSpec(
+        key="pe_core_b16_ft_temporal",
+        label="PE-B/16 fine-tuned + temporal head",
+        checkpoint="local:SHAWAF_TEMPORAL_HEAD",
+        builder="pe_core_b16_ft_temporal",
+        notes="Frozen fine-tuned PE-B (SHAWAF_PE_B16_FT, alpha SHAWAF_FT_ALPHA) + CLIP4Clip-style temporal head (SHAWAF_TEMPORAL_HEAD) trained on TVPReid.",
+    ),
     "siglip2_b16_ft": EncoderSpec(
         key="siglip2_b16_ft",
         label="SigLIP 2 B/16 (fine-tuned)",
@@ -325,6 +332,12 @@ def _build_internvideo2_ft(device: str) -> VideoTextEncoder:
     return FinetunedInternVideo2Encoder(device=device)
 
 
+def _build_pe_core_b16_ft_temporal(device: str, image_size: int | None = None, fit: str | None = None) -> VideoTextEncoder:
+    from shawaf_vlm.finetune.encoder import TemporalPeCoreB16Encoder
+
+    return TemporalPeCoreB16Encoder(device=device, image_size=image_size, fit=fit)
+
+
 def _build_siglip2_b16_ft(device: str, image_size: int | None = None, fit: str | None = None) -> VideoTextEncoder:
     from shawaf_vlm.finetune.encoder import FinetunedSiglip2B16Encoder
 
@@ -468,6 +481,7 @@ _BUILDERS: dict[str, Callable[..., VideoTextEncoder]] = {
     "internvideo2_ft": _build_internvideo2_ft,
     "mobileclip2_b_ft": _build_mobileclip2_b_ft,
     "siglip2_b16_ft": _build_siglip2_b16_ft,
+    "pe_core_b16_ft_temporal": _build_pe_core_b16_ft_temporal,
     "pe_core_b16": _build_pe_core_b16,
     "pe_core_b16_ft": _build_pe_core_b16_ft,
     "pe_core_l14_ft": _build_pe_core_l14_ft,
