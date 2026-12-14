@@ -138,7 +138,7 @@ def _dist_setup(config: FinetuneConfig) -> tuple[bool, int, int, str]:
     use_gpu = config.device.startswith("cuda") and torch.cuda.is_available()
     if not dist.is_initialized():
         # gloo on CPU is only for testing the multi-process logic.
-        dist.init_process_group("nccl" if use_gpu else "gloo", timeout=timedelta(hours=2))
+        dist.init_process_group("nccl" if use_gpu else "gloo", timeout=timedelta(hours=6))  # rank 0 validates alone
     local_rank = int(os.environ.get("LOCAL_RANK", "0"))
     if not use_gpu:
         return True, dist.get_rank(), world, "cpu"

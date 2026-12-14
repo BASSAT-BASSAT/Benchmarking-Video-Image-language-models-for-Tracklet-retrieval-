@@ -85,12 +85,13 @@ RUN_ID = None               # None = <family>_<UTC date>; reuse an id to resume 
 
 FAMILY_DEFAULTS = {{
     # batch = clips (or crops) per GPU; IV2 items are 8-frame clips, so batches are small and SYNTH is off.
+    # val_ids = validation identities; IV2 uses 300 because 1500 x 8-frame clips took >2 h on one GPU.
     "pe_core_b16":   dict(batch_per_gpu=128, lr=2e-4, epochs=15, grad_checkpoint=True,  synth=20000,
-                          hico=20000, ava=20000, prune=True,  compress=True),
+                          hico=20000, ava=20000, prune=True,  compress=True,  val_ids=1500),
     "mobileclip2_b": dict(batch_per_gpu=128, lr=2e-4, epochs=15, grad_checkpoint=True,  synth=20000,
-                          hico=20000, ava=20000, prune=False, compress=True),
+                          hico=20000, ava=20000, prune=False, compress=True,  val_ids=1500),
     "internvideo2":  dict(batch_per_gpu=8,   lr=1e-4, epochs=5,  grad_checkpoint=True,  synth=0,
-                          hico=5000,  ava=5000,  prune=False, compress=False),
+                          hico=5000,  ava=5000,  prune=False, compress=False, val_ids=300),
 }}
 assert FAMILY in FAMILY_DEFAULTS, FAMILY
 CFG = dict(FAMILY_DEFAULTS[FAMILY])
@@ -184,7 +185,7 @@ cfg = dict(
     train_vision_head=TRAIN_VISION_HEAD, grad_checkpoint=CFG["grad_checkpoint"], freeze_logit_scale=True,
     itc_weight=ITC_WEIGHT, sdm_weight=SDM_WEIGHT, short_caption_prob=SHORT_CAPTION_PROB,
     samples_per_identity=2, pk_batches=True, gather_features=True, select_metric="val_r1",
-    val_max_identities=1500, early_stop_patience=EARLY_STOP_PATIENCE, max_steps=MAX_STEPS,
+    val_max_identities=CFG["val_ids"], early_stop_patience=EARLY_STOP_PATIENCE, max_steps=MAX_STEPS,
     log_every=25, save_every_epoch=False, save_optimizer=False,
 )
 cfg_path = TRAIN_DIR / "train_config.json"
@@ -262,7 +263,7 @@ else:
 wise_path = RUN_DIR / "wise_select.json"
 if not wise_path.is_file():
     run([sys.executable, "scripts/select_wise_alpha.py", "--family", FAMILY, "--checkpoint", TRAIN_DIR / "best.pt",
-         "--val", *WISE_VAL, "--out", wise_path], cwd=ROOT)
+         "--val", *WISE_VAL, "--val-max-identities", CFG["val_ids"], "--out", wise_path], cwd=ROOT)
 wise = json.loads(wise_path.read_text(encoding="utf-8"))
 wise.update(family=FAMILY, run_id=RUN_ID, gpu=GPU_NAME, hub_repo=HUB_REPO)
 wise_path.write_text(json.dumps(wise, indent=2), encoding="utf-8")
