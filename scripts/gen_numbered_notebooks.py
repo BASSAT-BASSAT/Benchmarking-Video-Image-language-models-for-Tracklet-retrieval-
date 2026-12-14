@@ -9,6 +9,7 @@ Each file is fully configured; the only thing to do on Kaggle is upload and Run 
     4_analysis.ipynb                  all analysis experiments; run again after 2 and 3 finish
     5_finish_pe_core_b16.ipynb        INT8 / ONNX / pruning for the finished PE-B run (model from the Hub)
     6_finish_mobileclip2_b.ipynb      INT8 / ONNX for the finished MobileCLIP2-B run (model from the Hub)
+    7_finish_internvideo2.ipynb       evaluation left over from step 3 (model from the Hub)
 
 They are built from the same generators as the notebooks in notebooks/, so they never drift:
 
@@ -32,7 +33,8 @@ OUT_DIR = ROOT / "notebooks" / "run"
 FAMILY_LINE = 'FAMILY = "pe_core_b16"'
 RUN_ID_LINE = "RUN_ID = None "
 FINISH_LINE = "FINISH_FROM_HUB = False "
-N_STEPS = 6
+N_STEPS = 7
+IV2_RUN = "internvideo2_run2"
 
 SETTINGS = """
 **Kaggle settings (once per notebook):** Accelerator **GPU T4 x2**, **Internet on**, secrets **HF_TOKEN** and
@@ -46,12 +48,17 @@ def banner(step: int, title: str, text: str) -> dict:
     return md(f"# Step {step} of {N_STEPS}: {title}\n\n{text.strip()}\n{SETTINGS}")
 
 
-def with_family(cells: list[dict], family: str, finish_run: str | None = None) -> list[dict]:
+def with_family(cells: list[dict], family: str, finish_run: str | None = None,
+                run_id: str | None = None) -> list[dict]:
     out, hits = [], 0
     for c in cells:
         src = "".join(c["source"]) if isinstance(c["source"], list) else c["source"]
         if c["cell_type"] == "code" and FAMILY_LINE in src:
             src = src.replace(FAMILY_LINE, f'FAMILY = "{family}"', 1)
+            if run_id:
+                if RUN_ID_LINE not in src:
+                    raise RuntimeError("RUN_ID line not found in the fine-tune config cell")
+                src = src.replace(RUN_ID_LINE, f'RUN_ID = "{run_id}" ', 1)
             if finish_run:
                 if RUN_ID_LINE not in src or FINISH_LINE not in src:
                     raise RuntimeError("RUN_ID / FINISH_FROM_HUB lines not found in the fine-tune config cell")
@@ -74,8 +81,11 @@ def main() -> None:
         ("2_finetune_mobileclip2_b.ipynb", with_family(gen_finetune_families_notebook.build(), "mobileclip2_b"),
          banner(2, "fine-tune MobileCLIP2-B", "Trains MobileCLIP2-B, evaluates it under the frozen protocol, "
                 "uploads the model to Hugging Face and pushes the results. Can run at the same time as step 1.")),
-        ("3_finetune_internvideo2.ipynb", with_family(gen_finetune_families_notebook.build(), "internvideo2"),
-         banner(3, "fine-tune InternVideo2 CLIP-S", "Same as step 2 for InternVideo2 CLIP-S (8-frame clips).")),
+        ("3_finetune_internvideo2.ipynb",
+         with_family(gen_finetune_families_notebook.build(), "internvideo2", run_id=IV2_RUN),
+         banner(3, "fine-tune InternVideo2 CLIP-S", "Same as step 2 for InternVideo2 CLIP-S (8-frame clips), "
+                "capped at 2000 training steps (about 7 h) so it fits one session. It uploads the model and "
+                "starts evaluating; if Kaggle stops it during evaluation, run step 7.")),
         ("4_analysis.ipynb", gen_analysis_notebook.build(),
          banner(4, "analysis experiments", "Specificity, temporal, frame budget, frame picking, native, "
                 "deployment cost and paired statistics. Run it once now (fine-tuned models without a "
@@ -90,6 +100,11 @@ def main() -> None:
          with_family(gen_finetune_families_notebook.build(), "mobileclip2_b", finish_run="mobileclip2_b_20261213"),
          banner(6, "finish MobileCLIP2-B (INT8, ONNX)", "Same as step 5 for MobileCLIP2-B: model from "
                 "Hugging Face, no training, only INT8 accuracy and ONNX speed run.")),
+        ("7_finish_internvideo2.ipynb",
+         with_family(gen_finetune_families_notebook.build(), "internvideo2", finish_run=IV2_RUN),
+         banner(7, "finish InternVideo2 (evaluation)", "Run after step 3 has uploaded the model. Downloads it "
+                "from Hugging Face (no training) and runs only the evaluations step 3 did not finish. "
+                "Run All again if Kaggle stops it.")),
     ]
     for name, cells, head in plan:
         write_notebook(OUT_DIR / name, [head, *cells])

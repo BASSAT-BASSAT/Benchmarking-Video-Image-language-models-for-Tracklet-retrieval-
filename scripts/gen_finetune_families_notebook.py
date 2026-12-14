@@ -91,8 +91,12 @@ FAMILY_DEFAULTS = {{
                           hico=20000, ava=20000, prune=True,  compress=True,  val_ids=1500),
     "mobileclip2_b": dict(batch_per_gpu=128, lr=2e-4, epochs=15, grad_checkpoint=True,  synth=20000,
                           hico=20000, ava=20000, prune=False, compress=True,  val_ids=1500),
-    "internvideo2":  dict(batch_per_gpu=8,   lr=1e-4, epochs=5,  grad_checkpoint=True,  synth=0,
-                          hico=5000,  ava=5000,  prune=False, compress=False, val_ids=300),
+    # IV2: one 8-frame clip costs ~8 crops and a full epoch (3847 steps x 12.5 s) is over 13 h on 2x T4,
+    # so training is capped at 2000 steps (~7 h, ~14 GPU-h, similar to PE-B 18.6 / MobileCLIP2-B 12.3
+    # GPU-h), the val alpha scan is skipped and only alpha 0 / 0.5 / 1 are evaluated.
+    "internvideo2":  dict(batch_per_gpu=8,   lr=1e-4, epochs=1,  grad_checkpoint=True,  synth=0,
+                          hico=5000,  ava=5000,  prune=False, compress=False, val_ids=300,
+                          max_steps=2000, wise_select=False, wise_grid=False),
 }}
 assert FAMILY in FAMILY_DEFAULTS, FAMILY
 CFG = dict(FAMILY_DEFAULTS[FAMILY])
@@ -111,10 +115,10 @@ EARLY_STOP_PATIENCE = 3
 USE_CUHK, USE_ICFG = (False, False) if FINISH_FROM_HUB else (True, True)
 AVA_VIDEOS = 40
 TVPREID = dict(sample_fps=8.0, max_frames=64, window=8, stride=4)
-MAX_STEPS = None            # e.g. 30 for a smoke run
+MAX_STEPS = CFG.get("max_steps")  # training step cap (None = full epochs); e.g. 30 for a smoke run
 
 PUSH_TO_HUB = True
-WISE_GRID = True            # evaluate every alpha of the protocol grid (else only 0, selected, 1)
+WISE_GRID = CFG.get("wise_grid", True)  # every alpha of the protocol grid (else only 0, shipped, 1)
 COMPRESS = CFG["compress"]  # deploy cost + INT8 fake-quant accuracy of the shipped model
 PRUNE = CFG["prune"]        # depth-pruning scan + pruned eval (open_clip PE only)
 PRUNE_MAX_VAL_DROP = 1.0    # keep the deepest cut whose val Rank-1 drop is within this many points
@@ -279,6 +283,9 @@ else:
         md("## 7. WiSE-FT alpha on validation only (RSTPReid val + TVPReid val)"),
         code('''
 wise_path = RUN_DIR / "wise_select.json"
+if not wise_path.is_file() and not CFG.get("wise_select", True):
+    wise_path.write_text(json.dumps({"selected_alpha": None, "curve": [],
+                                     "skipped": "val alpha scan skipped for this family (time budget)"}), encoding="utf-8")
 if not wise_path.is_file():
     run([sys.executable, "scripts/select_wise_alpha.py", "--family", FAMILY, "--checkpoint", TRAIN_DIR / "best.pt",
          "--val", *WISE_VAL, "--val-max-identities", CFG["val_ids"], "--out", wise_path], cwd=ROOT)
