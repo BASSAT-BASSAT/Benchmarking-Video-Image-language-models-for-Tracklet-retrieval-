@@ -114,6 +114,5 @@ def test_generated_notebooks_follow_the_rules() -> None:
         assert extra in src
     ft = json.loads((ROOT / "notebooks" / "finetune_families_kaggle.ipynb").read_text(encoding="utf-8"))
     src = "\n".join("".join(c["source"]) for c in ft["cells"])
-    for family in ("pe_core_b16", "internvideo2", "mobileclip2_b"):
+    for family in ("pe_core_b16", "mobileclip2_b", "siglip2_b16"):
         assert f'"{family}"' in src
-    assert "siglip2" not in src

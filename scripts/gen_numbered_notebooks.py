@@ -5,6 +5,7 @@ Each file is fully configured; the only thing to do on Kaggle is upload and Run 
 
     1_zero_shot.ipynb                 every zero-shot model (resumes; only missing models run)
     2_finetune_mobileclip2_b.ipynb    fine-tune MobileCLIP2-B, evaluate, push
+    3_finetune_siglip2_b16.ipynb      fine-tune SigLIP2-B/16 (same recipe as PE-B / MobileCLIP2-B)
     4_analysis.ipynb                  all analysis experiments
     5_finish_pe_core_b16.ipynb        INT8 / ONNX / pruning for the finished PE-B run (model from the Hub)
     6_finish_mobileclip2_b.ipynb      INT8 / ONNX for the finished MobileCLIP2-B run (model from the Hub)
@@ -77,10 +78,14 @@ def main() -> None:
         ("2_finetune_mobileclip2_b.ipynb", with_family(gen_finetune_families_notebook.build(), "mobileclip2_b"),
          banner(2, "fine-tune MobileCLIP2-B", "Trains MobileCLIP2-B, evaluates it under the frozen protocol, "
                 "uploads the model to Hugging Face and pushes the results. Can run at the same time as step 1.")),
+        ("3_finetune_siglip2_b16.ipynb", with_family(gen_finetune_families_notebook.build(), "siglip2_b16"),
+         banner(3, "fine-tune SigLIP2-B/16", "Same recipe as steps 2 and PE-B (batch 256, lr 2e-4, 15 epochs, "
+                "same data) for Google's SigLIP2-B/16, the third B-size family. Trains, evaluates, uploads the model "
+                "and pushes results. If Kaggle stops it, Run All again: finished parts are skipped.")),
         ("4_analysis.ipynb", gen_analysis_notebook.build(),
          banner(4, "analysis experiments", "Specificity, temporal, frame budget, frame picking, native, "
                 "deployment cost and paired statistics. Run it once now (fine-tuned models without a "
-                "checkpoint are skipped) and **Run All again after step 2 finishes** to add it. "
+                "checkpoint are skipped) and **Run All again after step 3 finishes** to add SigLIP2-B. "
                 "It is long; if Kaggle stops it, Run All again and it continues.")),
         ("5_finish_pe_core_b16.ipynb",
          with_family(gen_finetune_families_notebook.build(), "pe_core_b16", finish_run="pe_core_b16_20261213"),

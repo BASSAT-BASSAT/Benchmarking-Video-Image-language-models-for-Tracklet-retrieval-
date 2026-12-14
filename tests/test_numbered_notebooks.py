@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_numbered_notebooks_are_current_and_configured():
     subprocess.check_call([sys.executable, str(ROOT / "scripts" / "gen_numbered_notebooks.py")], cwd=str(ROOT))
     expect = {"1_zero_shot.ipynb": None, "2_finetune_mobileclip2_b.ipynb": "mobileclip2_b",
-              "4_analysis.ipynb": None,
+              "3_finetune_siglip2_b16.ipynb": "siglip2_b16", "4_analysis.ipynb": None,
               "5_finish_pe_core_b16.ipynb": "pe_core_b16", "6_finish_mobileclip2_b.ipynb": "mobileclip2_b"}
     finish = {"5_finish_pe_core_b16.ipynb": "pe_core_b16_20261213",
               "6_finish_mobileclip2_b.ipynb": "mobileclip2_b_20261213"}

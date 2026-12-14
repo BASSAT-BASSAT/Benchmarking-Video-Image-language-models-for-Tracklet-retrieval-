@@ -52,7 +52,7 @@ FAMILY_PREFIXES = (
     ("jina_clip", "Jina CLIP v2"), ("qwen3_vl", "Qwen3-VL-Embedding"), ("gme_", "GME"),
     ("embeddinggemma2", "EmbeddingGemma 2"),
 )
-FAMILY_LABEL = {"pe_core_b16": "PE-B/16", "internvideo2": "InternVideo2 CLIP-S", "mobileclip2_b": "MobileCLIP2-B",
+FAMILY_LABEL = {"pe_core_b16": "PE-B/16", "internvideo2": "InternVideo2 CLIP-S", "mobileclip2_b": "MobileCLIP2-B", "siglip2_b16": "SigLIP2-B/16",
                 "pe_core_l14": "PE-L/14"}
 DS_LABEL = {"alexandria:all": "Alexandria", "groot:appearance": "GroOT appearance", "groot:action": "GroOT action",
             "groot:combined": "GroOT combined", "rstpreid:test": "RSTPReid test", "tvpreid:prid": "TVPReid PRID",

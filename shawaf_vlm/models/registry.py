@@ -68,6 +68,13 @@ _SPECS: dict[str, EncoderSpec] = {
         builder="internvideo2_ft",
         notes="InternVideo2 CLIP-S fine-tuned (LoRA, 8-frame clips). Set SHAWAF_INTERNVIDEO2_FT; WiSE alpha via SHAWAF_FT_ALPHA.",
     ),
+    "siglip2_b16_ft": EncoderSpec(
+        key="siglip2_b16_ft",
+        label="SigLIP 2 B/16 (fine-tuned)",
+        checkpoint="local:SHAWAF_SIGLIP2_B16_FT",
+        builder="siglip2_b16_ft",
+        notes="SigLIP 2 B/16 fine-tuned (LoRA). Set SHAWAF_SIGLIP2_B16_FT; WiSE alpha via SHAWAF_FT_ALPHA. Apache-2.0.",
+    ),
     "mobileclip2_b_ft": EncoderSpec(
         key="mobileclip2_b_ft",
         label="MobileCLIP2-B (fine-tuned)",
@@ -318,6 +325,12 @@ def _build_internvideo2_ft(device: str) -> VideoTextEncoder:
     return FinetunedInternVideo2Encoder(device=device)
 
 
+def _build_siglip2_b16_ft(device: str, image_size: int | None = None, fit: str | None = None) -> VideoTextEncoder:
+    from shawaf_vlm.finetune.encoder import FinetunedSiglip2B16Encoder
+
+    return FinetunedSiglip2B16Encoder(device=device, image_size=image_size, fit=fit)
+
+
 def _build_mobileclip2_b_ft(device: str, image_size: int | None = None, fit: str | None = None) -> VideoTextEncoder:
     from shawaf_vlm.finetune.encoder import FinetunedMobileClip2BEncoder
 
@@ -454,6 +467,7 @@ _BUILDERS: dict[str, Callable[..., VideoTextEncoder]] = {
     "siglip2_b16": _build_siglip2_b16,
     "internvideo2_ft": _build_internvideo2_ft,
     "mobileclip2_b_ft": _build_mobileclip2_b_ft,
+    "siglip2_b16_ft": _build_siglip2_b16_ft,
     "pe_core_b16": _build_pe_core_b16,
     "pe_core_b16_ft": _build_pe_core_b16_ft,
     "pe_core_l14_ft": _build_pe_core_l14_ft,

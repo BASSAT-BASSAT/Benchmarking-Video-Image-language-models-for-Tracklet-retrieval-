@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 
 from shawaf_vlm.finetune.checkpoint import load_finetuned_pe_state, wise_ft_alpha_from_env
-from shawaf_vlm.models.frame_encoders import MobileClip2BEncoder, PeCoreB16Encoder, PerceptionEncoder
+from shawaf_vlm.models.frame_encoders import MobileClip2BEncoder, PeCoreB16Encoder, PerceptionEncoder, Siglip2B16Encoder
 from shawaf_vlm.models.internvideo2 import InternVideo2Encoder
 
 
@@ -118,6 +118,34 @@ class FinetunedMobileClip2BEncoder(MobileClip2BEncoder):
             num_workers=num_workers,
         )
         path = _checkpoint_from_env("SHAWAF_MOBILECLIP2_B_FT", checkpoint)
+        meta = load_finetuned_pe_state(path, self.model, strict=False, alpha=wise_ft_alpha_from_env())
+        self.ft_checkpoint = str(path)
+        self.wise_ft_alpha = meta["wise_ft_alpha"]
+        _apply_trained_input_hw(self, meta)
+
+
+class FinetunedSiglip2B16Encoder(Siglip2B16Encoder):
+    """SigLIP 2 B/16 with weights from ``SHAWAF_SIGLIP2_B16_FT`` (WiSE via ``SHAWAF_FT_ALPHA``)."""
+
+    name = "siglip2_b16_ft"
+
+    def __init__(
+        self,
+        device: str = "cuda",
+        image_size: int | None = None,
+        fit: str | None = None,
+        checkpoint: str | Path | None = None,
+        frame_microbatch: int | None = None,
+        num_workers: int | None = None,
+    ) -> None:
+        super().__init__(
+            device=device,
+            image_size=image_size,
+            fit=fit,
+            frame_microbatch=frame_microbatch,
+            num_workers=num_workers,
+        )
+        path = _checkpoint_from_env("SHAWAF_SIGLIP2_B16_FT", checkpoint)
         meta = load_finetuned_pe_state(path, self.model, strict=False, alpha=wise_ft_alpha_from_env())
         self.ft_checkpoint = str(path)
         self.wise_ft_alpha = meta["wise_ft_alpha"]

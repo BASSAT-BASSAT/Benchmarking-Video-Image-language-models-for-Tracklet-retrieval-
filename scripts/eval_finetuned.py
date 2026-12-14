@@ -50,7 +50,7 @@ def main() -> None:
         default="pe_core_b16_ft",
         choices=(
             "pe_core_b16_ft", "pe_core_l14_ft", "pe_core_b16", "pe_core_l14",
-            "mobileclip2_b_ft", "mobileclip2_b", "internvideo2_ft", "internvideo2",
+            "mobileclip2_b_ft", "mobileclip2_b", "siglip2_b16_ft", "siglip2_b16", "internvideo2_ft", "internvideo2",
         ),
     )
     parser.add_argument("--captions", nargs="+", choices=("v1", "v2"), default=["v2"],

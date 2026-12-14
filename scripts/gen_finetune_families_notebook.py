@@ -43,7 +43,7 @@ from notebook_common import (  # noqa: E402
 )
 
 OUT = ROOT / "notebooks" / "finetune_families_kaggle.ipynb"
-FAMILY_CHOICES = ("pe_core_b16", "internvideo2", "mobileclip2_b")
+FAMILY_CHOICES = ("pe_core_b16", "mobileclip2_b", "siglip2_b16", "internvideo2")
 
 
 def build() -> list[dict]:
@@ -90,6 +90,9 @@ FAMILY_DEFAULTS = {{
     "pe_core_b16":   dict(batch_per_gpu=128, lr=2e-4, epochs=15, grad_checkpoint=True,  synth=20000,
                           hico=20000, ava=20000, prune=True,  compress=True,  val_ids=1500),
     "mobileclip2_b": dict(batch_per_gpu=128, lr=2e-4, epochs=15, grad_checkpoint=True,  synth=20000,
+                          hico=20000, ava=20000, prune=False, compress=True,  val_ids=1500),
+    # same recipe as PE-B and MobileCLIP2-B (third B-size family, Google)
+    "siglip2_b16":   dict(batch_per_gpu=128, lr=2e-4, epochs=15, grad_checkpoint=True,  synth=20000,
                           hico=20000, ava=20000, prune=False, compress=True,  val_ids=1500),
     # IV2: one 8-frame clip costs ~8 crops and a full epoch (3847 steps x 12.5 s) is over 13 h on 2x T4,
     # so training is capped at 2000 steps (~7 h, ~14 GPU-h, similar to PE-B 18.6 / MobileCLIP2-B 12.3

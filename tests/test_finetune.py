@@ -639,7 +639,7 @@ def test_train_mobileclip2_family_resolves_config(tmp_path: Path, monkeypatch: p
     cfg = FinetuneConfig(family="mobileclip2_b")
     assert resolve_family(cfg) == "mobileclip2_b" and cfg.base_key == "mobileclip2_b"
     with pytest.raises(KeyError):
-        resolve_family(FinetuneConfig(family="siglip2_b16"))
+        resolve_family(FinetuneConfig(family="siglip2"))  # So400m: zero-shot only
     train_jsonl = _write_train_jsonl(tmp_path)
     best = train_pe(FinetuneConfig(
         family="mobileclip2_b", train_jsonl=[str(train_jsonl)], image_root=str(tmp_path),
@@ -655,9 +655,9 @@ def test_paper_families_have_registry_keys_and_envs():
     from shawaf_vlm.models.registry import all_specs
 
     specs = all_specs()
-    assert PAPER_FAMILIES == ("pe_core_b16", "internvideo2", "mobileclip2_b")
+    assert PAPER_FAMILIES == ("pe_core_b16", "mobileclip2_b", "siglip2_b16")
     for fam in PAPER_FAMILIES:
         info = FAMILIES[fam]
         assert fam in specs and info.ft_registry_key in specs
         assert specs[info.ft_registry_key].checkpoint == f"local:{info.ft_env}"
-    assert "siglip2_b16" in specs and "siglip2_b16" not in FAMILIES  # zero-shot only
+    assert FAMILIES["siglip2_b16"].head_prefixes == ("visual.trunk.attn_pool",)

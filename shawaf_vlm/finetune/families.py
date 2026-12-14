@@ -28,6 +28,7 @@ OPEN_CLIP_BASES = {
     "pe_core_b16": "hf-hub:timm/PE-Core-B-16",
     "pe_core_l14": "hf-hub:timm/PE-Core-L-14-336",
     "mobileclip2_b": "hf-hub:timm/MobileCLIP2-B-OpenCLIP",
+    "siglip2_b16": "hf-hub:timm/ViT-B-16-SigLIP2",
 }
 INTERNVIDEO2_CHECKPOINT = "OpenGVLab/InternVideo2_CLIP_S"
 
@@ -84,6 +85,20 @@ FAMILIES: dict[str, FamilyInfo] = {
         head_prefixes=("visual.trunk.head", "visual.head"),
         temperature_names=("logit_scale",),
     ),
+    "siglip2_b16": FamilyInfo(
+        key="siglip2_b16",
+        base_checkpoint=OPEN_CLIP_BASES["siglip2_b16"],
+        ft_registry_key="siglip2_b16_ft",
+        ft_env="SHAWAF_SIGLIP2_B16_FT",
+        hub_repo_name="siglip2-b16-person-text-retrieval",
+        num_frames=1,
+        vision_prefix="visual.",
+        text_prefix="text.",
+        # timm ViT with a MAP head (attn_pool); no separate trunk.head.
+        head_prefixes=("visual.trunk.attn_pool",),
+        # logit_bias belongs to SigLIP's sigmoid loss; our softmax losses do not use it, keep it frozen.
+        temperature_names=("logit_scale", "logit_bias"),
+    ),
     "internvideo2": FamilyInfo(
         key="internvideo2",
         base_checkpoint=INTERNVIDEO2_CHECKPOINT,
@@ -99,7 +114,7 @@ FAMILIES: dict[str, FamilyInfo] = {
 }
 
 # The three families of the paper's fine-tuning study (notebook FAMILY options).
-PAPER_FAMILIES = ("pe_core_b16", "internvideo2", "mobileclip2_b")
+PAPER_FAMILIES = ("pe_core_b16", "mobileclip2_b", "siglip2_b16")
 
 
 def family_info(key: str) -> FamilyInfo:
