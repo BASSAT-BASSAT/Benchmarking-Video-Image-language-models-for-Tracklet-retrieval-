@@ -255,5 +255,5 @@
   },
   "run_id": "mobileclip2_b_20261213",
   "gpu": "Tesla T4",
-  "hub_repo": "bassatbassat/mobileclip2-b-person-text-retrieval"
+  "hub_repo": null
 }
