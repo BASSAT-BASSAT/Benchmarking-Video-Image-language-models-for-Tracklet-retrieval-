@@ -167,7 +167,6 @@
     ],
     "finetuned": [
       "pe_core_b16_ft",
-      "internvideo2_ft",
       "mobileclip2_b_ft"
     ],
     "finetuned_note": "fine-tuned checkpoints come from the Hugging Face Hub (<hf user>/<family hub_repo_name>/best.pt, as pushed by the fine-tune notebook); a model whose checkpoint is unavailable is skipped with a message"
