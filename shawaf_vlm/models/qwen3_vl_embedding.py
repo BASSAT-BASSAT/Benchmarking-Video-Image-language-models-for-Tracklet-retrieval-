@@ -273,8 +273,11 @@ def _common_frame_size(paths: list[Path]) -> tuple[int, int] | None:
 
     sizes = set()
     for path in paths:
-        with Image.open(path) as image:
-            sizes.add(image.size)
+        try:
+            with Image.open(path) as image:
+                sizes.add(image.size)
+        except OSError:  # unreadable here: leave sizing to qwen-vl-utils
+            return None
     if len(sizes) <= 1:
         return None
     return min(h for _, h in sizes), min(w for w, _ in sizes)
