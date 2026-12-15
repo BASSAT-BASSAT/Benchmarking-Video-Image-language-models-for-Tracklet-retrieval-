@@ -1,0 +1,459 @@
+{
+ "schema": "shawaf-deploy-bench-1",
+ "model": "internvideo2",
+ "label": "InternVideo2 CLIP-S",
+ "created": "2026-12-15T10:17:43+00:00",
+ "git_commit": "f9921c7",
+ "protocol_version": "shawaf-protocol-1.0",
+ "gpu_slug": "tesla-t4",
+ "hardware": {
+  "device": "cuda",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "python": "3.13.16",
+  "cpu": "x86_64",
+  "cpu_count_logical": 4,
+  "ram_total_gb": 33.7,
+  "torch": "2.11.0+cu130",
+  "cuda_runtime": "13.0",
+  "gpu": "Tesla T4",
+  "gpu_total_mb": 14912,
+  "gpu_count_visible": 1,
+  "cudnn": 92700,
+  "faiss_version": "1.16.1",
+  "qdrant_client_version": null,
+  "open_clip_version": "4.3.0",
+  "transformers_version": "4.57.6"
+ },
+ "settings": {
+  "precision": "fp16",
+  "device": "cuda",
+  "frames_source": "alexandria (48 real tracklets, letterboxed)",
+  "latency_warmup": 5,
+  "latency_reps": 30,
+  "throughput_warmup": 2,
+  "throughput_reps": 5,
+  "visual_batches_clips": [
+   1,
+   8,
+   32,
+   64
+  ],
+  "text_batches": [
+   1,
+   8,
+   64
+  ],
+  "search_sizes": [
+   1000,
+   10000,
+   100000,
+   1000000
+  ],
+  "search_queries": 100,
+  "timing_method": "time.perf_counter around each call, torch.cuda.synchronize() before and after (CUDA devices); warm-up calls are discarded; statistics over the timed repetitions",
+  "visual_path": "encoder.encode_videos on protocol windows of pre-letterboxed frames (file read + preprocess + forward + window pooling); letterbox padding done once before timing, as in the protocol",
+  "batch_definition": "clips (8-frame windows) per encode_videos call, taken in protocol order so overlapping windows of one tracklet share decoded frames; frame-encoder microbatch set to batch x window frames"
+ },
+ "windowing": {
+  "window": 8,
+  "stride": 4,
+  "max_frames": 16,
+  "sample_fps": 8.0,
+  "full_length_windows": 3,
+  "full_length_frames": 16,
+  "source": "dataset",
+  "tracklets": 129,
+  "mean_windows_per_tracklet": 3.0,
+  "mean_frames_per_tracklet": 16.0,
+  "mean_crops_per_tracklet": 61.95348837209303
+ },
+ "errors": [],
+ "model_info": {
+  "load_s": 7.99772371400104,
+  "load_note": "build_encoder wall time with weights already in the local cache when available",
+  "weights_mb": 711.0,
+  "precision": {
+   "requested": "fp16",
+   "param_dtype": "float16",
+   "note": "encoder default (fp16 weights on CUDA)"
+  },
+  "peak_vram_after_load": {
+   "allocated_mb": 723.1,
+   "reserved_mb": 740.0
+  },
+  "embed_dim": 512
+ },
+ "visual": {
+  "clips_available": 144,
+  "frames_per_clip": 8,
+  "clip_latency_b1": {
+   "n": 30,
+   "median_ms": 375.6060649993742,
+   "p90_ms": 402.76825199835,
+   "mean_ms": 380.1135937327975,
+   "min_ms": 352.77736599891796,
+   "peak_vram": {
+    "allocated_mb": 1144.9,
+    "reserved_mb": 1182.0
+   },
+   "ms_per_frame_median": 46.95075812492178
+  },
+  "throughput": [
+   {
+    "batch": 1,
+    "status": "ok",
+    "call_latency": {
+     "n": 5,
+     "median_ms": 419.7768490012095,
+     "p90_ms": 432.67219019980985,
+     "mean_ms": 407.96378920058487,
+     "min_ms": 374.80416300240904
+    },
+    "unique_frames_per_call_mean": 8.0,
+    "clips_per_s": 2.451197940776863,
+    "frames_per_s": 19.609583526214905,
+    "tracklets_per_s": 0.8170659802589544,
+    "ms_per_clip": 407.9637892005849,
+    "peak_vram_mb": 1144.9,
+    "peak_vram": {
+     "allocated_mb": 1144.9,
+     "reserved_mb": 1182.0
+    },
+    "stages_s": {}
+   },
+   {
+    "batch": 8,
+    "status": "ok",
+    "call_latency": {
+     "n": 5,
+     "median_ms": 3071.8543760012835,
+     "p90_ms": 3204.2377155994473,
+     "mean_ms": 3097.4726045998977,
+     "min_ms": 3010.0323709993972
+    },
+    "unique_frames_per_call_mean": 45.333333333333336,
+    "clips_per_s": 2.582750849230954,
+    "frames_per_s": 14.721679840616437,
+    "tracklets_per_s": 0.8609169497436513,
+    "ms_per_clip": 387.1840755749872,
+    "peak_vram_mb": 4124.0,
+    "peak_vram": {
+     "allocated_mb": 4124.0,
+     "reserved_mb": 4312.0
+    },
+    "stages_s": {}
+   },
+   {
+    "batch": 32,
+    "status": "oom"
+   },
+   {
+    "batch": 64,
+    "status": "skipped_after_oom"
+   }
+  ]
+ },
+ "text": {
+  "latency_b1": {
+   "n": 30,
+   "median_ms": 11.035877998438082,
+   "p90_ms": 11.52911010212847,
+   "mean_ms": 11.009617466697819,
+   "min_ms": 10.271456001646584,
+   "peak_vram": {
+    "allocated_mb": 724.0,
+    "reserved_mb": 742.0
+   }
+  },
+  "throughput": [
+   {
+    "batch": 1,
+    "status": "ok",
+    "call_latency": {
+     "n": 5,
+     "median_ms": 11.359767999238102,
+     "p90_ms": 12.252806201286148,
+     "mean_ms": 11.37212600078783,
+     "min_ms": 10.568976002105046
+    },
+    "queries_per_s": 88.02996681508547,
+    "peak_vram_mb": 724.0
+   },
+   {
+    "batch": 8,
+    "status": "ok",
+    "call_latency": {
+     "n": 5,
+     "median_ms": 11.744751998776337,
+     "p90_ms": 14.98010819996125,
+     "mean_ms": 12.805962999846088,
+     "min_ms": 11.47706499978085
+    },
+    "queries_per_s": 681.1552939417967,
+    "peak_vram_mb": 730.8
+   },
+   {
+    "batch": 64,
+    "status": "ok",
+    "call_latency": {
+     "n": 5,
+     "median_ms": 42.714994997368194,
+     "p90_ms": 44.92614979899372,
+     "mean_ms": 43.46049779924215,
+     "min_ms": 42.26874000232783
+    },
+    "queries_per_s": 1498.3028794441682,
+    "peak_vram_mb": 782.8
+   }
+  ],
+  "queries": "synthetic templated person descriptions (no protocol instruction prefix)"
+ },
+ "storage": {
+  "dim": 512,
+  "windows_per_tracklet": 3.0,
+  "per_window": {
+   "fp32": {
+    "bytes_per_tracklet": 6144.0,
+    "gb_per_1m_tracklets": 6.144
+   },
+   "fp16": {
+    "bytes_per_tracklet": 3072.0,
+    "gb_per_1m_tracklets": 3.072
+   },
+   "int8": {
+    "bytes_per_tracklet": 1536.0,
+    "gb_per_1m_tracklets": 1.536
+   }
+  },
+  "pooled": {
+   "fp32": {
+    "bytes_per_tracklet": 2048.0,
+    "gb_per_1m_tracklets": 2.048
+   },
+   "fp16": {
+    "bytes_per_tracklet": 1024.0,
+    "gb_per_1m_tracklets": 1.024
+   },
+   "int8": {
+    "bytes_per_tracklet": 512.0,
+    "gb_per_1m_tracklets": 0.512
+   }
+  }
+ },
+ "search": {
+  "dim": 512,
+  "k": 10,
+  "n_queries": 100,
+  "warmup": 5,
+  "data": "synthetic clustered L2-normalised vectors (centre + noise, ~0.7 intra-cluster cosine); queries drawn fresh from the same clusters",
+  "hnsw": {
+   "M": 32,
+   "ef_construction": 100,
+   "ef_search": 64,
+   "ann_max_n": 100000
+  },
+  "gallery_sizes": [
+   {
+    "n_vectors": 1000,
+    "methods": {
+     "numpy_exact": {
+      "status": "ok",
+      "latency": {
+       "n": 100,
+       "median_ms": 0.05139150016475469,
+       "p90_ms": 0.06307449948508297,
+       "mean_ms": 0.05403069018939277,
+       "min_ms": 0.0463639989902731
+      },
+      "recall_at_10": 1.0
+     },
+     "torch_exact": {
+      "status": "ok",
+      "dtype": "float16",
+      "latency": {
+       "n": 100,
+       "median_ms": 0.1383219987474149,
+       "p90_ms": 0.16774919968156612,
+       "mean_ms": 0.14452103965595597,
+       "min_ms": 0.11955100126215257
+      },
+      "recall_at_10": 0.9940000000000001
+     },
+     "faiss_hnsw": {
+      "status": "ok",
+      "build_s": 0.12175810899861972,
+      "latency": {
+       "n": 100,
+       "median_ms": 0.09523299922875594,
+       "p90_ms": 0.11622549973253626,
+       "mean_ms": 0.09835446002398385,
+       "min_ms": 0.07830500180716626
+      },
+      "recall_at_10": 1.0
+     },
+     "faiss_hnsw_sq8": {
+      "status": "ok",
+      "build_s": 0.12276798600214534,
+      "latency": {
+       "n": 100,
+       "median_ms": 0.07189549978647847,
+       "p90_ms": 0.08688779853400774,
+       "mean_ms": 0.07327892992179841,
+       "min_ms": 0.05839400182594545
+      },
+      "recall_at_10": 0.9910000000000002
+     },
+     "qdrant_local_memory": {
+      "status": "unavailable",
+      "reason": "qdrant_client not installed"
+     }
+    },
+    "status": "ok"
+   },
+   {
+    "n_vectors": 10000,
+    "methods": {
+     "numpy_exact": {
+      "status": "ok",
+      "latency": {
+       "n": 100,
+       "median_ms": 0.5172459987079492,
+       "p90_ms": 0.552518900076393,
+       "mean_ms": 0.5417171698718448,
+       "min_ms": 0.4849659999308642
+      },
+      "recall_at_10": 1.0
+     },
+     "torch_exact": {
+      "status": "ok",
+      "dtype": "float16",
+      "latency": {
+       "n": 100,
+       "median_ms": 0.29239600189612247,
+       "p90_ms": 0.31547849903290626,
+       "mean_ms": 0.29539188981289044,
+       "min_ms": 0.2703060017665848
+      },
+      "recall_at_10": 0.9880000000000001
+     },
+     "faiss_hnsw": {
+      "status": "ok",
+      "build_s": 1.5671005189979041,
+      "latency": {
+       "n": 100,
+       "median_ms": 0.21060299877717625,
+       "p90_ms": 0.24452580109937117,
+       "mean_ms": 0.2124958201966365,
+       "min_ms": 0.1728530005493667
+      },
+      "recall_at_10": 1.0
+     },
+     "faiss_hnsw_sq8": {
+      "status": "ok",
+      "build_s": 1.328325409001991,
+      "latency": {
+       "n": 100,
+       "median_ms": 0.14429250040848274,
+       "p90_ms": 0.1688659998762887,
+       "mean_ms": 0.14768230030313134,
+       "min_ms": 0.1239990015164949
+      },
+      "recall_at_10": 0.981
+     },
+     "qdrant_local_memory": {
+      "status": "unavailable",
+      "reason": "qdrant_client not installed"
+     }
+    },
+    "status": "ok"
+   },
+   {
+    "n_vectors": 100000,
+    "methods": {
+     "numpy_exact": {
+      "status": "ok",
+      "latency": {
+       "n": 100,
+       "median_ms": 8.571853999455925,
+       "p90_ms": 8.824535000894684,
+       "mean_ms": 8.642235909828742,
+       "min_ms": 8.269898000435205
+      },
+      "recall_at_10": 1.0
+     },
+     "torch_exact": {
+      "status": "ok",
+      "dtype": "float16",
+      "latency": {
+       "n": 100,
+       "median_ms": 0.8521124982507899,
+       "p90_ms": 0.8715219002624508,
+       "mean_ms": 0.8560617297916906,
+       "min_ms": 0.8364699970115907
+      },
+      "recall_at_10": 0.9880000000000001
+     },
+     "faiss_hnsw": {
+      "status": "ok",
+      "build_s": 51.663485831999424,
+      "latency": {
+       "n": 100,
+       "median_ms": 0.5212305004533846,
+       "p90_ms": 0.5994474991894094,
+       "mean_ms": 0.5288828298216686,
+       "min_ms": 0.43985299998894334
+      },
+      "recall_at_10": 1.0
+     },
+     "faiss_hnsw_sq8": {
+      "status": "ok",
+      "build_s": 34.06919846999881,
+      "latency": {
+       "n": 100,
+       "median_ms": 0.34536550083430484,
+       "p90_ms": 0.4020695971121313,
+       "mean_ms": 0.35639939014799893,
+       "min_ms": 0.28188399664941244
+      },
+      "recall_at_10": 0.99
+     }
+    },
+    "status": "ok"
+   },
+   {
+    "n_vectors": 1000000,
+    "methods": {
+     "numpy_exact": {
+      "status": "ok",
+      "latency": {
+       "n": 100,
+       "median_ms": 86.7711454993696,
+       "p90_ms": 88.36768220098747,
+       "mean_ms": 87.21973527015507,
+       "min_ms": 84.27438299986534
+      },
+      "recall_at_10": 1.0
+     },
+     "torch_exact": {
+      "status": "ok",
+      "dtype": "float16",
+      "latency": {
+       "n": 100,
+       "median_ms": 7.024643999102409,
+       "p90_ms": 7.436832699750085,
+       "mean_ms": 7.023425090010278,
+       "min_ms": 6.487261001893785
+      },
+      "recall_at_10": 0.9890000000000001
+     },
+     "faiss_hnsw": {
+      "status": "skipped",
+      "reason": "n > ann_max_n=100000"
+     }
+    },
+    "status": "ok"
+   }
+  ],
+  "notes": []
+ }
+}

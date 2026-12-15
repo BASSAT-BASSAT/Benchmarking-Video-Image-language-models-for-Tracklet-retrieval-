@@ -1,0 +1,511 @@
+{
+ "schema": "shawaf-deploy-bench-1",
+ "model": "pe_core_l14",
+ "label": "Perception Encoder L/14",
+ "created": "2026-12-15T10:00:56+00:00",
+ "git_commit": "f9921c7",
+ "protocol_version": "shawaf-protocol-1.0",
+ "gpu_slug": "tesla-t4",
+ "hardware": {
+  "device": "cuda",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "python": "3.13.16",
+  "cpu": "x86_64",
+  "cpu_count_logical": 4,
+  "ram_total_gb": 33.7,
+  "torch": "2.11.0+cu130",
+  "cuda_runtime": "13.0",
+  "gpu": "Tesla T4",
+  "gpu_total_mb": 14912,
+  "gpu_count_visible": 1,
+  "cudnn": 92700,
+  "faiss_version": "1.16.1",
+  "qdrant_client_version": null,
+  "open_clip_version": "4.3.0",
+  "transformers_version": "4.57.6"
+ },
+ "settings": {
+  "precision": "fp16",
+  "device": "cuda",
+  "frames_source": "alexandria (48 real tracklets, letterboxed)",
+  "latency_warmup": 5,
+  "latency_reps": 30,
+  "throughput_warmup": 2,
+  "throughput_reps": 5,
+  "visual_batches_clips": [
+   1,
+   8,
+   32,
+   64
+  ],
+  "text_batches": [
+   1,
+   8,
+   64
+  ],
+  "search_sizes": [
+   1000,
+   10000,
+   100000,
+   1000000
+  ],
+  "search_queries": 100,
+  "timing_method": "time.perf_counter around each call, torch.cuda.synchronize() before and after (CUDA devices); warm-up calls are discarded; statistics over the timed repetitions",
+  "visual_path": "encoder.encode_videos on protocol windows of pre-letterboxed frames (file read + preprocess + forward + window pooling); letterbox padding done once before timing, as in the protocol",
+  "batch_definition": "clips (8-frame windows) per encode_videos call, taken in protocol order so overlapping windows of one tracklet share decoded frames; frame-encoder microbatch set to batch x window frames"
+ },
+ "windowing": {
+  "window": 8,
+  "stride": 4,
+  "max_frames": 16,
+  "sample_fps": 8.0,
+  "full_length_windows": 3,
+  "full_length_frames": 16,
+  "source": "dataset",
+  "tracklets": 129,
+  "mean_windows_per_tracklet": 3.0,
+  "mean_frames_per_tracklet": 16.0,
+  "mean_crops_per_tracklet": 61.95348837209303
+ },
+ "errors": [],
+ "model_info": {
+  "load_s": 19.264289744998678,
+  "load_note": "build_encoder wall time with weights already in the local cache when available",
+  "weights_mb": 1280.1,
+  "precision": {
+   "requested": "fp16",
+   "param_dtype": "float16",
+   "note": "encoder default (fp16 weights on CUDA)"
+  },
+  "peak_vram_after_load": {
+   "allocated_mb": 1291.0,
+   "reserved_mb": 1342.0
+  },
+  "embed_dim": 1024
+ },
+ "visual": {
+  "clips_available": 144,
+  "frames_per_clip": 8,
+  "clip_latency_b1": {
+   "n": 30,
+   "median_ms": 234.1713215009804,
+   "p90_ms": 248.1236869996792,
+   "mean_ms": 236.31784940031744,
+   "min_ms": 221.7810649999592,
+   "peak_vram": {
+    "allocated_mb": 1405.2,
+    "reserved_mb": 1534.0
+   },
+   "ms_per_frame_median": 29.27141518762255
+  },
+  "throughput": [
+   {
+    "batch": 1,
+    "status": "ok",
+    "call_latency": {
+     "n": 5,
+     "median_ms": 252.02741999964928,
+     "p90_ms": 257.8907106006227,
+     "mean_ms": 246.965445800015,
+     "min_ms": 232.8447599975334
+    },
+    "unique_frames_per_call_mean": 8.0,
+    "clips_per_s": 4.049149453927126,
+    "frames_per_s": 32.39319563141701,
+    "tracklets_per_s": 1.3497164846423753,
+    "ms_per_clip": 246.965445800015,
+    "peak_vram_mb": 1405.2,
+    "peak_vram": {
+     "allocated_mb": 1405.2,
+     "reserved_mb": 1534.0
+    },
+    "stages_s": {
+     "load": 0.1981,
+     "forward": 1.018,
+     "pool": 0.0038
+    }
+   },
+   {
+    "batch": 8,
+    "status": "ok",
+    "call_latency": {
+     "n": 5,
+     "median_ms": 1409.4173970006523,
+     "p90_ms": 1461.6475036011252,
+     "mean_ms": 1398.4509415997309,
+     "min_ms": 1309.2598849980277
+    },
+    "unique_frames_per_call_mean": 45.333333333333336,
+    "clips_per_s": 5.720615405248721,
+    "frames_per_s": 32.60750780991771,
+    "tracklets_per_s": 1.9068718017495738,
+    "ms_per_clip": 174.80636769996636,
+    "peak_vram_mb": 1971.1,
+    "peak_vram": {
+     "allocated_mb": 1971.1,
+     "reserved_mb": 2696.0
+    },
+    "stages_s": {
+     "load": 0.8393,
+     "forward": 6.1214,
+     "pool": 0.0095
+    }
+   },
+   {
+    "batch": 32,
+    "status": "ok",
+    "call_latency": {
+     "n": 5,
+     "median_ms": 5284.553413999674,
+     "p90_ms": 5336.917801600066,
+     "mean_ms": 5246.984785400127,
+     "min_ms": 5095.220675000746
+    },
+    "unique_frames_per_call_mean": 173.0,
+    "clips_per_s": 6.098740764227264,
+    "frames_per_s": 32.933200126827224,
+    "tracklets_per_s": 2.0329135880757545,
+    "ms_per_clip": 163.96827454375398,
+    "peak_vram_mb": 3786.0,
+    "peak_vram": {
+     "allocated_mb": 3786.0,
+     "reserved_mb": 6484.0
+    },
+    "stages_s": {
+     "load": 3.4704,
+     "forward": 22.5904,
+     "pool": 0.029
+    }
+   },
+   {
+    "batch": 64,
+    "status": "ok",
+    "call_latency": {
+     "n": 5,
+     "median_ms": 10478.46003000086,
+     "p90_ms": 10641.52856639921,
+     "mean_ms": 10468.16345279949,
+     "min_ms": 10209.523453999282
+    },
+    "unique_frames_per_call_mean": 344.0,
+    "clips_per_s": 6.113775380808039,
+    "frames_per_s": 32.86154267184321,
+    "tracklets_per_s": 2.037925126936013,
+    "ms_per_clip": 163.56505394999203,
+    "peak_vram_mb": 6166.2,
+    "peak_vram": {
+     "allocated_mb": 6166.2,
+     "reserved_mb": 8446.0
+    },
+    "stages_s": {
+     "load": 6.6591,
+     "forward": 45.3718,
+     "pool": 0.0518
+    }
+   }
+  ]
+ },
+ "text": {
+  "latency_b1": {
+   "n": 30,
+   "median_ms": 12.050005998389679,
+   "p90_ms": 12.633838001420372,
+   "mean_ms": 12.030149833056688,
+   "min_ms": 11.220863998460118,
+   "peak_vram": {
+    "allocated_mb": 1291.7,
+    "reserved_mb": 1342.0
+   }
+  },
+  "throughput": [
+   {
+    "batch": 1,
+    "status": "ok",
+    "call_latency": {
+     "n": 5,
+     "median_ms": 12.49789299981785,
+     "p90_ms": 13.313613003265345,
+     "mean_ms": 12.783200402191142,
+     "min_ms": 12.319290002778871
+    },
+    "queries_per_s": 80.01348707454724,
+    "peak_vram_mb": 1291.7
+   },
+   {
+    "batch": 8,
+    "status": "ok",
+    "call_latency": {
+     "n": 5,
+     "median_ms": 12.024403000395978,
+     "p90_ms": 13.376472400705097,
+     "mean_ms": 12.44560539998929,
+     "min_ms": 11.820413998066215
+    },
+    "queries_per_s": 665.3136958014923,
+    "peak_vram_mb": 1297.0
+   },
+   {
+    "batch": 64,
+    "status": "ok",
+    "call_latency": {
+     "n": 5,
+     "median_ms": 75.07802699910826,
+     "p90_ms": 76.36883019804372,
+     "mean_ms": 75.47635499868193,
+     "min_ms": 74.84310399740934
+    },
+    "queries_per_s": 852.446482121329,
+    "peak_vram_mb": 1339.0
+   }
+  ],
+  "queries": "synthetic templated person descriptions (no protocol instruction prefix)"
+ },
+ "storage": {
+  "dim": 1024,
+  "windows_per_tracklet": 3.0,
+  "per_window": {
+   "fp32": {
+    "bytes_per_tracklet": 12288.0,
+    "gb_per_1m_tracklets": 12.288
+   },
+   "fp16": {
+    "bytes_per_tracklet": 6144.0,
+    "gb_per_1m_tracklets": 6.144
+   },
+   "int8": {
+    "bytes_per_tracklet": 3072.0,
+    "gb_per_1m_tracklets": 3.072
+   }
+  },
+  "pooled": {
+   "fp32": {
+    "bytes_per_tracklet": 4096.0,
+    "gb_per_1m_tracklets": 4.096
+   },
+   "fp16": {
+    "bytes_per_tracklet": 2048.0,
+    "gb_per_1m_tracklets": 2.048
+   },
+   "int8": {
+    "bytes_per_tracklet": 1024.0,
+    "gb_per_1m_tracklets": 1.024
+   }
+  }
+ },
+ "search": {
+  "dim": 1024,
+  "k": 10,
+  "n_queries": 100,
+  "warmup": 5,
+  "data": "synthetic clustered L2-normalised vectors (centre + noise, ~0.7 intra-cluster cosine); queries drawn fresh from the same clusters",
+  "hnsw": {
+   "M": 32,
+   "ef_construction": 100,
+   "ef_search": 64,
+   "ann_max_n": 100000
+  },
+  "gallery_sizes": [
+   {
+    "n_vectors": 1000,
+    "methods": {
+     "numpy_exact": {
+      "status": "ok",
+      "latency": {
+       "n": 100,
+       "median_ms": 0.11242599975958001,
+       "p90_ms": 0.13338329881662503,
+       "mean_ms": 0.11818586997833336,
+       "min_ms": 0.1061690018104855
+      },
+      "recall_at_10": 1.0
+     },
+     "torch_exact": {
+      "status": "ok",
+      "dtype": "float16",
+      "latency": {
+       "n": 100,
+       "median_ms": 0.12828599938075058,
+       "p90_ms": 0.15744890042697082,
+       "mean_ms": 0.13467264023347525,
+       "min_ms": 0.11067300147260539
+      },
+      "recall_at_10": 0.993
+     },
+     "faiss_hnsw": {
+      "status": "ok",
+      "build_s": 0.2335624639999878,
+      "latency": {
+       "n": 100,
+       "median_ms": 0.14954050129745156,
+       "p90_ms": 0.19898619975720075,
+       "mean_ms": 0.15709585011791205,
+       "min_ms": 0.12633399819605984
+      },
+      "recall_at_10": 1.0
+     },
+     "faiss_hnsw_sq8": {
+      "status": "ok",
+      "build_s": 0.15917458100011572,
+      "latency": {
+       "n": 100,
+       "median_ms": 0.09306599895353429,
+       "p90_ms": 0.10747989908850288,
+       "mean_ms": 0.09587235006620176,
+       "min_ms": 0.07749700307613239
+      },
+      "recall_at_10": 0.9890000000000001
+     },
+     "qdrant_local_memory": {
+      "status": "unavailable",
+      "reason": "qdrant_client not installed"
+     }
+    },
+    "status": "ok"
+   },
+   {
+    "n_vectors": 10000,
+    "methods": {
+     "numpy_exact": {
+      "status": "ok",
+      "latency": {
+       "n": 100,
+       "median_ms": 1.0335275019315304,
+       "p90_ms": 1.0868279998248909,
+       "mean_ms": 1.039475290090195,
+       "min_ms": 0.9556510012771469
+      },
+      "recall_at_10": 1.0
+     },
+     "torch_exact": {
+      "status": "ok",
+      "dtype": "float16",
+      "latency": {
+       "n": 100,
+       "median_ms": 0.24230249982792884,
+       "p90_ms": 0.26811470197571907,
+       "mean_ms": 0.24645119017804973,
+       "min_ms": 0.2262699999846518
+      },
+      "recall_at_10": 0.9910000000000001
+     },
+     "faiss_hnsw": {
+      "status": "ok",
+      "build_s": 2.786496716002148,
+      "latency": {
+       "n": 100,
+       "median_ms": 0.3794530020968523,
+       "p90_ms": 0.43196980077482294,
+       "mean_ms": 0.3843096200216678,
+       "min_ms": 0.2987340012623463
+      },
+      "recall_at_10": 1.0
+     },
+     "faiss_hnsw_sq8": {
+      "status": "ok",
+      "build_s": 1.9642781570000807,
+      "latency": {
+       "n": 100,
+       "median_ms": 0.20421550107130315,
+       "p90_ms": 0.24087890087685082,
+       "mean_ms": 0.20770737995917443,
+       "min_ms": 0.1705370013951324
+      },
+      "recall_at_10": 0.9820000000000002
+     },
+     "qdrant_local_memory": {
+      "status": "unavailable",
+      "reason": "qdrant_client not installed"
+     }
+    },
+    "status": "ok"
+   },
+   {
+    "n_vectors": 100000,
+    "methods": {
+     "numpy_exact": {
+      "status": "ok",
+      "latency": {
+       "n": 100,
+       "median_ms": 15.581053999994765,
+       "p90_ms": 15.857368199431221,
+       "mean_ms": 15.657814950136526,
+       "min_ms": 15.205141000478761
+      },
+      "recall_at_10": 1.0
+     },
+     "torch_exact": {
+      "status": "ok",
+      "dtype": "float16",
+      "latency": {
+       "n": 100,
+       "median_ms": 1.131902499764692,
+       "p90_ms": 1.1466731029941002,
+       "mean_ms": 1.09708831016178,
+       "min_ms": 0.995114998659119
+      },
+      "recall_at_10": 0.9840000000000001
+     },
+     "faiss_hnsw": {
+      "status": "ok",
+      "build_s": 81.69323622400043,
+      "latency": {
+       "n": 100,
+       "median_ms": 0.7806755002093269,
+       "p90_ms": 0.8918863997678274,
+       "mean_ms": 0.7902969299175311,
+       "min_ms": 0.6340330000966787
+      },
+      "recall_at_10": 1.0
+     },
+     "faiss_hnsw_sq8": {
+      "status": "ok",
+      "build_s": 51.218831698999566,
+      "latency": {
+       "n": 100,
+       "median_ms": 0.4074629996466683,
+       "p90_ms": 0.48667199989722576,
+       "mean_ms": 0.4134438398978091,
+       "min_ms": 0.33220499972230755
+      },
+      "recall_at_10": 0.9840000000000001
+     }
+    },
+    "status": "ok"
+   },
+   {
+    "n_vectors": 1000000,
+    "methods": {
+     "numpy_exact": {
+      "status": "ok",
+      "latency": {
+       "n": 100,
+       "median_ms": 156.36414250184316,
+       "p90_ms": 159.2109569006425,
+       "mean_ms": 157.21251331029634,
+       "min_ms": 153.13493499706965
+      },
+      "recall_at_10": 1.0
+     },
+     "torch_exact": {
+      "status": "ok",
+      "dtype": "float16",
+      "latency": {
+       "n": 100,
+       "median_ms": 13.975208499687142,
+       "p90_ms": 14.480105599795934,
+       "mean_ms": 14.008018519962206,
+       "min_ms": 12.77820199902635
+      },
+      "recall_at_10": 0.987
+     },
+     "faiss_hnsw": {
+      "status": "skipped",
+      "reason": "n > ann_max_n=100000"
+     }
+    },
+    "status": "ok"
+   }
+  ],
+  "notes": []
+ }
+}
