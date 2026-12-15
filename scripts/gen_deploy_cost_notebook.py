@@ -183,7 +183,8 @@ for family, run_id in RUNS.items():
             print(f"== {family}: already complete, skipped")
             REPORTS[family] = old
             continue
-    env = dict(DEPLOY_ENV, SHAWAF_FT_ALPHA=str(ALPHA))
+    # DEPLOY_ENV was copied in section 3, before the checkpoint paths were set: pass this family's explicitly
+    env = dict(DEPLOY_ENV, SHAWAF_FT_ALPHA=str(ALPHA), **{info.ft_env: str(ckpt)})
     out.unlink(missing_ok=True)  # never re-label the old file if this run writes nothing
     print(f"== {family} ({run_id}), alpha {ALPHA}", flush=True)
     rc = subprocess.call([sys.executable, "scripts/deploy_compress.py", "--model", info.ft_registry_key,
