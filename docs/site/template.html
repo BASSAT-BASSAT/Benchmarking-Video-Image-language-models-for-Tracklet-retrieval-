@@ -406,7 +406,7 @@ footer p{max-width:80ch}
     <p class="kicker">Step 6, continued</p>
     <h2 id="cp-h">Compression: quantization and pruning</h2>
     <h3>Vision INT8</h3>
-    <p>The retrieval-lossless gate allows a Rank-1 drop of at most 0.8 (one Alexandria query). PyTorch fake-quant is slower and uses more memory than FP16, so we ship FP16 until a TensorRT engine exists. The full FP16 / FP8 / INT8 TensorRT matrix for the PE family is specified in docs/quantization_protocol.md.</p>
+    <p>The retrieval-lossless gate allows a Rank-1 drop of at most 0.8 (one Alexandria query). PyTorch fake-quant is slower and uses more memory than FP16: it estimates INT8 accuracy, it is not a way to deploy. The real TensorRT FP16 and INT8 engines, their speed and their accuracy are in <a href="#engines">Deployment: inference engines</a>. The full FP16 / FP8 / INT8 TensorRT matrix for the PE family is specified in docs/quantization_protocol.md.</p>
     {{T_QUANT}}
     <h3>Depth pruning</h3>
     <p>Drop transformer blocks from the fine-tuned model, then distill back from the unpruned one. Text cuts keep the vision tower, so stored galleries stay valid; vision cuts force a re-encode.</p>
@@ -553,6 +553,31 @@ footer p{max-width:80ch}
     {{T_SEARCH}}
     {{T_STORAGE}}
     {{T_DEPLOY_T4}}
+
+    <h3 id="engines">Inference engines: PyTorch, ONNX Runtime and TensorRT</h3>
+    <p>The same trained weights can run on different software. Research code runs them in PyTorch; a deployed system usually converts
+    them once and runs them on an engine built for speed. The conversion goes PyTorch &rarr; ONNX (a portable graph file) &rarr; an
+    engine. Each step can make the model faster, and some can change its answers, so we measure both for every fine-tuned model.</p>
+    {{T_ENGINES_EXPLAIN}}
+    <div class="cols">
+      <div class="callout"><p><b>FP16 vs INT8.</b> FP16 stores each number in 16 bits and keeps the model's answers practically
+      unchanged. INT8 uses 8-bit integers: half the data to move, and the GPU has faster integer units, but every layer needs a scale
+      chosen from calibration images, and rounding can cost accuracy. That is why INT8 gets its own accuracy column.</p></div>
+      <div class="callout"><p><b>Why TensorRT is fast.</b> PyTorch launches one GPU call per layer and uses general kernels. TensorRT
+      plans the whole network ahead of time for one GPU: it merges layers, picks the fastest kernel for each shape and keeps data in
+      fast memory. The price is an engine that only runs on that GPU model and TensorRT version, rebuilt when either changes.</p></div>
+    </div>
+    {{T_ENGINES_SPEED}}
+    {{T_ENGINES_ACC}}
+    <p class="soft">Ingestion speed is the vision tower alone (batch 32, 224 px) on a Kaggle T4. ONNX Runtime and TensorRT timings include
+    copying images to the GPU and features back; PyTorch timings start with the images already on the GPU, which slightly favours
+    PyTorch. Decoding, cropping and resizing are not included; the protocol's s/tracklet covers the full ingestion path. The accuracy
+    columns re-run every protocol query with the vision tower on the timed engine; the text tower stays PyTorch FP16.</p>
+    <h3>Retrieval speed: one query against a growing gallery</h3>
+    <p>At search time the vision encoder does not run. A query costs one pass of the text encoder plus a search over the stored vectors.
+    Search cost depends only on the vector size and gallery size, not on the weights, so the text encoder dominates until the gallery
+    reaches about a million vectors.</p>
+    {{T_RETRIEVAL_FT}}
     <div class="callout warn"><p><b>Caveats.</b> Qdrant's real HNSW needs a Qdrant server and was not measured; FAISS HNSW stands in for an approximate index. The largest gallery size was skipped locally for lack of free RAM. End-to-end throughput includes CPU decoding and preprocessing, so it is partly CPU-bound and will differ on Kaggle, which has far fewer CPU cores. Search recall on synthetic vectors measures the index, not retrieval accuracy.</p></div>
   </section>
 

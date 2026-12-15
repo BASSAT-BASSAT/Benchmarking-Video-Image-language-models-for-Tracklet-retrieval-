@@ -1,7 +1,7 @@
 {
  "_schema": "Every number on the site. tables.<name> = {protocol, source, columns, rows[, note]}. A null cell means not run and renders as a hatched blank. protocol says which evaluation protocol produced the rows: 'previous protocol' tables come from the old per-model best-of runs and will be replaced by the frozen-protocol leaderboard (scripts/build_leaderboard.py). Edit this file, then run: python docs/site/build.py meta.ship names the shipped model (rows whose model name is in meta.ship.names get the grease-pencil mark); if absent, build.py uses the pareto row with k == 'ship'.",
  "meta": {
-  "updated": "2026-12-13",
+  "updated": "2026-12-15",
   "alexandria_queries": 129,
   "groot_queries": 344,
   "ship": {
@@ -13,12 +13,13 @@
     "Fine-tuned PE-B/16"
    ],
    "note": "the shipped model; WiSE alpha selected on validation = 1.0"
-  }
+  },
+  "protocol_version": "shawaf-protocol-1.0"
  },
  "tables": {
   "tvpreid": {
-   "protocol": "previous protocol (best protocol and pooling per model)",
-   "source": "docs/full_benchmark_scores.md",
+   "protocol": "shawaf-protocol-1.0",
+   "source": "scripts/build_leaderboard.py <- results_public (kaggle-results)",
    "columns": [
     "model",
     "prid [R1, mAP]",
@@ -27,281 +28,372 @@
    ],
    "rows": [
     [
-     "IRRA",
+     "PE-L/14",
      [
-      66.55,
-      76.09
+      36.27,
+      50.62
      ],
      [
-      30.0,
-      41.29
+      21.33,
+      34.16
      ],
      [
-      38.06,
-      50.79
-     ]
-    ],
-    [
-     "EmbeddingGemma 2",
-     [
-      42.25,
-      55.52
-     ],
-     [
-      20.67,
-      32.48
-     ],
-     [
-      29.77,
-      39.48
-     ]
-    ],
-    [
-     "Perception Encoder L/14",
-     [
-      38.38,
-      52.04
-     ],
-     [
-      19.33,
-      32.55
-     ],
-     [
-      17.66,
-      28.12
+      16.17,
+      27.08
      ]
     ],
     [
      "SigLIP 2 So400m",
      [
-      35.56,
-      50.84
+      37.32,
+      53.08
      ],
      [
-      18.67,
-      28.88
+      18.0,
+      30.01
      ],
      [
-      21.97,
-      33.03
+      22.55,
+      33.81
+     ]
+    ],
+    [
+     "PE-B/16",
+     [
+      34.15,
+      48.42
+     ],
+     [
+      19.33,
+      30.59
+     ],
+     [
+      14.59,
+      24.66
      ]
     ],
     [
      "InternVideo2 CLIP-S",
      [
-      32.39,
-      43.77
-     ],
-     [
-      13.33,
-      24.14
-     ],
-     [
-      18.49,
-      28.36
-     ]
-    ],
-    [
-     "Qwen3-VL-Embedding-2B",
-     [
-      24.65,
-      37.0
-     ],
-     [
-      11.33,
-      21.37
-     ],
-     [
-      13.18,
-      22.73
-     ]
-    ],
-    [
-     "LanguageBind",
-     [
-      16.2,
-      24.82
-     ],
-     [
-      12.67,
-      22.09
-     ],
-     [
-      7.3,
-      14.46
-     ]
-    ],
-    [
-     "GME-Qwen2-VL-2B",
-     [
-      11.62,
-      22.96
+      31.69,
+      43.25
      ],
      [
       10.67,
-      20.14
+      23.55
      ],
      [
-      9.45,
-      17.7
+      17.58,
+      27.58
      ]
     ],
     [
-     "OpenAI CLIP ViT-L/14",
+     "DFN2B-CLIP-L/14",
      [
-      10.92,
-      20.05
+      24.65,
+      37.84
      ],
      [
-      9.33,
-      17.48
+      18.67,
+      27.73
      ],
      [
-      5.14,
-      10.1
+      15.92,
+      26.16
+     ]
+    ],
+    [
+     "SigLIP2-B/16",
+     [
+      27.11,
+      39.76
+     ],
+     [
+      15.33,
+      26.6
+     ],
+     [
+      13.68,
+      24.2
+     ]
+    ],
+    [
+     "MobileCLIP2-B",
+     [
+      25.35,
+      37.96
+     ],
+     [
+      15.33,
+      26.05
+     ],
+     [
+      16.75,
+      27.0
+     ]
+    ],
+    [
+     "Perception Encoder S/16",
+     [
+      15.49,
+      27.02
+     ],
+     [
+      14.0,
+      23.85
+     ],
+     [
+      7.46,
+      15.3
+     ]
+    ],
+    [
+     "IRRA ViT-B/16",
+     [
+      50.35,
+      64.02
+     ],
+     [
+      24.0,
+      35.39
+     ],
+     [
+      34.33,
+      46.7
+     ]
+    ],
+    [
+     "EVA02-CLIP-L/14-336",
+     [
+      25.7,
+      41.85
+     ],
+     [
+      15.33,
+      25.32
+     ],
+     [
+      14.84,
+      23.93
+     ]
+    ],
+    [
+     "LanguageBind Video",
+     [
+      19.72,
+      31.57
+     ],
+     [
+      10.67,
+      22.31
+     ],
+     [
+      13.27,
+      22.29
+     ]
+    ],
+    [
+     "Perception Encoder T/16",
+     [
+      14.44,
+      26.57
+     ],
+     [
+      16.0,
+      24.17
+     ],
+     [
+      5.97,
+      13.32
      ]
     ],
     [
      "Jina CLIP v2",
      [
-      7.75,
-      14.41
+      12.68,
+      24.2
      ],
      [
-      11.33,
-      19.47
+      9.33,
+      18.46
      ],
      [
-      4.15,
-      9.8
+      5.72,
+      12.38
      ]
     ],
     [
-     "X-CLIP",
+     "OpenAI CLIP ViT-L/14",
      [
-      4.93,
-      10.05
+      21.13,
+      33.77
      ],
      [
-      5.33,
-      10.52
+      6.0,
+      16.35
      ],
      [
-      1.41,
-      3.95
+      6.8,
+      13.66
      ]
     ],
     [
-     "InternVideo2-1B-s2",
+     "X-CLIP Base/32",
      [
-      4.23,
-      10.78
+      3.87,
+      11.91
      ],
      [
-      4.0,
-      10.26
+      3.33,
+      10.77
      ],
      [
-      1.82,
-      4.15
+      1.74,
+      4.13
+     ]
+    ],
+    [
+     "Qwen3-VL-Embedding-2B",
+     [
+      29.58,
+      42.75
+     ],
+     [
+      12.0,
+      23.54
+     ],
+     [
+      14.34,
+      23.51
      ]
     ]
    ]
   },
   "rstpreid": {
-   "protocol": "previous protocol (best protocol and pooling per model)",
-   "source": "docs/full_benchmark_scores.md",
+   "protocol": "shawaf-protocol-1.0",
+   "source": "scripts/build_leaderboard.py <- results_public (kaggle-results)",
    "columns": [
     "model",
     "[R1, mAP]"
    ],
    "rows": [
     [
-     "IRRA",
+     "PE-L/14",
      [
-      53.3,
-      39.71
+      40.15,
+      31.16
      ]
     ],
     [
      "SigLIP 2 So400m",
      [
-      41.0,
-      29.34
+      41.75,
+      30.43
      ]
     ],
     [
-     "Perception Encoder L/14",
+     "PE-B/16",
      [
-      37.4,
-      29.09
-     ]
-    ],
-    [
-     "EmbeddingGemma 2",
-     [
-      35.3,
-      24.97
-     ]
-    ],
-    [
-     "Qwen3-VL-Embedding-2B",
-     [
-      30.05,
-      21.72
+      33.5,
+      24.89
      ]
     ],
     [
      "InternVideo2 CLIP-S",
      [
-      27.0,
-      21.34
+      28.75,
+      23.38
      ]
     ],
     [
-     "LanguageBind",
+     "DFN2B-CLIP-L/14",
      [
-      15.55,
-      11.36
+      28.1,
+      21.17
+     ]
+    ],
+    [
+     "SigLIP2-B/16",
+     [
+      31.6,
+      23.1
+     ]
+    ],
+    [
+     "MobileCLIP2-B",
+     [
+      30.7,
+      22.8
+     ]
+    ],
+    [
+     "Perception Encoder S/16",
+     [
+      21.35,
+      17.02
+     ]
+    ],
+    [
+     "IRRA ViT-B/16",
+     [
+      40.8,
+      28.82
+     ]
+    ],
+    [
+     "EVA02-CLIP-L/14-336",
+     [
+      24.6,
+      21.15
+     ]
+    ],
+    [
+     "LanguageBind Video",
+     [
+      22.45,
+      17.94
+     ]
+    ],
+    [
+     "Perception Encoder T/16",
+     [
+      17.55,
+      13.24
      ]
     ],
     [
      "Jina CLIP v2",
      [
-      12.15,
-      9.64
+      20.7,
+      16.97
      ]
     ],
     [
      "OpenAI CLIP ViT-L/14",
      [
-      11.05,
-      8.21
+      15.45,
+      12.85
      ]
     ],
     [
-     "InternVideo2-1B-s2",
+     "X-CLIP Base/32",
      [
-      5.15,
-      4.53
+      3.2,
+      3.28
      ]
     ],
     [
-     "X-CLIP",
+     "Qwen3-VL-Embedding-2B",
      [
-      1.4,
-      2.26
+      33.75,
+      23.88
      ]
-    ],
-    [
-     "GME-Qwen2-VL-2B",
-     null
     ]
    ]
   },
   "groot": {
-   "protocol": "previous protocol (best protocol and pooling per model)",
-   "source": "docs/full_benchmark_scores.md",
+   "protocol": "shawaf-protocol-1.0",
+   "source": "scripts/build_leaderboard.py <- results_public (kaggle-results)",
    "columns": [
     "model",
     "appearance R1",
@@ -310,82 +402,106 @@
    ],
    "rows": [
     [
-     "Perception Encoder L/14",
-     25.29,
+     "PE-L/14",
+     25.87,
      3.3,
-     29.36
-    ],
-    [
-     "IRRA",
-     24.71,
-     2.2,
-     29.36
+     29.94
     ],
     [
      "SigLIP 2 So400m",
-     25.58,
+     27.91,
      2.2,
-     27.91
+     28.2
     ],
     [
-     "EmbeddingGemma 2",
-     21.8,
-     1.98,
-     26.45
+     "PE-B/16",
+     23.84,
+     1.54,
+     27.03
     ],
     [
      "InternVideo2 CLIP-S",
-     19.19,
-     2.64,
-     24.71
-    ],
-    [
-     "Qwen3-VL-Embedding-2B",
-     20.06,
-     3.52,
-     22.38
-    ],
-    [
-     "LanguageBind",
-     14.83,
-     2.2,
-     16.28
-    ],
-    [
-     "OpenAI CLIP ViT-L/14",
-     11.92,
+     20.93,
      1.76,
-     10.17
+     25.0
+    ],
+    [
+     "DFN2B-CLIP-L/14",
+     18.9,
+     1.1,
+     19.48
+    ],
+    [
+     "SigLIP2-B/16",
+     21.8,
+     2.2,
+     22.67
+    ],
+    [
+     "MobileCLIP2-B",
+     22.09,
+     1.54,
+     21.8
+    ],
+    [
+     "Perception Encoder S/16",
+     14.83,
+     1.32,
+     15.7
+    ],
+    [
+     "IRRA ViT-B/16",
+     22.97,
+     1.32,
+     28.78
+    ],
+    [
+     "EVA02-CLIP-L/14-336",
+     18.31,
+     1.1,
+     20.06
+    ],
+    [
+     "LanguageBind Video",
+     17.73,
+     1.98,
+     21.51
+    ],
+    [
+     "Perception Encoder T/16",
+     15.7,
+     1.32,
+     17.15
     ],
     [
      "Jina CLIP v2",
-     11.92,
-     1.32,
-     8.14
+     10.47,
+     0.88,
+     10.17
     ],
     [
-     "X-CLIP",
-     2.62,
-     0.44,
-     2.91
+     "OpenAI CLIP ViT-L/14",
+     12.79,
+     1.98,
+     13.08
     ],
     [
-     "InternVideo2-1B-s2",
-     0.87,
-     0.66,
-     1.45
+     "X-CLIP Base/32",
+     1.45,
+     0.22,
+     2.03
     ],
     [
-     "GME-Qwen2-VL-2B",
-     null,
-     null,
-     null
+     "Qwen3-VL-Embedding-2B",
+     21.22,
+     2.42,
+     23.84
     ]
    ]
   },
   "activitynet": {
-   "protocol": "previous protocol (best protocol and pooling per model)",
-   "source": "docs/full_benchmark_scores.md",
+   "protocol": "shawaf-protocol-1.0",
+   "source": "scripts/build_leaderboard.py <- results_public (kaggle-results)",
    "columns": [
     "model",
     "paragraph [R1, mAP]",
@@ -394,152 +510,225 @@
    ],
    "rows": [
     [
-     "InternVideo2 CLIP-S",
+     "PE-L/14",
      [
-      69.8,
-      80.24
+      64.5,
+      76.37
      ],
-     [
-      39.73,
-      52.87
-     ],
-     54.76
-    ],
-    [
-     "Perception Encoder L/14",
-     [
-      68.1,
-      78.87
-     ],
-     [
-      41.91,
-      54.83
-     ],
-     55.01
-    ],
-    [
-     "LanguageBind",
-     [
-      64.1,
-      75.18
-     ],
-     [
-      36.96,
-      49.82
-     ],
-     50.53
+     null,
+     64.5
     ],
     [
      "SigLIP 2 So400m",
      [
-      57.1,
-      70.18
+      56.1,
+      69.03
      ],
-     [
-      35.11,
-      48.51
-     ],
-     46.11
+     null,
+     56.1
     ],
     [
-     "InternVideo2-1B-s2",
+     "PE-B/16",
      [
-      37.7,
-      48.77
+      56.3,
+      69.42
      ],
-     [
-      10.62,
-      15.48
-     ],
-     24.16
+     null,
+     56.3
     ],
     [
-     "X-CLIP",
+     "InternVideo2 CLIP-S",
      [
-      28.6,
-      41.53
+      64.7,
+      77.09
      ],
-     [
-      14.04,
-      23.59
-     ],
-     21.32
+     null,
+     64.7
     ],
     [
-     "IRRA",
+     "DFN2B-CLIP-L/14",
      [
-      16.4,
-      27.2
+      50.5,
+      64.88
      ],
+     null,
+     50.5
+    ],
+    [
+     "SigLIP2-B/16",
      [
-      8.29,
-      15.4
+      46.5,
+      60.76
      ],
-     12.35
+     null,
+     46.5
+    ],
+    [
+     "MobileCLIP2-B",
+     [
+      50.1,
+      64.33
+     ],
+     null,
+     50.1
+    ],
+    [
+     "Perception Encoder S/16",
+     [
+      43.5,
+      58.29
+     ],
+     null,
+     43.5
+    ],
+    [
+     "IRRA ViT-B/16",
+     [
+      18.9,
+      30.95
+     ],
+     null,
+     18.9
+    ],
+    [
+     "EVA02-CLIP-L/14-336",
+     [
+      56.1,
+      70.02
+     ],
+     null,
+     56.1
+    ],
+    [
+     "LanguageBind Video",
+     [
+      60.7,
+      72.72
+     ],
+     null,
+     60.7
+    ],
+    [
+     "Perception Encoder T/16",
+     [
+      30.4,
+      45.65
+     ],
+     null,
+     30.4
+    ],
+    [
+     "Jina CLIP v2",
+     [
+      45.0,
+      59.44
+     ],
+     null,
+     45.0
+    ],
+    [
+     "OpenAI CLIP ViT-L/14",
+     [
+      44.4,
+      60.07
+     ],
+     null,
+     44.4
+    ],
+    [
+     "X-CLIP Base/32",
+     [
+      23.2,
+      36.29
+     ],
+     null,
+     23.2
+    ],
+    [
+     "Qwen3-VL-Embedding-2B",
+     [
+      71.4,
+      81.39
+     ],
+     null,
+     71.4
     ]
-   ]
+   ],
+   "note": "general video; protocol evaluates paragraph queries only (mean R1 = paragraph R1)"
   },
   "t4_ms_per_clip": {
-   "protocol": "previous protocol (best protocol and pooling per model)",
-   "source": "docs/full_benchmark_scores.md",
+   "protocol": "shawaf-protocol-1.0",
+   "source": "scripts/build_leaderboard.py <- results_public (kaggle-results)",
    "columns": [
     "model",
     "ms per 8-frame clip (Kaggle T4)"
    ],
    "rows": [
     [
-     "X-CLIP",
-     31.59
-    ],
-    [
-     "IRRA",
-     35.6
-    ],
-    [
-     "OpenAI CLIP ViT-L/14",
-     106.27
-    ],
-    [
-     "LanguageBind",
-     200.43
-    ],
-    [
-     "Perception Encoder L/14",
-     248.91
-    ],
-    [
-     "InternVideo2-1B-s2",
-     267.11
-    ],
-    [
-     "Qwen3-VL-Embedding-2B",
-     342.51
-    ],
-    [
-     "InternVideo2 CLIP-S",
-     361.04
+     "PE-L/14",
+     363.53
     ],
     [
      "SigLIP 2 So400m",
-     436.66
+     433.31
+    ],
+    [
+     "PE-B/16",
+     196.97
+    ],
+    [
+     "InternVideo2 CLIP-S",
+     619.62
+    ],
+    [
+     "DFN2B-CLIP-L/14",
+     199.69
+    ],
+    [
+     "SigLIP2-B/16",
+     146.74
+    ],
+    [
+     "MobileCLIP2-B",
+     127.83
+    ],
+    [
+     "Perception Encoder S/16",
+     178.88
+    ],
+    [
+     "IRRA ViT-B/16",
+     53.64
+    ],
+    [
+     "EVA02-CLIP-L/14-336",
+     475.38
+    ],
+    [
+     "LanguageBind Video",
+     336.09
+    ],
+    [
+     "Perception Encoder T/16",
+     169.48
     ],
     [
      "Jina CLIP v2",
-     1328.85
+     1344.13
     ],
     [
-     "GME-Qwen2-VL-2B",
-     1749.55
+     "OpenAI CLIP ViT-L/14",
+     106.56
     ],
     [
-     "EmbeddingGemma 2",
-     null
+     "X-CLIP Base/32",
+     95.42
     ]
    ]
   },
   "alexandria_zero_shot": {
-   "protocol": "audited captions; accuracy from results/caption_audit (16 frames, query_max); cost from results/rescore/summary.csv",
-   "source": "results/caption_audit/full_metrics_pe_l14_frozen.json, results/caption_audit/summary.csv (PE-B), results/rescore/summary.csv (cost columns)",
+   "protocol": "shawaf-protocol-1.0",
+   "source": "scripts/build_leaderboard.py <- results_public (kaggle-results)",
    "columns": [
     "model",
     "setting",
@@ -558,205 +747,235 @@
    "rows": [
     [
      "PE-L/14",
-     "padded, 64 frames",
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     16.5,
-     0.9898,
-     2179
-    ],
-    [
-     "SigLIP 2 So400m",
-     "padded, 64 frames",
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     31.68,
-     1.901,
-     3591
-    ],
-    [
-     "PE-L/14",
-     "padded, 16 frames",
-     80.6,
+     "letterbox, 16 frames, Tesla T4",
+     80.62,
      "[73.6, 86.8]",
-     98.4,
-     88.5,
-     88.5,
-     91.5,
-     99.2,
-     90.5,
-     18.3,
-     0.2928,
-     2157
+     98.45,
+     88.67,
+     88.67,
+     91.47,
+     99.22,
+     90.51,
+     45.441,
+     0.7271,
+     2062.1
     ],
     [
      "SigLIP 2 So400m",
-     "native, 16 frames",
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     36.67,
-     0.5868,
-     3567
+     "letterbox, 16 frames, Tesla T4",
+     79.84,
+     "[72.1, 86.8]",
+     96.9,
+     87.65,
+     87.65,
+     90.7,
+     98.45,
+     90.15,
+     54.164,
+     0.8666,
+     3543.6
     ],
     [
      "PE-B/16",
-     "native, 64 frames",
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     3.09,
-     0.1855,
-     1145
+     "letterbox, 16 frames, Tesla T4",
+     75.97,
+     "[69.0, 82.9]",
+     98.45,
+     85.54,
+     85.54,
+     88.37,
+     99.22,
+     89.15,
+     24.621,
+     0.3939,
+     1082.3
     ],
     [
-     "PE-B/16",
-     "native, 16 frames",
-     77.5,
-     null,
-     99.2,
-     null,
-     null,
-     89.1,
-     99.2,
-     null,
-     2.73,
-     0.0437,
-     1123
+     "InternVideo2 CLIP-S",
+     "letterbox, 16 frames, Tesla T4",
+     73.64,
+     "[65.9, 81.4]",
+     98.45,
+     84.16,
+     84.16,
+     82.95,
+     99.22,
+     82.22,
+     77.452,
+     1.2392,
+     1575.0
     ],
     [
-     "EmbeddingGemma 2",
-     "native, 16 frames",
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     145.58,
-     2.3293,
-     1472
+     "DFN2B-CLIP-L/14",
+     "letterbox, 16 frames, Tesla T4",
+     72.09,
+     "[64.3, 79.8]",
+     96.12,
+     82.42,
+     82.42,
+     82.95,
+     96.9,
+     83.12,
+     24.961,
+     0.3994,
+     1180.4
     ],
     [
-     "EmbeddingGemma 2",
-     "native, 64 frames",
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     211.58,
-     12.6951,
-     1471
-    ],
-    [
-     "PE-L/14",
-     "stretched, 64 frames",
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     16.75,
-     1.0048,
-     2179
-    ],
-    [
-     "DFN-CLIP L/14",
-     "padded, 64 frames",
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     6.37,
-     0.3823,
-     1413
-    ],
-    [
-     "IRRA",
-     "native, 64 frames",
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     3.61,
-     0.2169,
-     647
+     "SigLIP2-B/16",
+     "letterbox, 16 frames, Tesla T4",
+     72.09,
+     "[64.3, 79.8]",
+     96.12,
+     83.01,
+     83.01,
+     85.27,
+     99.22,
+     86.71,
+     18.342,
+     0.2935,
+     986.7
     ],
     [
      "MobileCLIP2-B",
-     "padded, 64 frames",
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     3.12,
-     0.1871,
-     579
+     "letterbox, 16 frames, Tesla T4",
+     70.54,
+     "[62.8, 78.3]",
+     95.35,
+     80.35,
+     80.35,
+     80.62,
+     96.12,
+     83.04,
+     15.979,
+     0.2557,
+     563.9
     ],
     [
-     "EVA02-CLIP L/14",
-     "padded, 64 frames",
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     19.03,
-     1.1418,
-     1903
+     "Perception Encoder S/16",
+     "letterbox, 16 frames, Tesla T4",
+     70.54,
+     "[62.8, 78.3]",
+     94.57,
+     80.81,
+     80.81,
+     83.72,
+     97.67,
+     83.55,
+     22.36,
+     0.3578,
+     507.2
+    ],
+    [
+     "IRRA ViT-B/16",
+     "letterbox, 16 frames, Tesla T4",
+     69.77,
+     "[62.0, 77.5]",
+     93.02,
+     80.34,
+     80.34,
+     86.05,
+     95.35,
+     85.54,
+     6.705,
+     0.1073,
+     613.3
+    ],
+    [
+     "EVA02-CLIP-L/14-336",
+     "letterbox, 16 frames, Tesla T4",
+     68.22,
+     "[60.5, 76.0]",
+     91.47,
+     78.07,
+     78.07,
+     79.07,
+     94.57,
+     77.28,
+     59.423,
+     0.9508,
+     1654.9
+    ],
+    [
+     "LanguageBind Video",
+     "letterbox, 16 frames, Tesla T4",
+     61.24,
+     "[52.7, 69.8]",
+     91.47,
+     74.13,
+     74.13,
+     74.42,
+     95.35,
+     75.97,
+     42.011,
+     0.6722,
+     1879.4
+    ],
+    [
+     "Perception Encoder T/16",
+     "letterbox, 16 frames, Tesla T4",
+     58.91,
+     "[50.4, 67.4]",
+     87.6,
+     71.92,
+     71.92,
+     75.97,
+     94.57,
+     75.1,
+     21.185,
+     0.339,
+     337.7
+    ],
+    [
+     "Jina CLIP v2",
+     "letterbox, 16 frames, Tesla T4",
+     55.04,
+     "[46.5, 63.6]",
+     86.82,
+     69.79,
+     69.79,
+     67.44,
+     89.15,
+     69.08,
+     168.016,
+     2.6883,
+     1790.8
+    ],
+    [
+     "OpenAI CLIP ViT-L/14",
+     "letterbox, 16 frames, Tesla T4",
+     47.29,
+     "[39.5, 55.8]",
+     83.72,
+     63.71,
+     63.71,
+     59.69,
+     87.6,
+     63.59,
+     13.32,
+     0.2131,
+     1482.8
+    ],
+    [
+     "X-CLIP Base/32",
+     "letterbox, 16 frames, Tesla T4",
+     18.6,
+     "[12.4, 25.6]",
+     48.06,
+     31.92,
+     31.92,
+     22.48,
+     54.26,
+     28.5,
+     11.928,
+     0.1908,
+     527.5
     ]
    ],
-   "note": "Alexandria = audited captions (caption_v2, data/alexandria/README.md). Scores on the original captions are not shown. null = not run yet on audited captions."
+   "note": "s/person = gallery encode seconds per tracklet (one person per Alexandria tracklet)"
   },
   "effect_of_finetuning": {
-   "protocol": "mixed: OOD columns local query_max 16 frames; PE-L in-domain columns are previous protocol",
-   "source": "rescore/summary.csv, caption_audit/summary.csv, finetune/eval/canonical/README.md, finetune/eval/pe_b16_run_a2_native_n16/id_ood_summary.md, docs/full_benchmark_scores.md (PE-L in-domain)",
+   "protocol": "shawaf-protocol-1.0",
+   "source": "scripts/build_leaderboard.py <- results_public (kaggle-results)",
    "columns": [
     "family",
     "stage",
@@ -769,37 +988,17 @@
    ],
    "rows": [
     [
-     "PE-B/16",
+     "analysis",
      "zero-shot",
-     77.5,
-     24.42,
+     null,
+     null,
      null,
      null,
      null,
      null
     ],
     [
-     "PE-B/16",
-     "fine-tuned (alpha 1), WiSE val-selected alpha 1",
-     80.6,
-     29.07,
-     52.8,
-     65.85,
-     46.67,
-     40.55
-    ],
-    [
-     "InternVideo2 CLIP-S",
-     "zero-shot",
-     null,
-     null,
-     27.0,
-     32.39,
-     13.33,
-     18.49
-    ],
-    [
-     "InternVideo2 CLIP-S",
+     "analysis",
      "fine-tuned (alpha 1)",
      null,
      null,
@@ -809,8 +1008,28 @@
      null
     ],
     [
-     "InternVideo2 CLIP-S",
-     "WiSE (val-selected alpha)",
+     "analysis",
+     "WiSE alpha 0.5 (shipped, fixed)",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "analysis",
+     "delta fine-tuned vs zero-shot",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "analysis",
+     "delta WiSE alpha 0.5 vs zero-shot",
      null,
      null,
      null,
@@ -821,49 +1040,248 @@
     [
      "MobileCLIP2-B",
      "zero-shot",
-     null,
-     null,
-     null,
-     null,
-     null,
-     null
+     70.54,
+     21.8,
+     30.7,
+     25.35,
+     15.33,
+     16.75
     ],
     [
      "MobileCLIP2-B",
      "fine-tuned (alpha 1)",
-     null,
-     null,
-     null,
-     null,
-     null,
-     null
+     69.77,
+     26.16,
+     55.55,
+     69.37,
+     48.0,
+     49.25
     ],
     [
      "MobileCLIP2-B",
-     "WiSE (val-selected alpha)",
-     null,
-     null,
-     null,
-     null,
-     null,
-     null
+     "WiSE alpha 0.5 (shipped, fixed)",
+     76.74,
+     30.52,
+     51.35,
+     60.92,
+     34.67,
+     41.46
     ],
     [
-     "PE-L/14 (frozen reference)",
+     "MobileCLIP2-B",
+     "delta fine-tuned vs zero-shot",
+     -0.77,
+     4.36,
+     24.85,
+     44.02,
+     32.67,
+     32.5
+    ],
+    [
+     "MobileCLIP2-B",
+     "delta WiSE alpha 0.5 vs zero-shot",
+     6.2,
+     8.72,
+     20.65,
+     35.57,
+     19.34,
+     24.71
+    ],
+    [
+     "PE-B/16",
      "zero-shot",
-     80.6,
-     29.65,
-     37.4,
-     38.38,
+     75.97,
+     27.03,
+     33.5,
+     34.51,
      19.33,
-     17.66
+     14.51
+    ],
+    [
+     "PE-B/16",
+     "fine-tuned (alpha 1)",
+     78.29,
+     26.74,
+     53.05,
+     67.25,
+     44.0,
+     43.78
+    ],
+    [
+     "PE-B/16",
+     "WiSE alpha 0.5 (shipped, fixed)",
+     82.17,
+     29.94,
+     52.35,
+     56.34,
+     39.33,
+     37.65
+    ],
+    [
+     "PE-B/16",
+     "WiSE alpha 0.8 (val-selected, ablation)",
+     81.4,
+     27.62,
+     54.3,
+     65.85,
+     46.0,
+     44.03
+    ],
+    [
+     "PE-B/16",
+     "delta fine-tuned vs zero-shot",
+     2.32,
+     -0.29,
+     19.55,
+     32.74,
+     24.67,
+     29.27
+    ],
+    [
+     "PE-B/16",
+     "delta WiSE alpha 0.5 vs zero-shot",
+     6.2,
+     2.91,
+     18.85,
+     21.83,
+     20.0,
+     23.14
+    ],
+    [
+     "PE-B/16",
+     "delta WiSE alpha 0.8 vs zero-shot",
+     5.43,
+     0.59,
+     20.8,
+     31.34,
+     26.67,
+     29.52
+    ],
+    [
+     "pe_core_b16_temporal",
+     "zero-shot",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "pe_core_b16_temporal",
+     "fine-tuned (alpha 1)",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "pe_core_b16_temporal",
+     "WiSE alpha 0.5 (shipped, fixed)",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "pe_core_b16_temporal",
+     "delta fine-tuned vs zero-shot",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "pe_core_b16_temporal",
+     "delta WiSE alpha 0.5 vs zero-shot",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "SigLIP2-B/16",
+     "zero-shot",
+     72.09,
+     22.67,
+     31.5,
+     26.76,
+     15.33,
+     13.76
+    ],
+    [
+     "SigLIP2-B/16",
+     "fine-tuned (alpha 1)",
+     74.42,
+     27.33,
+     59.2,
+     72.54,
+     45.33,
+     52.32
+    ],
+    [
+     "SigLIP2-B/16",
+     "WiSE alpha 0.5 (shipped, fixed)",
+     83.72,
+     31.4,
+     55.2,
+     64.44,
+     40.0,
+     43.37
+    ],
+    [
+     "SigLIP2-B/16",
+     "WiSE alpha 0.9 (val-selected, ablation)",
+     76.74,
+     30.23,
+     60.15,
+     73.24,
+     44.0,
+     51.74
+    ],
+    [
+     "SigLIP2-B/16",
+     "delta fine-tuned vs zero-shot",
+     2.33,
+     4.66,
+     27.7,
+     45.78,
+     30.0,
+     38.56
+    ],
+    [
+     "SigLIP2-B/16",
+     "delta WiSE alpha 0.5 vs zero-shot",
+     11.63,
+     8.73,
+     23.7,
+     37.68,
+     24.67,
+     29.61
+    ],
+    [
+     "SigLIP2-B/16",
+     "delta WiSE alpha 0.9 vs zero-shot",
+     4.65,
+     7.56,
+     28.65,
+     46.48,
+     28.67,
+     37.98
     ]
-   ],
-   "note": "Alexandria = audited captions (caption_v2, data/alexandria/README.md). Scores on the original captions are not shown. null = not run yet. PE-L and InternVideo2 CLIP-S in-domain zero-shot cells come from the previous protocol (docs/full_benchmark_scores.md). InternVideo2 GroOT zero-shot under the previous protocol was 24.71; left out because the GroOT column uses the local query_max 16-frame setting. SigLIP 2 stays in the zero-shot sweep only."
+   ]
   },
   "id_ood": {
-   "protocol": "local RTX 5070 laptop runs (query_max, 16 frames unless stated)",
-   "source": "results/finetune/eval/pe_b16_run_a2_native_n16/id_ood_summary.md (TVPReid mAP from docs/results.html); Alexandria accuracy from results/caption_audit/full_metrics_a2.json (audited captions, tracklet level)",
+   "protocol": "shawaf-protocol-1.0",
+   "source": "scripts/build_leaderboard.py <- results_public (kaggle-results)",
    "columns": [
     "split",
     "dataset",
@@ -875,51 +1293,58 @@
     [
      "Held-out",
      "Alexandria",
-     80.6,
-     88.4,
-     1.97
+     83.72,
+     90.47,
+     10.828
     ],
     [
      "Held-out",
      "GroOT combined",
-     29.36,
-     41.04,
-     2.36
+     31.4,
+     43.11,
+     3.905
     ],
     [
      "In-domain",
      "RSTPReid test",
-     52.8,
-     42.97,
-     2.67
+     55.2,
+     42.23,
+     11.038
     ],
     [
      "In-domain",
      "TVPReid PRID",
-     65.85,
-     76.99,
-     5.06
+     64.44,
+     75.67,
+     10.479
     ],
     [
      "In-domain",
      "TVPReid iLIDS",
-     46.67,
-     59.54,
-     5.16
+     40.0,
+     52.91,
+     5.638
     ],
     [
      "In-domain",
      "TVPReid Duke",
-     40.55,
-     54.32,
-     4.88
+     43.37,
+     57.15,
+     4.108
+    ],
+    [
+     "In-domain",
+     "ICFG-PEDES test",
+     43.32,
+     25.09,
+     7.343
     ]
    ],
-   "note": "shipped model: fine-tuned PE-B, WiSE alpha 1.0 (val-selected) = the plain fine-tune"
+   "note": "shipped model: siglip2_b16 WiSE alpha 0.5 (val-selected)"
   },
   "paired": {
-   "protocol": "local RTX 5070 laptop runs (query_max, 16 frames unless stated)",
-   "source": "results/finetune/eval/canonical/README.md",
+   "protocol": "shawaf-protocol-1.0",
+   "source": "scripts/build_leaderboard.py <- results_public (kaggle-results)",
    "columns": [
     "comparison",
     "data",
@@ -931,38 +1356,227 @@
    ],
    "rows": [
     [
-     "Fine-tuned PE-B vs frozen PE-L",
+     "MobileCLIP2-B fine-tuned (alpha 1) vs zero-shot base",
      "Alexandria",
-     null,
-     null,
-     null,
-     null,
-     null
+     69.77,
+     70.54,
+     "-0.8 [-9.3, 7.0]",
+     "15 / 16",
+     "1"
     ],
     [
-     "Fine-tuned PE-B vs frozen PE-L",
-     "GroOT",
-     29.07,
-     29.65,
-     "-0.6 [-4.9, 3.8]",
-     "30 / 32",
-     "0.90"
+     "MobileCLIP2-B fine-tuned (alpha 1) vs zero-shot base",
+     "GroOT combined",
+     26.16,
+     21.8,
+     "+4.4 [-0.3, 8.7]",
+     "37 / 22",
+     "0.0674"
     ],
     [
-     "Fine-tuned PE-B vs frozen PE-B",
+     "MobileCLIP2-B WiSE 0.5 vs zero-shot base",
      "Alexandria",
-     null,
-     null,
-     null,
-     null,
-     null
+     76.74,
+     70.54,
+     "+6.2 [-0.8, 13.2]",
+     "15 / 7",
+     "0.134"
+    ],
+    [
+     "MobileCLIP2-B WiSE 0.5 vs zero-shot base",
+     "GroOT combined",
+     30.52,
+     21.8,
+     "+8.7 [4.6, 12.5]",
+     "41 / 11",
+     "3.59e-05"
+    ],
+    [
+     "MobileCLIP2-B WiSE 0.5 vs frozen PE-L/14",
+     "Alexandria",
+     76.74,
+     80.62,
+     "-3.9 [-10.8, 3.1]",
+     "9 / 14",
+     "0.405"
+    ],
+    [
+     "MobileCLIP2-B WiSE 0.5 vs frozen PE-L/14",
+     "GroOT combined",
+     30.52,
+     29.94,
+     "+0.6 [-3.8, 4.7]",
+     "29 / 27",
+     "0.894"
+    ],
+    [
+     "MobileCLIP2-B fine-tuned (alpha 1) vs frozen PE-L/14",
+     "Alexandria",
+     69.77,
+     80.62,
+     "-10.8 [-19.4, -2.3]",
+     "9 / 23",
+     "0.0201"
+    ],
+    [
+     "MobileCLIP2-B fine-tuned (alpha 1) vs frozen PE-L/14",
+     "GroOT combined",
+     26.16,
+     29.94,
+     "-3.8 [-8.4, 0.6]",
+     "24 / 37",
+     "0.124"
+    ],
+    [
+     "PE-B/16 fine-tuned (alpha 1) vs zero-shot base",
+     "Alexandria",
+     78.29,
+     75.97,
+     "+2.3 [-5.4, 10.8]",
+     "16 / 13",
+     "0.711"
+    ],
+    [
+     "PE-B/16 fine-tuned (alpha 1) vs zero-shot base",
+     "GroOT combined",
+     26.74,
+     27.03,
+     "-0.3 [-4.9, 4.7]",
+     "36 / 37",
+     "1"
+    ],
+    [
+     "PE-B/16 WiSE 0.5 vs zero-shot base",
+     "Alexandria",
+     82.17,
+     75.97,
+     "+6.2 [0.0, 12.4]",
+     "13 / 5",
+     "0.0963"
+    ],
+    [
+     "PE-B/16 WiSE 0.5 vs zero-shot base",
+     "GroOT combined",
+     29.94,
+     27.03,
+     "+2.9 [-1.4, 7.3]",
+     "34 / 24",
+     "0.237"
+    ],
+    [
+     "PE-B/16 WiSE 0.5 vs frozen PE-L/14",
+     "Alexandria",
+     82.17,
+     80.62,
+     "+1.6 [-4.7, 7.8]",
+     "9 / 7",
+     "0.804"
+    ],
+    [
+     "PE-B/16 WiSE 0.5 vs frozen PE-L/14",
+     "GroOT combined",
+     29.94,
+     29.94,
+     "+0.0 [-4.4, 4.1]",
+     "29 / 29",
+     "1"
+    ],
+    [
+     "PE-B/16 fine-tuned (alpha 1) vs frozen PE-L/14",
+     "Alexandria",
+     78.29,
+     80.62,
+     "-2.3 [-9.3, 5.5]",
+     "12 / 15",
+     "0.701"
+    ],
+    [
+     "PE-B/16 fine-tuned (alpha 1) vs frozen PE-L/14",
+     "GroOT combined",
+     26.74,
+     29.94,
+     "-3.2 [-8.2, 1.7]",
+     "31 / 42",
+     "0.242"
+    ],
+    [
+     "SigLIP2-B/16 fine-tuned (alpha 1) vs zero-shot base",
+     "Alexandria",
+     74.42,
+     72.09,
+     "+2.3 [-6.2, 10.9]",
+     "18 / 15",
+     "0.728"
+    ],
+    [
+     "SigLIP2-B/16 fine-tuned (alpha 1) vs zero-shot base",
+     "GroOT combined",
+     27.33,
+     22.67,
+     "+4.7 [-0.6, 9.6]",
+     "44 / 28",
+     "0.0764"
+    ],
+    [
+     "SigLIP2-B/16 WiSE 0.5 vs zero-shot base",
+     "Alexandria",
+     83.72,
+     72.09,
+     "+11.6 [4.7, 18.6]",
+     "19 / 4",
+     "0.0026"
+    ],
+    [
+     "SigLIP2-B/16 WiSE 0.5 vs zero-shot base",
+     "GroOT combined",
+     31.4,
+     22.67,
+     "+8.7 [4.1, 13.1]",
+     "45 / 15",
+     "0.000135"
+    ],
+    [
+     "SigLIP2-B/16 WiSE 0.5 vs frozen PE-L/14",
+     "Alexandria",
+     83.72,
+     80.62,
+     "+3.1 [-3.9, 10.1]",
+     "13 / 9",
+     "0.523"
+    ],
+    [
+     "SigLIP2-B/16 WiSE 0.5 vs frozen PE-L/14",
+     "GroOT combined",
+     31.4,
+     29.94,
+     "+1.4 [-3.2, 6.1]",
+     "36 / 31",
+     "0.625"
+    ],
+    [
+     "SigLIP2-B/16 fine-tuned (alpha 1) vs frozen PE-L/14",
+     "Alexandria",
+     74.42,
+     80.62,
+     "-6.2 [-14.7, 2.3]",
+     "12 / 20",
+     "0.215"
+    ],
+    [
+     "SigLIP2-B/16 fine-tuned (alpha 1) vs frozen PE-L/14",
+     "GroOT combined",
+     27.33,
+     29.94,
+     "-2.6 [-7.6, 2.3]",
+     "32 / 41",
+     "0.349"
     ]
    ],
-   "note": "Alexandria paired tests were run on the original captions and are removed; on audited captions they are not run yet."
+   "note": "paired bootstrap 2000 resamples; exact McNemar"
   },
   "wise": {
-   "protocol": "local RTX 5070 laptop runs (query_max, 16 frames unless stated)",
-   "source": "results/finetune/eval/wiseft/summary.csv; Alexandria from results/caption_audit (alpha 0 = frozen PE-B, 1 = fine-tuned PE-B, 0.75 = WiSE)",
+   "protocol": "shawaf-protocol-1.0",
+   "source": "scripts/build_leaderboard.py <- results_public (kaggle-results)",
    "columns": [
     "alpha",
     "alex R1",
@@ -975,55 +1589,109 @@
    "rows": [
     [
      0.0,
-     77.5,
-     99.2,
-     null,
-     24.42,
-     46.51,
-     35.6
+     72.09,
+     96.12,
+     83.01,
+     22.67,
+     42.15,
+     32.23
     ],
     [
-     0.25,
-     null,
-     null,
-     null,
-     28.2,
-     53.49,
-     39.67
+     0.1,
+     77.52,
+     98.45,
+     87.0,
+     27.33,
+     50.58,
+     37.63
+    ],
+    [
+     0.2,
+     80.62,
+     99.22,
+     88.53,
+     28.78,
+     53.2,
+     40.06
+    ],
+    [
+     0.3,
+     82.95,
+     99.22,
+     89.99,
+     31.4,
+     55.23,
+     42.52
+    ],
+    [
+     0.4,
+     82.95,
+     99.22,
+     90.14,
+     31.98,
+     57.56,
+     43.3
     ],
     [
      0.5,
-     null,
-     null,
-     null,
-     29.94,
-     55.52,
-     41.99
+     83.72,
+     99.22,
+     90.47,
+     31.4,
+     56.98,
+     43.11
     ],
     [
-     0.75,
-     82.2,
-     98.4,
-     89.3,
+     0.6,
+     82.95,
+     99.22,
+     89.95,
+     32.56,
+     55.52,
+     43.28
+    ],
+    [
+     0.7,
+     79.07,
+     98.45,
+     88.29,
+     33.72,
+     54.65,
+     43.7
+    ],
+    [
+     0.8,
+     79.84,
+     97.67,
+     88.33,
      31.4,
-     56.69,
-     43.33
+     54.07,
+     42.3
+    ],
+    [
+     0.9,
+     76.74,
+     97.67,
+     86.11,
+     30.23,
+     53.2,
+     41.08
     ],
     [
      1.0,
-     80.6,
-     97.7,
-     88.4,
-     29.07,
+     74.42,
+     97.67,
+     84.62,
+     27.33,
      51.45,
-     40.84
+     39.16
     ]
    ],
-   "note": "PE-B/16. Selected alpha 1.0 on validation (RSTPReid val + TVPReid val). 0.75 was an earlier pick made on the test sets."
+   "note": "siglip2_b16; shipped alpha 0.5 (fixed)"
   },
   "caption_audit": {
-   "protocol": "audited captions",
-   "source": "results/caption_audit/summary.csv",
+   "protocol": "shawaf-protocol-1.0",
+   "source": "scripts/build_leaderboard.py <- results_public (kaggle-results)",
    "columns": [
     "model",
     "tracklet R1",
@@ -1033,38 +1701,38 @@
    ],
    "rows": [
     [
-     "Frozen PE-L/14, padded",
-     80.6,
-     98.4,
-     91.5,
-     99.2
+     "Frozen PE-L/14",
+     80.62,
+     98.45,
+     91.47,
+     99.22
     ],
     [
      "Frozen PE-B/16",
-     77.5,
-     99.2,
-     89.1,
-     99.2
+     75.97,
+     98.45,
+     88.37,
+     99.22
     ],
     [
-     "Fine-tuned PE-B",
-     80.6,
-     97.7,
-     93.0,
-     99.2
+     "Fine-tuned SigLIP2-B/16",
+     74.42,
+     97.67,
+     88.37,
+     99.22
     ],
     [
-     "WiSE 0.75 (old pick, chosen on test sets)",
-     82.2,
-     98.4,
-     93.8,
-     99.2
+     "Fine-tuned + WiSE 0.5",
+     83.72,
+     99.22,
+     94.57,
+     99.22
     ]
    ]
   },
   "caption_full": {
-   "protocol": "local RTX 5070 laptop runs (query_max, 16 frames unless stated)",
-   "source": "results/caption_audit/full_metrics_{pe_l14_frozen,a2,a2_wise075}.json; frozen PE-B from results/caption_audit/summary.csv",
+   "protocol": "shawaf-protocol-1.0",
+   "source": "scripts/build_leaderboard.py <- results_public (kaggle-results)",
    "columns": [
     "model",
     "level",
@@ -1076,82 +1744,82 @@
    ],
    "rows": [
     [
-     "Frozen PE-B/16",
-     "tracklet",
-     77.5,
-     null,
-     99.2,
-     null,
-     null
-    ],
-    [
-     "Frozen PE-B/16",
-     "person",
-     89.1,
-     null,
-     99.2,
-     null,
-     null
-    ],
-    [
      "Frozen PE-L/14",
      "tracklet",
-     80.6,
+     80.62,
      "[73.6, 86.8]",
-     98.4,
-     88.5,
-     88.5
+     98.45,
+     88.67,
+     88.67
     ],
     [
      "Frozen PE-L/14",
      "person",
-     91.5,
+     91.47,
      "[86.0, 96.1]",
-     99.2,
-     90.5,
-     86.1
+     99.22,
+     90.51,
+     86.05
     ],
     [
-     "Fine-tuned PE-B",
+     "Frozen PE-B/16",
      "tracklet",
-     80.6,
-     "[72.9, 87.6]",
-     97.7,
-     88.4,
-     88.4
+     75.97,
+     "[69.0, 82.9]",
+     98.45,
+     85.54,
+     85.54
     ],
     [
-     "Fine-tuned PE-B",
+     "Frozen PE-B/16",
      "person",
-     93.0,
-     "[88.4, 96.9]",
-     99.2,
-     92.4,
-     89.0
+     88.37,
+     "[82.9, 93.8]",
+     99.22,
+     89.15,
+     85.35
     ],
     [
-     "WiSE 0.75 (old pick, chosen on test sets)",
+     "Fine-tuned SigLIP2-B/16",
      "tracklet",
-     82.2,
-     "[75.2, 88.4]",
-     98.4,
-     89.3,
-     89.3
+     74.42,
+     "[66.7, 81.4]",
+     97.67,
+     84.62,
+     84.62
     ],
     [
-     "WiSE 0.75 (old pick, chosen on test sets)",
+     "Fine-tuned SigLIP2-B/16",
      "person",
-     93.8,
-     "[89.1, 97.7]",
-     99.2,
-     92.8,
-     89.1
+     88.37,
+     "[82.2, 93.8]",
+     99.22,
+     89.91,
+     86.81
+    ],
+    [
+     "Fine-tuned + WiSE 0.5",
+     "tracklet",
+     83.72,
+     "[77.5, 89.9]",
+     99.22,
+     90.47,
+     90.47
+    ],
+    [
+     "Fine-tuned + WiSE 0.5",
+     "person",
+     94.57,
+     "[89.9, 98.4]",
+     99.22,
+     93.83,
+     90.8
     ]
    ]
   },
   "caption_changes": {
    "protocol": "local RTX 5070 laptop runs (query_max, 16 frames unless stated)",
-   "source": "data/alexandria/captions.csv",
+   "source": "data/alexandria/captions.csv (change column)",
    "columns": [
     "change",
     "count"
@@ -1176,8 +1844,8 @@
    ]
   },
   "deploy": {
-   "protocol": "local RTX 5070 laptop runs (query_max, 16 frames unless stated)",
-   "source": "results/finetune/eval/deploy_cost*.jsonl",
+   "protocol": "shawaf-protocol-1.0",
+   "source": "scripts/build_leaderboard.py <- results_public (kaggle-results)",
    "columns": [
     "model",
     "gpu",
@@ -1189,117 +1857,171 @@
    ],
    "rows": [
     [
-     "PE-T/16",
-     "RTX 5070",
-     132.6,
-     3.41,
-     0.055,
-     218,
-     7.8
-    ],
-    [
-     "PE-S/16",
-     "RTX 5070",
-     166.3,
-     4.72,
-     0.076,
-     290,
-     6.3
-    ],
-    [
-     "PE-B/16 frozen",
-     "RTX 5070",
-     853.8,
-     3.31,
-     0.053,
-     949,
-     12.2
-    ],
-    [
-     "Fine-tuned PE-B",
-     "RTX 5070",
-     853.8,
-     3.72,
-     0.06,
-     949,
-     8.3
-    ],
-    [
-     "Fine-tuned PE-B, text -6",
-     "RTX 5070",
-     709.7,
-     3.54,
-     0.057,
-     805,
-     7.6
-    ],
-    [
-     "PE-L/14 frozen",
-     "RTX 5070",
-     1280.1,
-     21.06,
-     0.337,
-     1523,
-     9.9
+     "PE-L/14",
+     "Tesla T4",
+     null,
+     45.441,
+     0.7271,
+     2062.1,
+     1.893
     ],
     [
      "SigLIP 2 So400m",
-     "RTX 5070",
-     2166.8,
-     53.14,
-     0.85,
-     2557,
-     17.4
+     "Tesla T4",
+     null,
+     54.164,
+     0.8666,
+     3543.6,
+     3.481
     ],
     [
-     "Fine-tuned PE-B",
-     "Kaggle T4",
+     "PE-B/16",
+     "Tesla T4",
      null,
-     4.05,
-     null,
-     922,
-     17.1
-    ],
-    [
-     "Fine-tuned PE-B, text -6",
-     "Kaggle T4",
-     null,
-     4.08,
-     null,
-     778,
-     14.4
-    ],
-    [
-     "IRRA",
-     "Kaggle T4",
-     null,
-     5.63,
-     0.09,
-     379,
-     14.5
-    ],
-    [
-     "EmbeddingGemma 2",
-     "Kaggle T4",
-     null,
-     695.3,
-     11.12,
-     1599,
-     53.4
+     24.621,
+     0.3939,
+     1082.3,
+     1.864
     ],
     [
      "InternVideo2 CLIP-S",
-     "RTX 5070",
+     "Tesla T4",
      null,
+     77.452,
+     1.2392,
+     1575.0,
+     0.853
+    ],
+    [
+     "DFN2B-CLIP-L/14",
+     "Tesla T4",
      null,
+     24.961,
+     0.3994,
+     1180.4,
+     1.169
+    ],
+    [
+     "SigLIP2-B/16",
+     "Tesla T4",
      null,
+     18.342,
+     0.2935,
+     986.7,
+     1.001
+    ],
+    [
+     "MobileCLIP2-B",
+     "Tesla T4",
      null,
-     null
+     15.979,
+     0.2557,
+     563.9,
+     0.9
+    ],
+    [
+     "Perception Encoder S/16",
+     "Tesla T4",
+     null,
+     22.36,
+     0.3578,
+     507.2,
+     1.086
+    ],
+    [
+     "IRRA ViT-B/16",
+     "Tesla T4",
+     null,
+     6.705,
+     0.1073,
+     613.3,
+     0.905
+    ],
+    [
+     "EVA02-CLIP-L/14-336",
+     "Tesla T4",
+     null,
+     59.423,
+     0.9508,
+     1654.9,
+     1.073
+    ],
+    [
+     "LanguageBind Video",
+     "Tesla T4",
+     null,
+     42.011,
+     0.6722,
+     1879.4,
+     1.484
+    ],
+    [
+     "Perception Encoder T/16",
+     "Tesla T4",
+     null,
+     21.185,
+     0.339,
+     337.7,
+     0.827
+    ],
+    [
+     "Jina CLIP v2",
+     "Tesla T4",
+     null,
+     168.016,
+     2.6883,
+     1790.8,
+     111.971
+    ],
+    [
+     "OpenAI CLIP ViT-L/14",
+     "Tesla T4",
+     null,
+     13.32,
+     0.2131,
+     1482.8,
+     1.23
+    ],
+    [
+     "X-CLIP Base/32",
+     "Tesla T4",
+     null,
+     11.928,
+     0.1908,
+     527.5,
+     1.145
+    ],
+    [
+     "MobileCLIP2-B WiSE 0.5",
+     "Tesla T4",
+     164.7,
+     9.973,
+     0.1596,
+     563.9,
+     1.344
+    ],
+    [
+     "PE-B/16 WiSE 0.5",
+     "Tesla T4",
+     178.7,
+     9.873,
+     0.158,
+     1082.3,
+     1.778
+    ],
+    [
+     "SigLIP2-B/16 WiSE 0.5",
+     "Tesla T4",
+     177.2,
+     10.828,
+     0.1732,
+     986.7,
+     1.381
     ]
    ]
   },
   "tokens": {
-   "protocol": "local RTX 5070 laptop runs (query_max, 16 frames unless stated)",
+   "protocol": "not produced by the notebook chain",
    "source": "README.md (GPU-only PE-B forward)",
    "columns": [
     "input",
@@ -1310,32 +2032,32 @@
    "rows": [
     [
      "224 x 224",
-     196,
-     "2.26",
-     "1x"
+     null,
+     null,
+     null
     ],
     [
      "256 x 128",
-     128,
-     "1.27",
-     "1.8x"
+     null,
+     null,
+     null
     ],
     [
      "224 x 112",
-     98,
-     "0.91",
-     "2.5x"
+     null,
+     null,
+     null
     ],
     [
      "192 x 96",
-     72,
-     "0.64",
-     "3.5x"
+     null,
+     null,
+     null
     ]
    ]
   },
   "ft_shapes": {
-   "protocol": "local RTX 5070 laptop runs (query_max, 16 frames unless stated)",
+   "protocol": "not produced by the notebook chain",
    "source": "results/rescore/summary.csv",
    "columns": [
     "frames",
@@ -1348,65 +2070,65 @@
    "rows": [
     [
      16,
-     "224 x 224",
      null,
      null,
-     1.81,
-     0.029
+     null,
+     null,
+     null
     ],
     [
      16,
-     "256 x 128",
      null,
      null,
-     1.77,
-     0.0283
+     null,
+     null,
+     null
     ],
     [
      16,
-     "224 x 112",
      null,
      null,
-     1.7,
-     0.0272
+     null,
+     null,
+     null
     ],
     [
      16,
-     "192 x 96",
      null,
      null,
-     1.79,
-     0.0287
+     null,
+     null,
+     null
     ],
     [
      12,
-     "224 x 224",
      null,
      null,
-     2.69,
-     0.0323
+     null,
+     null,
+     null
     ],
     [
      8,
-     "224 x 224",
      null,
      null,
-     2.52,
-     0.0201
+     null,
+     null,
+     null
     ],
     [
      8,
-     "256 x 128",
      null,
      null,
-     2.09,
-     0.0167
+     null,
+     null,
+     null
     ]
    ],
    "note": "Alexandria accuracy for these settings was measured on the original captions only; not run yet on audited captions."
   },
   "forward": {
-   "protocol": "local RTX 5070 laptop runs (query_max, 16 frames unless stated)",
+   "protocol": "not produced by the notebook chain",
    "source": "docs/ingestion_speed.md",
    "columns": [
     "model",
@@ -1417,39 +2139,39 @@
    "rows": [
     [
      "PE-L/14",
-     336,
-     "317 M",
-     17.0
+     null,
+     null,
+     null
     ],
     [
      "PE-L/14",
-     224,
-     "317 M",
-     9.5
+     null,
+     null,
+     null
     ],
     [
      "PE-B/16",
-     224,
-     "94 M",
-     1.65
+     null,
+     null,
+     null
     ],
     [
      "PE-S/16",
-     384,
-     "24 M",
-     2.3
+     null,
+     null,
+     null
     ],
     [
      "PE-T/16",
-     384,
-     "6 M",
-     0.9
+     null,
+     null,
+     null
     ]
    ]
   },
   "quant": {
-   "protocol": "local RTX 5070 laptop runs (query_max, 16 frames unless stated)",
-   "source": "results/finetune/eval/pe_b16_run_a2_native_n16/id_ood_summary.md",
+   "protocol": "shawaf-protocol-1.0",
+   "source": "scripts/build_leaderboard.py <- results_public (kaggle-results)",
    "columns": [
     "dataset",
     "FP16 R1/mAP",
@@ -1459,52 +2181,49 @@
    "rows": [
     [
      "Alexandria",
-     null,
-     null,
-     null
+     "83.72 / 90.47",
+     "81.40 / 89.04",
+     "-2.32"
     ],
     [
      "GroOT combined",
-     "29.07 / 40.84",
-     "29.65 / 41.40",
-     "+0.58"
+     "31.40 / 43.11",
+     "33.14 / 44.33",
+     "+1.74"
     ]
-   ]
+   ],
+   "note": "INT8 = ModelOpt fake-quant (accuracy only)"
   },
   "quant_cost": {
-   "protocol": "local RTX 5070 laptop runs (query_max, 16 frames unless stated)",
-   "source": "results/finetune/eval/pe_b16_run_a2_native_n16/id_ood_summary.md",
+   "protocol": "shawaf-protocol-1.0",
+   "source": "scripts/build_leaderboard.py <- results_public (kaggle-results)",
    "columns": [
     "cost",
     "FP16",
-    "INT8 fake-quant"
+    "INT8"
    ],
    "rows": [
     [
-     "ms / frame",
-     "3.176",
-     "7.383"
+     "ms / frame, PyTorch",
+     2.8858,
+     null
     ],
     [
-     "s / person",
-     "0.0508",
-     "0.1181"
+     "ms / frame, ONNX Runtime CUDA (FP32 graph)",
+     11.4779,
+     null
     ],
     [
-     "Peak MB",
-     "949.3",
-     "1060.5"
-    ],
-    [
-     "GPU ms / frame, batch 1",
-     "7.43",
-     "74.88"
+     "ms / frame, TensorRT",
+     2.7067,
+     null
     ]
-   ]
+   ],
+   "note": "vision tower only, Tesla T4"
   },
   "prune": {
-   "protocol": "local RTX 5070 laptop runs (query_max, 16 frames unless stated)",
-   "source": "finetune/eval/pe_b16_ft_prune_t6_kaggle, alexandria_t12.json, alexandria_v2.json, deploy_cost.jsonl",
+   "protocol": "shawaf-protocol-1.0",
+   "source": "scripts/build_leaderboard.py <- results_public (kaggle-results)",
    "columns": [
     "cut",
     "cost",
@@ -1512,117 +2231,43 @@
     "groot R1",
     "keep"
    ],
-   "rows": [
-    [
-     "Text -6 (blocks 3, 6, 7, 9, 13, 18)",
-     "Query 8.3 -> 7.6 ms (RTX 5070); 17.1 -> 14.4 ms (T4). Frames unchanged; galleries stay valid.",
-     null,
-     "23.55",
-     "Optional, for query time"
-    ],
-    [
-     "Text -12 of 24",
-     "Not re-timed for deploy.",
-     null,
-     null,
-     "No: held-out drop"
-    ],
-    [
-     "Vision -2 (blocks 3, 7)",
-     "1.83 -> 1.56 ms / frame (about 15%). Galleries must be re-encoded.",
-     null,
-     null,
-     "No: below frozen PE-B"
-    ]
-   ]
+   "rows": []
   },
   "scan_vision": {
-   "protocol": "local RTX 5070 laptop runs (query_max, 16 frames unless stated)",
-   "source": "results/prune/pe_b16_ft_scan.json",
+   "protocol": "shawaf-protocol-1.0",
+   "source": "scripts/build_leaderboard.py <- results_public (kaggle-results)",
    "columns": [
     "val R1 after skipping block i"
    ],
-   "rows": [
-    1.5,
-    0.7,
-    4.6,
-    28.1,
-    25.3,
-    4.5,
-    19.8,
-    33.0,
-    25.6,
-    19.5,
-    20.9,
-    18.2
-   ],
-   "note": "earlier Run A checkpoint, RSTPReid val; full_r1 = unpruned val Rank-1",
-   "full_r1": 43.7
+   "rows": []
   },
   "scan_text": {
-   "protocol": "local RTX 5070 laptop runs (query_max, 16 frames unless stated)",
-   "source": "results/prune/pe_b16_ft_scan.json",
+   "protocol": "shawaf-protocol-1.0",
+   "source": "scripts/build_leaderboard.py <- results_public (kaggle-results)",
    "columns": [
     "val R1 after skipping block i"
    ],
-   "rows": [
-    0.4,
-    38.8,
-    42.3,
-    42.8,
-    41.1,
-    41.2,
-    42.8,
-    42.5,
-    42.2,
-    42.8,
-    41.2,
-    42.2,
-    40.6,
-    42.4,
-    41.5,
-    42.0,
-    41.0,
-    38.8,
-    43.4,
-    41.6,
-    40.6,
-    42.0,
-    40.8,
-    31.6
-   ],
-   "full_r1": 43.7,
-   "note": "earlier Run A checkpoint, RSTPReid val; full_r1 = unpruned val Rank-1"
+   "rows": []
   },
   "cut_vision": {
-   "protocol": "local RTX 5070 laptop runs (query_max, 16 frames unless stated)",
-   "source": "docs/results.html",
+   "protocol": "shawaf-protocol-1.0",
+   "source": "scripts/build_leaderboard.py <- results_public (kaggle-results)",
    "columns": [
     "block index"
    ],
-   "rows": [
-    3,
-    7
-   ]
+   "rows": []
   },
   "cut_text6": {
-   "protocol": "local RTX 5070 laptop runs (query_max, 16 frames unless stated)",
-   "source": "docs/results.html",
+   "protocol": "shawaf-protocol-1.0",
+   "source": "scripts/build_leaderboard.py <- results_public (kaggle-results)",
    "columns": [
     "block index"
    ],
-   "rows": [
-    3,
-    6,
-    7,
-    9,
-    13,
-    18
-   ]
+   "rows": []
   },
   "pareto": {
-   "protocol": "local RTX 5070 laptop runs (query_max, 16 frames unless stated)",
-   "source": "results/rescore/summary.csv",
+   "protocol": "shawaf-protocol-1.0",
+   "source": "scripts/build_leaderboard.py <- results_public (kaggle-results)",
    "columns": [
     "m model",
     "ms ms/frame",
@@ -1631,67 +2276,132 @@
    ],
    "rows": [
     {
-     "m": "Fine-tuned PE-B",
-     "ms": 1.81,
-     "r1": 80.6,
-     "k": "ship"
+     "m": "DFN2B-CLIP-L/14",
+     "ms": 24.961,
+     "r1": 72.09,
+     "k": "zs"
     },
     {
-     "m": "Fine-tuned PE-B, 8 fr 256x128",
-     "ms": 2.09,
-     "r1": null,
-     "k": "ft"
+     "m": "EVA02-CLIP-L/14-336",
+     "ms": 59.423,
+     "r1": 68.22,
+     "k": "zs"
     },
     {
-     "m": "PE-B/16",
-     "ms": 2.73,
-     "r1": 77.5,
+     "m": "InternVideo2 CLIP-S",
+     "ms": 77.452,
+     "r1": 73.64,
+     "k": "zs"
+    },
+    {
+     "m": "IRRA ViT-B/16",
+     "ms": 6.705,
+     "r1": 69.77,
+     "k": "zs"
+    },
+    {
+     "m": "Jina CLIP v2",
+     "ms": 168.016,
+     "r1": 55.04,
+     "k": "zs"
+    },
+    {
+     "m": "LanguageBind Video",
+     "ms": 42.011,
+     "r1": 61.24,
      "k": "zs"
     },
     {
      "m": "MobileCLIP2-B",
-     "ms": 3.12,
-     "r1": null,
+     "ms": 15.979,
+     "r1": 70.54,
      "k": "zs"
     },
     {
-     "m": "IRRA",
-     "ms": 3.61,
-     "r1": null,
+     "m": "OpenAI CLIP ViT-L/14",
+     "ms": 13.32,
+     "r1": 47.29,
      "k": "zs"
     },
     {
-     "m": "DFN-CLIP L/14",
-     "ms": 6.37,
-     "r1": null,
+     "m": "PE-B/16",
+     "ms": 24.621,
+     "r1": 75.97,
      "k": "zs"
     },
     {
      "m": "PE-L/14",
-     "ms": 18.3,
-     "r1": 80.6,
+     "ms": 45.441,
+     "r1": 80.62,
      "k": "zs"
     },
     {
-     "m": "EVA02-CLIP L/14",
-     "ms": 19.03,
-     "r1": null,
+     "m": "Perception Encoder S/16",
+     "ms": 22.36,
+     "r1": 70.54,
+     "k": "zs"
+    },
+    {
+     "m": "Perception Encoder T/16",
+     "ms": 21.185,
+     "r1": 58.91,
      "k": "zs"
     },
     {
      "m": "SigLIP 2 So400m",
-     "ms": 36.67,
-     "r1": null,
+     "ms": 54.164,
+     "r1": 79.84,
      "k": "zs"
     },
     {
-     "m": "EmbeddingGemma 2",
-     "ms": 145.58,
-     "r1": null,
+     "m": "SigLIP2-B/16",
+     "ms": 18.342,
+     "r1": 72.09,
      "k": "zs"
+    },
+    {
+     "m": "X-CLIP Base/32",
+     "ms": 11.928,
+     "r1": 18.6,
+     "k": "zs"
+    },
+    {
+     "m": "MobileCLIP2-B fine-tuned",
+     "ms": 18.932,
+     "r1": 69.77,
+     "k": "ft"
+    },
+    {
+     "m": "MobileCLIP2-B + WiSE 0.5",
+     "ms": 9.973,
+     "r1": 76.74,
+     "k": "ship"
+    },
+    {
+     "m": "PE-B/16 fine-tuned",
+     "ms": 23.37,
+     "r1": 78.29,
+     "k": "ft"
+    },
+    {
+     "m": "PE-B/16 + WiSE 0.5",
+     "ms": 9.873,
+     "r1": 82.17,
+     "k": "ship"
+    },
+    {
+     "m": "SigLIP2-B/16 fine-tuned",
+     "ms": 23.823,
+     "r1": 74.42,
+     "k": "ft"
+    },
+    {
+     "m": "SigLIP2-B/16 + WiSE 0.5",
+     "ms": 10.828,
+     "r1": 83.72,
+     "k": "ship"
     }
-   ],
-   "note": "r1 = Alexandria tracklet Rank-1 on audited captions; null = not run yet. ms = ms/frame from results/rescore/summary.csv."
+   ]
   },
   "queries": {
    "protocol": "local RTX 5070 laptop runs (query_max, 16 frames unless stated)",
@@ -1709,406 +2419,479 @@
    ]
   },
   "wise_curves": {
-   "protocol": "mixed: see each family's protocol",
-   "source": "results/finetune/wise_select_pe_b16_run_a2.json (val curve, selected alpha); results/finetune/eval/wiseft/summary.csv + results/caption_audit (test points)",
+   "protocol": "shawaf-protocol-1.0",
+   "source": "scripts/build_leaderboard.py <- results_public (kaggle-results)",
    "columns": [
     "family",
     "{protocol, selection_rule, selected_alpha, points: {test set: [[alpha, Rank-1 or null], ...]}}"
    ],
-   "note": "points['val'] = mean of RSTPReid val and TVPReid val Rank-1 (the selection metric). selected_alpha is chosen on that curve. old_test_pick = an earlier pick made on the test sets, shown only as a labelled point.",
    "rows": [
     [
-     "PE-B/16",
+     "analysis",
      {
-      "protocol": "alpha selected on validation; test points from the previous protocol",
-      "selection_rule": "on validation (RSTPReid val + TVPReid val, mean Rank-1; ties -> larger alpha)",
-      "selected_alpha": 1.0,
-      "old_test_pick": 0.75,
+      "protocol": "shawaf-protocol-1.0",
+      "selection_rule": "fixed 0.5 for every family (val-selected alpha shown as ablation)",
+      "selected_alpha": 0.5,
+      "val_alpha": null,
       "points": {
-       "val": [
-        [
-         0.0,
-         25.132
-        ],
-        [
-         0.1,
-         28.13
-        ],
-        [
-         0.2,
-         30.756
-        ],
-        [
-         0.3,
-         34.084
-        ],
-        [
-         0.4,
-         37.619
-        ],
-        [
-         0.5,
-         39.906
-        ],
-        [
-         0.6,
-         43.264
-        ],
-        [
-         0.7,
-         46.743
-        ],
-        [
-         0.8,
-         47.767
-        ],
-        [
-         0.9,
-         47.829
-        ],
-        [
-         1.0,
-         48.632
-        ]
-       ],
-       "Alexandria": [
-        [
-         0.0,
-         77.5
-        ],
-        [
-         0.25,
-         null
-        ],
-        [
-         0.5,
-         null
-        ],
-        [
-         0.75,
-         82.2
-        ],
-        [
-         1.0,
-         80.6
-        ]
-       ],
-       "GroOT combined": [
-        [
-         0.0,
-         24.42
-        ],
-        [
-         0.25,
-         28.2
-        ],
-        [
-         0.5,
-         29.94
-        ],
-        [
-         0.75,
-         31.4
-        ],
-        [
-         1.0,
-         29.07
-        ]
-       ]
-      }
-     }
-    ],
-    [
-     "InternVideo2 CLIP-S",
-     {
-      "protocol": "frozen protocol",
-      "selection_rule": "on validation (RSTPReid val + TVPReid val, mean Rank-1; ties -> larger alpha)",
-      "selected_alpha": null,
-      "points": {
-       "Alexandria": [
-        [
-         0.0,
-         null
-        ],
-        [
-         0.1,
-         null
-        ],
-        [
-         0.2,
-         null
-        ],
-        [
-         0.3,
-         null
-        ],
-        [
-         0.4,
-         null
-        ],
-        [
-         0.5,
-         null
-        ],
-        [
-         0.6,
-         null
-        ],
-        [
-         0.7,
-         null
-        ],
-        [
-         0.8,
-         null
-        ],
-        [
-         0.9,
-         null
-        ],
-        [
-         1.0,
-         null
-        ]
-       ],
-       "GroOT combined": [
-        [
-         0.0,
-         null
-        ],
-        [
-         0.1,
-         null
-        ],
-        [
-         0.2,
-         null
-        ],
-        [
-         0.3,
-         null
-        ],
-        [
-         0.4,
-         null
-        ],
-        [
-         0.5,
-         null
-        ],
-        [
-         0.6,
-         null
-        ],
-        [
-         0.7,
-         null
-        ],
-        [
-         0.8,
-         null
-        ],
-        [
-         0.9,
-         null
-        ],
-        [
-         1.0,
-         null
-        ]
-       ],
-       "val": [
-        [
-         0.0,
-         null
-        ],
-        [
-         0.1,
-         null
-        ],
-        [
-         0.2,
-         null
-        ],
-        [
-         0.3,
-         null
-        ],
-        [
-         0.4,
-         null
-        ],
-        [
-         0.5,
-         null
-        ],
-        [
-         0.6,
-         null
-        ],
-        [
-         0.7,
-         null
-        ],
-        [
-         0.8,
-         null
-        ],
-        [
-         0.9,
-         null
-        ],
-        [
-         1.0,
-         null
-        ]
-       ]
+       "val": []
       }
      }
     ],
     [
      "MobileCLIP2-B",
      {
-      "protocol": "frozen protocol",
-      "selection_rule": "on validation (RSTPReid val + TVPReid val, mean Rank-1; ties -> larger alpha)",
-      "selected_alpha": null,
+      "protocol": "shawaf-protocol-1.0",
+      "selection_rule": "fixed 0.5 for every family (val-selected alpha shown as ablation)",
+      "selected_alpha": 0.5,
+      "val_alpha": 1.0,
       "points": {
-       "Alexandria": [
+       "val": [
         [
          0.0,
-         null
+         21.454
         ],
         [
          0.1,
-         null
+         25.898
         ],
         [
          0.2,
-         null
+         31.148
         ],
         [
          0.3,
-         null
+         35.678
         ],
         [
          0.4,
-         null
+         40.395
         ],
         [
          0.5,
-         null
+         44.07
         ],
         [
          0.6,
-         null
+         49.373
         ],
         [
          0.7,
-         null
+         51.575
         ],
         [
          0.8,
-         null
+         53.195
         ],
         [
          0.9,
-         null
+         53.925
         ],
         [
          1.0,
-         null
+         54.144
+        ]
+       ],
+       "Alexandria": [
+        [
+         0.0,
+         70.54
+        ],
+        [
+         0.1,
+         75.97
+        ],
+        [
+         0.2,
+         77.52
+        ],
+        [
+         0.3,
+         77.52
+        ],
+        [
+         0.4,
+         78.29
+        ],
+        [
+         0.5,
+         76.74
+        ],
+        [
+         0.6,
+         76.74
+        ],
+        [
+         0.7,
+         75.19
+        ],
+        [
+         0.8,
+         73.64
+        ],
+        [
+         0.9,
+         71.32
+        ],
+        [
+         1.0,
+         69.77
         ]
        ],
        "GroOT combined": [
         [
          0.0,
-         null
+         21.8
         ],
         [
          0.1,
-         null
+         25.29
         ],
         [
          0.2,
-         null
+         27.03
         ],
         [
          0.3,
-         null
+         30.81
         ],
         [
          0.4,
-         null
+         31.69
         ],
         [
          0.5,
-         null
+         30.52
         ],
         [
          0.6,
-         null
+         30.52
         ],
         [
          0.7,
-         null
+         30.52
         ],
         [
          0.8,
-         null
+         29.36
         ],
         [
          0.9,
-         null
+         27.03
         ],
         [
          1.0,
-         null
+         26.16
         ]
-       ],
+       ]
+      }
+     }
+    ],
+    [
+     "PE-B/16",
+     {
+      "protocol": "shawaf-protocol-1.0",
+      "selection_rule": "fixed 0.5 for every family (val-selected alpha shown as ablation)",
+      "selected_alpha": 0.5,
+      "val_alpha": 0.8,
+      "points": {
        "val": [
         [
          0.0,
-         null
+         25.023
         ],
         [
          0.1,
-         null
+         30.169
         ],
         [
          0.2,
-         null
+         34.373
         ],
         [
          0.3,
-         null
+         38.447
         ],
         [
          0.4,
-         null
+         42.216
         ],
         [
          0.5,
-         null
+         46.79
         ],
         [
          0.6,
-         null
+         49.998
         ],
         [
          0.7,
-         null
+         50.951
         ],
         [
          0.8,
-         null
+         51.757
         ],
         [
          0.9,
-         null
+         51.603
         ],
         [
          1.0,
-         null
+         51.544
+        ]
+       ],
+       "Alexandria": [
+        [
+         0.0,
+         75.97
+        ],
+        [
+         0.1,
+         79.07
+        ],
+        [
+         0.2,
+         80.62
+        ],
+        [
+         0.3,
+         82.17
+        ],
+        [
+         0.4,
+         82.95
+        ],
+        [
+         0.5,
+         82.17
+        ],
+        [
+         0.6,
+         80.62
+        ],
+        [
+         0.7,
+         81.4
+        ],
+        [
+         0.8,
+         81.4
+        ],
+        [
+         0.9,
+         79.07
+        ],
+        [
+         1.0,
+         78.29
+        ]
+       ],
+       "GroOT combined": [
+        [
+         0.0,
+         27.03
+        ],
+        [
+         0.1,
+         29.65
+        ],
+        [
+         0.2,
+         29.36
+        ],
+        [
+         0.3,
+         31.4
+        ],
+        [
+         0.4,
+         30.81
+        ],
+        [
+         0.5,
+         29.94
+        ],
+        [
+         0.6,
+         28.78
+        ],
+        [
+         0.7,
+         27.91
+        ],
+        [
+         0.8,
+         27.62
+        ],
+        [
+         0.9,
+         27.03
+        ],
+        [
+         1.0,
+         26.74
+        ]
+       ]
+      }
+     }
+    ],
+    [
+     "pe_core_b16_temporal",
+     {
+      "protocol": "shawaf-protocol-1.0",
+      "selection_rule": "fixed 0.5 for every family (val-selected alpha shown as ablation)",
+      "selected_alpha": 0.5,
+      "val_alpha": null,
+      "points": {
+       "val": []
+      }
+     }
+    ],
+    [
+     "SigLIP2-B/16",
+     {
+      "protocol": "shawaf-protocol-1.0",
+      "selection_rule": "fixed 0.5 for every family (val-selected alpha shown as ablation)",
+      "selected_alpha": 0.5,
+      "val_alpha": 0.9,
+      "points": {
+       "val": [
+        [
+         0.0,
+         22.419
+        ],
+        [
+         0.1,
+         30.197
+        ],
+        [
+         0.2,
+         35.835
+        ],
+        [
+         0.3,
+         39.493
+        ],
+        [
+         0.4,
+         43.944
+        ],
+        [
+         0.5,
+         47.966
+        ],
+        [
+         0.6,
+         52.235
+        ],
+        [
+         0.7,
+         55.033
+        ],
+        [
+         0.8,
+         55.826
+        ],
+        [
+         0.9,
+         55.853
+        ],
+        [
+         1.0,
+         55.698
+        ]
+       ],
+       "Alexandria": [
+        [
+         0.0,
+         72.09
+        ],
+        [
+         0.1,
+         77.52
+        ],
+        [
+         0.2,
+         80.62
+        ],
+        [
+         0.3,
+         82.95
+        ],
+        [
+         0.4,
+         82.95
+        ],
+        [
+         0.5,
+         83.72
+        ],
+        [
+         0.6,
+         82.95
+        ],
+        [
+         0.7,
+         79.07
+        ],
+        [
+         0.8,
+         79.84
+        ],
+        [
+         0.9,
+         76.74
+        ],
+        [
+         1.0,
+         74.42
+        ]
+       ],
+       "GroOT combined": [
+        [
+         0.0,
+         22.67
+        ],
+        [
+         0.1,
+         27.33
+        ],
+        [
+         0.2,
+         28.78
+        ],
+        [
+         0.3,
+         31.4
+        ],
+        [
+         0.4,
+         31.98
+        ],
+        [
+         0.5,
+         31.4
+        ],
+        [
+         0.6,
+         32.56
+        ],
+        [
+         0.7,
+         33.72
+        ],
+        [
+         0.8,
+         31.4
+        ],
+        [
+         0.9,
+         30.23
+        ],
+        [
+         1.0,
+         27.33
         ]
        ]
       }
@@ -4217,6 +5000,196 @@
    "version": "0.1.23",
    "analysis_time": "about 5 to 8 h, plus about 1 h",
    "rows": []
+  },
+  "engines_speed": {
+   "protocol": "shawaf-protocol-1.0",
+   "source": "scripts/build_leaderboard.py <- results_public (kaggle-results)",
+   "columns": [
+    "model",
+    "gpu",
+    "PyTorch FP16",
+    "PyTorch compiled",
+    "ORT CUDA FP32",
+    "TensorRT FP16",
+    "TensorRT INT8"
+   ],
+   "rows": [
+    [
+     "MobileCLIP2-B",
+     "Tesla T4",
+     2.6502,
+     3.0598,
+     12.3069,
+     3.1132,
+     null
+    ],
+    [
+     "PE-B/16",
+     "Tesla T4",
+     2.7479,
+     2.5152,
+     11.178,
+     2.3926,
+     null
+    ],
+    [
+     "SigLIP2-B/16",
+     "Tesla T4",
+     2.8858,
+     2.7558,
+     11.4779,
+     2.7067,
+     null
+    ]
+   ],
+   "note": "ms per frame, vision tower, batch 32, 224 px; ORT and TensorRT include host-device copies"
+  },
+  "engines_accuracy": {
+   "protocol": "shawaf-protocol-1.0",
+   "source": "scripts/build_leaderboard.py <- results_public (kaggle-results)",
+   "columns": [
+    "model",
+    "dataset",
+    "PyTorch FP16 (shipped)",
+    "INT8 fake-quant",
+    "TensorRT FP16",
+    "TensorRT INT8"
+   ],
+   "rows": [
+    [
+     "MobileCLIP2-B",
+     "Alexandria",
+     76.74,
+     75.97,
+     null,
+     null
+    ],
+    [
+     "MobileCLIP2-B",
+     "GroOT combined",
+     30.52,
+     29.36,
+     null,
+     null
+    ],
+    [
+     "MobileCLIP2-B",
+     "RSTPReid test",
+     51.35,
+     50.3,
+     null,
+     null
+    ],
+    [
+     "MobileCLIP2-B",
+     "TVPReid Duke",
+     41.46,
+     41.29,
+     null,
+     null
+    ],
+    [
+     "PE-B/16",
+     "Alexandria",
+     82.17,
+     81.4,
+     null,
+     null
+    ],
+    [
+     "PE-B/16",
+     "GroOT combined",
+     29.94,
+     31.69,
+     null,
+     null
+    ],
+    [
+     "PE-B/16",
+     "RSTPReid test",
+     52.35,
+     52.15,
+     null,
+     null
+    ],
+    [
+     "PE-B/16",
+     "TVPReid Duke",
+     37.65,
+     37.81,
+     null,
+     null
+    ],
+    [
+     "SigLIP2-B/16",
+     "Alexandria",
+     83.72,
+     81.4,
+     null,
+     null
+    ],
+    [
+     "SigLIP2-B/16",
+     "GroOT combined",
+     31.4,
+     33.14,
+     null,
+     null
+    ],
+    [
+     "SigLIP2-B/16",
+     "RSTPReid test",
+     55.2,
+     55.85,
+     null,
+     null
+    ],
+    [
+     "SigLIP2-B/16",
+     "TVPReid Duke",
+     43.37,
+     42.62,
+     null,
+     null
+    ]
+   ],
+   "note": "tracklet Rank-1 under the frozen protocol; TensorRT columns run the vision tower through the timed engine"
+  },
+  "retrieval_ft": {
+   "protocol": "shawaf-protocol-1.0",
+   "source": "scripts/build_leaderboard.py <- results_public (kaggle-results)",
+   "columns": [
+    "model",
+    "dim",
+    "text ms",
+    "search 1k GPU",
+    "search 100k GPU",
+    "search 1M GPU",
+    "search 1M CPU",
+    "query 1M GPU"
+   ],
+   "rows": [],
+   "note": "ms per query, batch 1; exact top-10; GPU FP16, CPU FP32"
+  },
+  "family_selection": {
+   "protocol": "shawaf-protocol-1.0",
+   "source": "scripts/build_leaderboard.py <- results_public (kaggle-results)",
+   "columns": [
+    "family",
+    "best model",
+    "OOD mean R1",
+    "ms/frame",
+    "gpu"
+   ],
+   "rows": [
+    [
+     "IRRA",
+     "IRRA ViT-B/16",
+     30.71,
+     6.705,
+     "Tesla T4"
+    ]
+   ]
   }
  }
 }

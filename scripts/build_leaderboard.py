@@ -115,7 +115,8 @@ class Store:
                 self.zero_shot[path.parent.name][d["dataset"]] = {**d, "_path": path}
         for fam_dir in sorted(p for p in self.root.iterdir() if p.is_dir() and p.name != "zero_shot"):
             for run_dir in sorted(p for p in fam_dir.iterdir() if p.is_dir()):
-                rec: dict = {"dir": run_dir, "base": {}, "ft": defaultdict(dict), "int8": {}, "prune": {}}
+                rec: dict = {"dir": run_dir, "base": {}, "ft": defaultdict(dict), "int8": {}, "prune": {},
+                             "engines": defaultdict(dict)}
                 for name in ("training", "wise_select"):
                     f = run_dir / f"{name}.json"
                     if f.is_file():
@@ -132,6 +133,9 @@ class Store:
                         d["_path"] = f
                         if key == "ft":
                             rec["ft"][round(float(d["alpha"]), 2)][d["dataset"]] = d
+                        elif key == "int8" and d.get("variant") not in (None, "int8fq"):
+                            # deployed-engine accuracy (eval_protocol --ort-vision): trt_fp16, trt_int8, ...
+                            rec["engines"][d["variant"]][d["dataset"]] = d
                         else:
                             rec[key][d["dataset"]] = d
                 self.runs[fam_dir.name][run_dir.name] = rec
@@ -326,7 +330,10 @@ def build(store: Store, pinned: dict[str, str]) -> dict:
                                           "fp16_map": metric(wsel.get(ds) or ft1.get(ds), "mAP"),
                                           "int8_map": metric(d, "mAP")} for ds, d in run["int8"].items()},
                             "prune": {ds: {"r1": r1(d), "ft_r1": r1(ft1.get(ds)), "ms_per_frame": d.get("ms_per_frame"),
-                                           "dropped": d.get("compression")} for ds, d in run["prune"].items()}}
+                                           "dropped": d.get("compression")} for ds, d in run["prune"].items()},
+                            "engines": {v: {ds: {"r1": r1(d), "mAP": metric(d, "mAP")} for ds, d in by_ds.items()}
+                                        for v, by_ds in run["engines"].items()},
+                            "shipped_r1": {ds: r1(wsel.get(ds) or ft1.get(ds)) for ds in all_sets}}
     out.update(effect_of_finetuning=effect, wise_curves=curves, paired=paired, action_gap=action_gap, runs=runs_out)
 
     # Pareto: Alexandria R1 vs ms/frame
@@ -494,6 +501,37 @@ def site_tables(lb: dict, store: Store, pinned: dict[str, str], old: dict) -> di
          ["ms / frame, ONNX Runtime CUDA (FP32 graph)", ms.get("ort_cuda_fp32"), None],
          ["ms / frame, TensorRT", ms.get("ort_trt_fp16"), ms.get("ort_trt_int8")]],
         f"vision tower only, {(info.get('deploy_cost') or {}).get('gpu')}")
+
+    # Inference engines of every fine-tuned run (notebook 8): speed, deployed accuracy, query-side cost.
+    eng_speed, eng_acc, ret = [], [], []
+    for fam, finfo in lb["runs"].items():
+        dc = finfo.get("deploy_cost") or {}
+        ms = dc.get("ms_per_frame") or {}
+        label = FAMILY_LABEL.get(fam, fam)
+        if ms:
+            eng_speed.append([label, dc.get("gpu"), ms.get("torch_fp16"), ms.get("torch_fp16_compile"),
+                              ms.get("ort_cuda_fp32"), ms.get("ort_trt_fp16"), ms.get("ort_trt_int8")])
+        engines = finfo.get("engines") or {}
+        fq = finfo.get("int8") or {}
+        shipped = finfo.get("shipped_r1") or {}
+        for ds in ("alexandria:all", "groot:combined", "rstpreid:test", "tvpreid:duke"):
+            cells = [shipped.get(ds), (fq.get(ds) or {}).get("int8_r1"),
+                     (engines.get("trt_fp16", {}).get(ds) or {}).get("r1"), (engines.get("trt_int8", {}).get(ds) or {}).get("r1")]
+            if any(c is not None for c in cells):
+                eng_acc.append([label, DS_LABEL.get(ds, ds), *cells])
+        r = dc.get("retrieval") or {}
+        if r:
+            srch = r.get("search") or {}
+            g = lambda n, k: (srch.get(str(n)) or {}).get(k)  # noqa: E731
+            ret.append([label, r.get("embedding_dim"), (r.get("text_ms_per_query") or {}).get("median"),
+                        g(1_000, "gpu_fp16_ms"), g(100_000, "gpu_fp16_ms"), g(1_000_000, "gpu_fp16_ms"),
+                        g(1_000_000, "cpu_fp32_ms"), g(1_000_000, "query_total_gpu_ms")])
+    tab("engines_speed", ["model", "gpu", "PyTorch FP16", "PyTorch compiled", "ORT CUDA FP32", "TensorRT FP16", "TensorRT INT8"],
+        eng_speed, "ms per frame, vision tower, batch 32, 224 px; ORT and TensorRT include host-device copies")
+    tab("engines_accuracy", ["model", "dataset", "PyTorch FP16 (shipped)", "INT8 fake-quant", "TensorRT FP16", "TensorRT INT8"],
+        eng_acc, "tracklet Rank-1 under the frozen protocol; TensorRT columns run the vision tower through the timed engine")
+    tab("retrieval_ft", ["model", "dim", "text ms", "search 1k GPU", "search 100k GPU", "search 1M GPU", "search 1M CPU",
+                         "query 1M GPU"], ret, "ms per query, batch 1; exact top-10; GPU FP16, CPU FP32")
 
     scan = (info.get("prune_scan") or {}) if info else {}
     towers = scan.get("towers", {})

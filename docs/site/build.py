@@ -329,6 +329,57 @@ def t_quant():
     return a + b
 
 
+ENGINES = (
+    ("PyTorch eager, FP16", "The training framework running the model one layer at a time from Python. Each layer is its own GPU call.",
+     "Half-precision math (autocast)", "Python + PyTorch + the weights", "The reference: every headline number."),
+    ("PyTorch, torch.compile", "The same weights, but PyTorch first traces the model and generates fused GPU kernels (Inductor / Triton), "
+     "so fewer, larger GPU calls. The first call compiles, which takes a while.",
+     "Fewer kernel launches, fused element-wise ops", "Python + PyTorch + the weights", "Same as eager (tiny numeric noise)."),
+    ("ONNX export", "Not an engine: the model saved as a static computation graph (.onnx), independent of PyTorch. Every engine "
+     "below reads this file.", "None by itself", "One .onnx file", "Checked: features match PyTorch (cosine 0.99999)."),
+    ("ONNX Runtime, CUDA", "Microsoft's runtime executes the ONNX graph with NVIDIA's standard kernels (cuDNN, cuBLAS). Runs from C++, "
+     "C#, Java or Python. Here it runs in full FP32, so it is a portability reference, not a speed option.",
+     "Graph-level optimizations", "ONNX Runtime + .onnx", "Same as PyTorch."),
+    ("TensorRT, FP16", "NVIDIA's compiler turns the ONNX graph into an engine for this exact GPU: it merges layers, tries several kernels "
+     "per layer and keeps the fastest, and uses the GPU's tensor cores. Here it runs through ONNX Runtime's TensorRT provider.",
+     "Layer fusion, kernel auto-tuning, tensor cores", "An engine file tied to the GPU model and TensorRT version; built once (minutes), "
+     "then cached", "Measured: TensorRT FP16 column below."),
+    ("TensorRT, INT8", "The same compiler, but weights and activations are stored as 8-bit integers. Scales for each layer come from "
+     "calibration: about 120 RSTPReid validation crops are run through the model to see the value ranges.",
+     "Half the memory traffic of FP16, INT8 tensor cores", "As TensorRT FP16, plus the calibration", "Can lose accuracy: measured, "
+     "TensorRT INT8 column below."),
+    ("INT8 fake-quant (ModelOpt)", "Not a deployment: PyTorch simulates INT8 rounding while still computing in floating point, to estimate "
+     "INT8 accuracy cheaply. It is slower than FP16.", "None (simulation)", "Nothing; analysis only",
+     "An estimate from a different INT8 model than the TensorRT one."),
+)
+
+
+def t_engines_explain():
+    body = [tr([th_row(n), f"<td>{e(w)}</td>", f"<td>{e(s)}</td>", f"<td>{e(sh)}</td>", f"<td>{e(a)}</td>"])
+            for n, w, s, sh, a in ENGINES]
+    return table("The inference engines, from the research setup to the deployment setup.",
+                 ["Engine", "What it is", "Where the speed comes from", "What ships", "Accuracy"], body, left=(1, 2, 3, 4))
+
+
+def t_engines_speed():
+    body = [tr([th_row(at(r, 0), at(r, 1) or ""), *[num(at(r, i)) for i in range(2, 7)]]) for r in rows("engines_speed")]
+    return table(f"{kaggle_tag()}Ingestion speed by engine, ms per frame (lower is faster)." + note("engines_speed"),
+                 ["Model", "PyTorch FP16", "PyTorch compiled", "ORT CUDA FP32", "TensorRT FP16", "TensorRT INT8"], body)
+
+
+def t_engines_accuracy():
+    body = [tr([th_row(at(r, 0), at(r, 1)), *[num(at(r, i), 1) for i in range(2, 6)]]) for r in rows("engines_accuracy")]
+    return table(f"{kaggle_tag()}Does the deployed engine keep the accuracy? Rank-1." + note("engines_accuracy"),
+                 ["Model", "PyTorch FP16 (shipped)", "INT8 fake-quant", "TensorRT FP16", "TensorRT INT8"], body)
+
+
+def t_retrieval_ft():
+    body = [tr([th_row(at(r, 0)), num(at(r, 1), 0), *[num(at(r, i)) for i in range(2, 8)]]) for r in rows("retrieval_ft")]
+    return table(f"{kaggle_tag()}Retrieval speed of the fine-tuned models, ms per query." + note("retrieval_ft"),
+                 ["Model", "Dim", "Text encoder", "Search 1k (GPU)", "Search 100k (GPU)", "Search 1M (GPU)", "Search 1M (CPU)",
+                  "Query total, 1M (GPU)"], body)
+
+
 def t_prune():
     body = [tr([th_row(at(r, 0)), txt(at(r, 1), "w"), num(at(r, 2)), num(at(r, 3)), txt(at(r, 4))]) for r in rows("prune")]
     return table("Depth pruning after the fine-tune, then distillation back from the unpruned model. Held-out Rank-1." + note("prune"),
@@ -1288,6 +1339,8 @@ def parts():
         "T_PAIRED": t_paired(), "T_WISE": t_wise(), "T_AUDIT": t_audit(), "T_FULL": t_full(),
         "T_DEPLOY": t_deploy(), "T_SHAPES": t_shapes(), "T_TOKENS": t_tokens(), "T_FORWARD": t_forward(),
         "T_QUANT": t_quant(), "T_PRUNE": t_prune(),
+        "T_ENGINES_EXPLAIN": t_engines_explain(), "T_ENGINES_SPEED": t_engines_speed(),
+        "T_ENGINES_ACC": t_engines_accuracy(), "T_RETRIEVAL_FT": t_retrieval_ft(),
         "WISE_PANELS": wise_panels(), "SVG_AUDIT": svg_audit(), "SVG_CHANGES": svg_changes(),
         "SVG_SCAN_V": svg_scan("scan_vision", "cut_vision", "Vision", 1),
         "SVG_SCAN_T": svg_scan("scan_text", "cut_text6", "Text", 3),
