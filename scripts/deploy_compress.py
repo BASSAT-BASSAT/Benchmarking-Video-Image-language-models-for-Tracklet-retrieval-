@@ -263,15 +263,28 @@ def main() -> None:
         providers = []
 
     def bench(path, prov, opts, key) -> bool:
-        try:
-            from shawaf_vlm.optim.ort_vision import strict_session
+        """Time one session. TensorRT runs strict (every node on TensorRT); if that cannot be built, the
+        mixed TensorRT/CPU session is still timed but stored as <key>_partial with the reason in errors."""
 
-            sess = strict_session(path, prov, opts)  # no silent CPU fallback for nodes the EP cannot run
-            feed = {"images": xn}
+        from shawaf_vlm.optim.ort_vision import strict_session
+
+        feed = {"images": xn}
+        try:
+            sess = strict_session(path, prov, opts)
             report["ms_per_frame"][key] = _time(lambda: sess.run(None, feed), batch, args.reps, lambda: None)
             return True
         except Exception as exc:
             report["errors"][key] = f"{type(exc).__name__}: {str(exc)[:300]}"
+            if prov != "TensorrtExecutionProvider":
+                return False
+        finally:
+            save()
+        try:
+            sess = strict_session(path, prov, opts, strict=False)
+            report["ms_per_frame"][f"{key}_partial"] = _time(lambda: sess.run(None, feed), batch, args.reps, lambda: None)
+            return True
+        except Exception as exc:
+            report["errors"][f"{key}_partial"] = f"{type(exc).__name__}: {str(exc)[:300]}"
             return False
         finally:
             save()

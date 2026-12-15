@@ -267,6 +267,8 @@ def r1(path):
 
 
 keys = ["torch_fp16", "torch_fp16_compile", "ort_cuda_fp32", "ort_trt_fp16", "ort_trt_int8"]
+for rep in REPORTS.values():  # *_partial = TensorRT could not take every node; part ran on the CPU
+    keys += [k for k in rep.get("ms_per_frame", {}) if k not in keys]
 print("Ingestion, ms per frame (vision tower, batch 32)")
 print(f"{'family':15s}" + "".join(f"{k:>20s}" for k in keys))
 for family, rep in REPORTS.items():

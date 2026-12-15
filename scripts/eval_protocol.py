@@ -365,7 +365,7 @@ def main() -> None:
                         help="val jsonl(s) for calibration; enables INT8 fake-quant (accuracy only)")
     parser.add_argument("--ort-vision", type=Path, default=None,
                         help="ONNX vision graph to run through ONNX Runtime instead of PyTorch (deployed-engine accuracy)")
-    parser.add_argument("--ort-precision", default="trt_int8", choices=("trt_fp16", "trt_int8", "cuda_fp32"))
+    parser.add_argument("--ort-precision", default="trt_int8", choices=("trt_fp16", "trt_int8", "cuda_fp32", "cpu_fp32"))
     parser.add_argument("--ort-cache", type=Path, default=None, help="TensorRT engine cache directory")
     args = parser.parse_args()
 

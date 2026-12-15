@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-PRECISIONS = ("trt_fp16", "trt_int8", "cuda_fp32")
+PRECISIONS = ("trt_fp16", "trt_int8", "cuda_fp32", "cpu_fp32")  # cpu_fp32: local debugging only
 
 # INT8 QDQ settings TensorRT can build: symmetric scales (TensorRT rejects non-zero zero points), only the
 # matrix multiplications quantized (not LayerNorm or bias vectors), biases left in float.
@@ -20,7 +20,7 @@ TRT_QDQ_EXTRA = {"ActivationSymmetric": True, "WeightSymmetric": True, "Quantize
 ENGINE_SPEC = "trt-strict-symqdq-v1"
 
 
-def strict_session(onnx_path: Path | str, provider: str, opts: dict):
+def strict_session(onnx_path: Path | str, provider: str, opts: dict, *, strict: bool = True):
     """Session whose every node runs on ``provider``.
 
     By default ONNX Runtime gives the nodes an execution provider cannot handle to the CPU and still reports
@@ -31,7 +31,7 @@ def strict_session(onnx_path: Path | str, provider: str, opts: dict):
     import onnxruntime as ort
 
     so = ort.SessionOptions()
-    if provider == "TensorrtExecutionProvider":
+    if strict and provider == "TensorrtExecutionProvider":
         # (the CUDA provider keeps a few shape ops on the CPU by design, so strict mode is TensorRT only)
         so.add_session_config_entry("session.disable_cpu_ep_fallback", "1")
     sess = ort.InferenceSession(str(onnx_path), sess_options=so, providers=[(provider, opts), "CPUExecutionProvider"])
@@ -42,7 +42,7 @@ def strict_session(onnx_path: Path | str, provider: str, opts: dict):
 
 def make_session(onnx_path: Path | str, precision: str, *, image_size: int, max_batch: int,
                  cache_dir: Path | str | None = None):
-    """ONNX Runtime session on the requested provider. Raises if ORT fell back to another provider."""
+    """(session, partial): partial is None when every node runs on the provider, else the strict-mode error."""
 
     import onnxruntime as ort
 
@@ -52,6 +52,8 @@ def make_session(onnx_path: Path | str, precision: str, *, image_size: int, max_
         ort.preload_dlls()
     if precision == "cuda_fp32":
         provider, opts = "CUDAExecutionProvider", {}
+    elif precision == "cpu_fp32":
+        provider, opts = "CPUExecutionProvider", {}
     else:
         shape = f"3x{image_size}x{image_size}"
         provider = "TensorrtExecutionProvider"
@@ -66,7 +68,12 @@ def make_session(onnx_path: Path | str, precision: str, *, image_size: int, max_
         if cache_dir is not None:
             Path(cache_dir).mkdir(parents=True, exist_ok=True)
             opts.update(trt_engine_cache_enable=True, trt_engine_cache_path=str(cache_dir))
-    return strict_session(onnx_path, provider, opts)
+    try:
+        return strict_session(onnx_path, provider, opts), None
+    except Exception as exc:  # some nodes are not TensorRT-capable: run anyway, flagged in the result file
+        if provider != "TensorrtExecutionProvider":
+            raise
+        return strict_session(onnx_path, provider, opts, strict=False), f"{type(exc).__name__}: {str(exc)[:300]}"
 
 
 class OrtVision:
@@ -93,7 +100,7 @@ def attach(encoder, onnx_path: Path | str, precision: str, *, image_size: int = 
            cache_dir: Path | str | None = None) -> dict:
     """Replace ``encoder.model.encode_image`` with the ORT session. Returns provenance for the result file."""
 
-    sess = make_session(onnx_path, precision, image_size=image_size, max_batch=max_batch, cache_dir=cache_dir)
+    sess, partial = make_session(onnx_path, precision, image_size=image_size, max_batch=max_batch, cache_dir=cache_dir)
     encoder.model.encode_image = OrtVision(sess, max_batch=max_batch, device=encoder.device)
     encoder._compile_pending = False  # never fall back to a compiled PyTorch tower
     import onnxruntime as ort
@@ -103,5 +110,7 @@ def attach(encoder, onnx_path: Path | str, precision: str, *, image_size: int = 
         "onnx": Path(onnx_path).name,
         "text_backend": "PyTorch FP16 (unchanged)",
         "spec": ENGINE_SPEC,
+        # None = every node on the provider; else why strict mode failed and some nodes ran on the CPU
+        "partial_cpu_fallback": partial,
         "note": "accuracy of the deployed engine; the same graph deploy_compress.py times",
     }
