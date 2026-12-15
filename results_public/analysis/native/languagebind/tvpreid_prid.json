@@ -1,0 +1,328 @@
+{
+  "model": "languagebind",
+  "label": "LanguageBind Video",
+  "checkpoint": "LanguageBind/LanguageBind_Video",
+  "kind": "zero_shot",
+  "family": "languagebind",
+  "alpha": null,
+  "ft_checkpoint": null,
+  "model_load_s": 27.08,
+  "video_model": true,
+  "experiment": "native",
+  "analysis_version": "shawaf-analysis-1.0",
+  "labelled_ablation": true,
+  "headline": false,
+  "protocol_hash": "b70c2cf9b98a9fac",
+  "dataset": "tvpreid:prid",
+  "split_type": "in_domain",
+  "pool": "query_max",
+  "gpu": "Tesla T4",
+  "torch": "2.11.0+cu130",
+  "cuda": "13.0",
+  "gpu_count": 1,
+  "host": "04f5e37171e5",
+  "conditions": {
+    "protocol": {
+      "source": "cache",
+      "fit": "letterbox",
+      "num_clips": 426,
+      "frames": 2272,
+      "frames_per_clip": 8.0,
+      "decode_s": 0.23,
+      "encode_s": 80.467,
+      "ms_per_frame": 35.417,
+      "s_per_tracklet": 0.5667,
+      "peak_mem_mb": 1879.4,
+      "gpu": "Tesla T4"
+    },
+    "native_fit": {
+      "source": "encoded",
+      "fit": "native",
+      "num_clips": 426,
+      "frames": 2272,
+      "frames_per_clip": 8.0,
+      "decode_s": 0.03,
+      "encode_s": 83.645,
+      "ms_per_frame": 36.816,
+      "s_per_tracklet": 0.5891,
+      "peak_mem_mb": 1879.4,
+      "gpu": "Tesla T4"
+    },
+    "native_clip": {
+      "source": "encoded",
+      "fit": "letterbox",
+      "num_clips": 142,
+      "frames": 1136,
+      "frames_per_clip": 8.0,
+      "decode_s": 0.18,
+      "encode_s": 29.127,
+      "ms_per_frame": 25.64,
+      "s_per_tracklet": 0.2051,
+      "peak_mem_mb": 1879.4,
+      "gpu": "Tesla T4"
+    },
+    "native_clip_native_fit": {
+      "source": "encoded",
+      "fit": "native",
+      "num_clips": 142,
+      "frames": 1136,
+      "frames_per_clip": 8.0,
+      "decode_s": 0.03,
+      "encode_s": 28.288,
+      "ms_per_frame": 24.902,
+      "s_per_tracklet": 0.1992,
+      "peak_mem_mb": 1879.4,
+      "gpu": "Tesla T4"
+    }
+  },
+  "results": {
+    "protocol": {
+      "default": {
+        "query_max": {
+          "tracklet": {
+            "R1": 19.718309859154928,
+            "R5": 43.309859154929576,
+            "R10": 55.633802816901415,
+            "R20": 75.70422535211267,
+            "mAP": 31.5733050359326,
+            "mINP": 31.5733050359326,
+            "MRR": 31.5733050359326,
+            "R_prec": 19.718309859154928,
+            "nDCG5": 31.650327642810883,
+            "nDCG10": 35.5629723337564,
+            "mean_rank": 13.584507042253522,
+            "median_rank": 9.0,
+            "num_queries": 284,
+            "mean_positives": 1.0,
+            "R1_ci95": [
+              15.1,
+              24.6
+            ]
+          }
+        }
+      }
+    },
+    "native_fit": {
+      "default": {
+        "query_max": {
+          "tracklet": {
+            "R1": 14.43661971830986,
+            "R5": 28.87323943661972,
+            "R10": 41.19718309859155,
+            "R20": 59.154929577464785,
+            "mAP": 23.78086628662087,
+            "mINP": 23.78086628662087,
+            "MRR": 23.78086628662087,
+            "R_prec": 14.43661971830986,
+            "nDCG5": 22.077572339608803,
+            "nDCG10": 26.080952032780893,
+            "mean_rank": 23.77112676056338,
+            "median_rank": 14.5,
+            "num_queries": 284,
+            "mean_positives": 1.0,
+            "R1_ci95": [
+              10.6,
+              18.7
+            ]
+          }
+        }
+      }
+    },
+    "native_clip": {
+      "default": {
+        "query_max": {
+          "tracklet": {
+            "R1": 21.12676056338028,
+            "R5": 44.71830985915493,
+            "R10": 58.45070422535211,
+            "R20": 75.70422535211267,
+            "mAP": 32.48463794063337,
+            "mINP": 32.48463794063337,
+            "MRR": 32.48463794063337,
+            "R_prec": 21.12676056338028,
+            "nDCG5": 32.687435509040355,
+            "nDCG10": 37.09984592601149,
+            "mean_rank": 14.06338028169014,
+            "median_rank": 7.0,
+            "num_queries": 284,
+            "mean_positives": 1.0,
+            "R1_ci95": [
+              16.5,
+              26.1
+            ]
+          }
+        }
+      }
+    },
+    "native_clip_native_fit": {
+      "default": {
+        "query_max": {
+          "tracklet": {
+            "R1": 12.676056338028168,
+            "R5": 27.11267605633803,
+            "R10": 36.971830985915496,
+            "R20": 58.45070422535211,
+            "mAP": 21.550802130968528,
+            "mINP": 21.550802130968528,
+            "MRR": 21.550802130968528,
+            "R_prec": 12.676056338028168,
+            "nDCG5": 20.093587161154996,
+            "nDCG10": 23.179729601218273,
+            "mean_rank": 24.89788732394366,
+            "median_rank": 16.0,
+            "num_queries": 284,
+            "mean_positives": 1.0,
+            "R1_ci95": [
+              8.8,
+              16.9
+            ]
+          }
+        }
+      }
+    }
+  },
+  "native_frames": 8,
+  "note": "native_clip* only for video encoders (one uniform clip of the native frame count)",
+  "protocol_version": "shawaf-protocol-1.0",
+  "protocol": {
+    "version": "shawaf-protocol-1.0",
+    "gallery": {
+      "mode": "windows",
+      "window": 8,
+      "stride": 4,
+      "sample_fps": 8.0,
+      "max_frames": 16,
+      "select": "uniform"
+    },
+    "fit": {
+      "mode": "letterbox",
+      "fill_rgb": [
+        127,
+        127,
+        127
+      ],
+      "applied": "pre-padded frames: every crop is padded to a square on disk before any model preprocessing, so all models see the same pixels",
+      "ablations": [
+        "native"
+      ]
+    },
+    "pool": "query_max",
+    "ablation_pools": [
+      "global_local",
+      "mean"
+    ],
+    "global_local_alpha": 0.5,
+    "query_mode": "clean",
+    "alexandria_captions": [
+      "v2"
+    ],
+    "action_gap": {
+      "alexandria": [
+        "v2_appearance",
+        "v2_action"
+      ],
+      "groot": [
+        "groot:appearance",
+        "groot:action",
+        "groot:combined"
+      ],
+      "split": "shawaf_vlm.action_split.split_caption on caption_v2; action-only query = action_query(action) = 'a person <action>'; queries with no action keep their appearance text in v2_appearance and are dropped from v2_action"
+    },
+    "instructions": {
+      "query": "Retrieve the image or video of the person that matches this description.",
+      "gallery": "Represent the user's input.",
+      "query_models": [
+        "qwen3_vl_embed_2b",
+        "gme_qwen2_vl_2b",
+        "embeddinggemma2",
+        "jina_clip_v2"
+      ],
+      "gallery_models": [
+        "qwen3_vl_embed_2b",
+        "gme_qwen2_vl_2b"
+      ],
+      "note": "Query string is used verbatim by every instruction-tuned embedder (system message for Qwen3-VL, prompt prefix otherwise). Gallery string only where the model's input format has a mandatory instruction slot; all others get no gallery instruction. Models without instructions get the plain caption."
+    },
+    "precision": "fp16",
+    "seed": 0,
+    "bootstrap": {
+      "resamples": 2000,
+      "seed": 0,
+      "ci": 95,
+      "paired": "paired bootstrap over queries of the Rank-1 difference; exact two-sided McNemar on per-query Rank-1 hits"
+    },
+    "metrics": [
+      "R1",
+      "R5",
+      "R10",
+      "R20",
+      "mAP",
+      "mINP",
+      "MRR",
+      "nDCG5",
+      "nDCG10"
+    ],
+    "positives": {
+      "default": "every gallery item with the query's person_id",
+      "alexandria_tracklet": "the query's own tracklet",
+      "alexandria_person": "every tracklet with the same person_id in data/alexandria/captions.csv"
+    },
+    "datasets": {
+      "ood": [
+        "alexandria:all",
+        "groot:appearance",
+        "groot:action",
+        "groot:combined"
+      ],
+      "in_domain": [
+        "rstpreid:test",
+        "tvpreid:prid",
+        "tvpreid:ilids",
+        "tvpreid:duke",
+        "icfg_pedes:test"
+      ],
+      "unavailable": {
+        "cuhk_pedes:test": "no public CUHK-PEDES test split on the Hugging Face Hub (mirrors ship train shards only); not evaluated"
+      },
+      "general_video": [
+        "activitynet:paragraph"
+      ],
+      "general_video_note": "Optional, not a person-retrieval set: ActivityNet Captions val1, seeded sample of 1000 videos, paragraph queries. Reported separately as 'general video'."
+    },
+    "fine_tune_selection_rule": {
+      "metric": "mean protocol Rank-1 (query_max, tracklet level) over the OOD sets: Alexandria (v2 captions), GroOT-MOT17 appearance, action, combined",
+      "max_ms_per_frame": 10.0,
+      "families": "group zero-shot models by family, keep each family's best member, pick the top 3 families by the metric among models under max_ms_per_frame (Kaggle T4 fp16)"
+    },
+    "wise_ft": {
+      "alphas": [
+        0.0,
+        0.1,
+        0.2,
+        0.3,
+        0.4,
+        0.5,
+        0.6,
+        0.7,
+        0.8,
+        0.9,
+        1.0
+      ],
+      "selection": "on validation only: the fine-tune sources' held-out val splits (RSTPReid val + TVPReid val, the val used for checkpoint selection); metric = mean of the per-source val Rank-1; ties -> larger alpha; the selected alpha is then reported on every test set without re-selection",
+      "val_sources": [
+        "rstpreid",
+        "tvpreid"
+      ],
+      "shipped_alpha": 0.5,
+      "shipped_rule": "every fine-tuned family is reported at the fixed equal blend alpha = 0.5 (half zero-shot, half fine-tuned weights), to keep the pretrained model's knowledge; no per-model or per-dataset selection. The val-selected alpha (rule above) and the full 0.0-1.0 curve are reported as ablations. Decided on 2026-12-14, after the PE-B and MobileCLIP2-B curves had been seen."
+    },
+    "timing": {
+      "ms_per_frame": "gallery encode wall time (load + preprocess + forward, CUDA-synchronised) / unique frames encoded; fp16; batch sizes do not change results",
+      "gpu": "recorded per run (Kaggle T4 for the paper tables)",
+      "s_per_tracklet": "gallery encode wall time / number of gallery tracklets",
+      "text_ms_per_query": "query text encode wall time / number of queries (batched)",
+      "model_load_s": "wall time to build the encoder (weights already in the local HF cache when possible)"
+    },
+    "alexandria_captions_note": "Audited captions (caption_v2) only. caption_v1 (original, flawed) is kept in data/alexandria/captions.csv for provenance and is never evaluated under this protocol."
+  }
+}
