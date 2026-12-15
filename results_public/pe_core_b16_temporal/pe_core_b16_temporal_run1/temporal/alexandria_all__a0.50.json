@@ -1,0 +1,516 @@
+{
+  "model": "pe_core_b16_ft_temporal",
+  "label": "PE-B/16 fine-tuned + temporal head",
+  "checkpoint": "local:SHAWAF_TEMPORAL_HEAD",
+  "kind": "finetuned",
+  "family": "pe_core_b16",
+  "alpha": 0.5,
+  "run_id": "pe_core_b16_temporal_run1",
+  "ft_checkpoint": "/kaggle/working/ft/pe_core_b16/best.pt",
+  "model_load_s": 25.28,
+  "variant": null,
+  "compression": null,
+  "dataset": "alexandria:all",
+  "split_type": "ood",
+  "fit_applied": "letterbox (pre-padded frames)",
+  "num_queries": {
+    "v2": 129,
+    "v2_appearance": 129,
+    "v2_action": 128
+  },
+  "num_gallery": 129,
+  "num_clips": 387,
+  "s_per_tracklet": 0.2112,
+  "frames": 2064,
+  "decode_s": 124.31,
+  "encode_s": 27.24,
+  "text_s": 0.56,
+  "text_ms_per_query": 1.463,
+  "ms_per_frame": 13.2,
+  "peak_mem_mb": 1178.6,
+  "gpu": "Tesla T4",
+  "torch": "2.11.0+cu130",
+  "cuda": "13.0",
+  "gpu_count": 1,
+  "host": "287d50e73737",
+  "results": {
+    "v2": {
+      "query_max": {
+        "tracklet": {
+          "R1": 61.240310077519375,
+          "R5": 92.24806201550388,
+          "R10": 96.89922480620154,
+          "R20": 98.44961240310077,
+          "mAP": 74.96787346187195,
+          "mINP": 74.96787346187195,
+          "MRR": 74.96787346187195,
+          "R_prec": 61.240310077519375,
+          "nDCG5": 78.74975585376515,
+          "nDCG10": 80.27898225652307,
+          "mean_rank": 2.5891472868217056,
+          "median_rank": 1.0,
+          "num_queries": 129,
+          "mean_positives": 1.0,
+          "R1_ci95": [
+            52.7,
+            69.0
+          ]
+        },
+        "person": {
+          "R1": 77.51937984496125,
+          "R5": 95.34883720930233,
+          "R10": 98.44961240310077,
+          "R20": 99.2248062015504,
+          "mAP": 79.15660982316679,
+          "mINP": 72.745957732816,
+          "MRR": 85.29601646443358,
+          "R_prec": 69.12144702842376,
+          "nDCG5": 81.96881984785296,
+          "nDCG10": 84.85891342606196,
+          "mean_rank": 1.8527131782945736,
+          "median_rank": 1.0,
+          "num_queries": 129,
+          "mean_positives": 1.8372093023255813,
+          "R1_ci95": [
+            70.5,
+            85.3
+          ]
+        }
+      },
+      "global_local": {
+        "tracklet": {
+          "R1": 63.565891472868216,
+          "R5": 92.24806201550388,
+          "R10": 96.89922480620154,
+          "R20": 98.44961240310077,
+          "mAP": 76.18243925119558,
+          "mINP": 76.18243925119558,
+          "MRR": 76.18243925119558,
+          "R_prec": 63.565891472868216,
+          "nDCG5": 79.62782595482977,
+          "nDCG10": 81.17936021880958,
+          "mean_rank": 2.5968992248062017,
+          "median_rank": 1.0,
+          "num_queries": 129,
+          "mean_positives": 1.0
+        },
+        "person": {
+          "R1": 77.51937984496125,
+          "R5": 95.34883720930233,
+          "R10": 98.44961240310077,
+          "R20": 99.2248062015504,
+          "mAP": 79.44652764504467,
+          "mINP": 72.66453718172626,
+          "MRR": 85.32545834871415,
+          "R_prec": 68.6046511627907,
+          "nDCG5": 81.74739047835446,
+          "nDCG10": 85.0625392380214,
+          "mean_rank": 1.8604651162790697,
+          "median_rank": 1.0,
+          "num_queries": 129,
+          "mean_positives": 1.8372093023255813
+        }
+      },
+      "mean": {
+        "tracklet": {
+          "R1": 63.565891472868216,
+          "R5": 92.24806201550388,
+          "R10": 96.89922480620154,
+          "R20": 98.44961240310077,
+          "mAP": 76.07653470444168,
+          "mINP": 76.07653470444168,
+          "MRR": 76.07653470444168,
+          "R_prec": 63.565891472868216,
+          "nDCG5": 79.54011495268601,
+          "nDCG10": 81.0916492166658,
+          "mean_rank": 2.6589147286821704,
+          "median_rank": 1.0,
+          "num_queries": 129,
+          "mean_positives": 1.0
+        },
+        "person": {
+          "R1": 78.29457364341084,
+          "R5": 96.12403100775194,
+          "R10": 98.44961240310077,
+          "R20": 99.2248062015504,
+          "mAP": 79.80482835900766,
+          "mINP": 72.58594014003519,
+          "MRR": 85.80229731392522,
+          "R_prec": 70.41343669250647,
+          "nDCG5": 82.2764704732434,
+          "nDCG10": 85.16482337449472,
+          "mean_rank": 1.8604651162790697,
+          "median_rank": 1.0,
+          "num_queries": 129,
+          "mean_positives": 1.8372093023255813
+        }
+      }
+    },
+    "v2_appearance": {
+      "query_max": {
+        "tracklet": {
+          "R1": 52.71317829457365,
+          "R5": 87.59689922480621,
+          "R10": 93.7984496124031,
+          "R20": 98.44961240310077,
+          "mAP": 68.19139608127688,
+          "mINP": 68.19139608127688,
+          "MRR": 68.19139608127688,
+          "R_prec": 52.71317829457365,
+          "nDCG5": 72.15462629540718,
+          "nDCG10": 74.20452871668742,
+          "mean_rank": 3.4573643410852712,
+          "median_rank": 1.0,
+          "num_queries": 129,
+          "mean_positives": 1.0,
+          "R1_ci95": [
+            44.2,
+            61.3
+          ]
+        },
+        "person": {
+          "R1": 72.09302325581395,
+          "R5": 92.24806201550388,
+          "R10": 96.12403100775194,
+          "R20": 99.2248062015504,
+          "mAP": 76.55087682447855,
+          "mINP": 72.06963155961347,
+          "MRR": 80.8457064378117,
+          "R_prec": 67.44186046511628,
+          "nDCG5": 79.06937212071328,
+          "nDCG10": 81.72790905476674,
+          "mean_rank": 2.372093023255814,
+          "median_rank": 1.0,
+          "num_queries": 129,
+          "mean_positives": 1.8372093023255813,
+          "R1_ci95": [
+            64.3,
+            79.8
+          ]
+        }
+      },
+      "global_local": {
+        "tracklet": {
+          "R1": 51.93798449612403,
+          "R5": 86.82170542635659,
+          "R10": 94.57364341085271,
+          "R20": 98.44961240310077,
+          "mAP": 67.90018713092914,
+          "mINP": 67.90018713092914,
+          "MRR": 67.90018713092914,
+          "R_prec": 51.93798449612403,
+          "nDCG5": 71.65593066762213,
+          "nDCG10": 74.19950211275736,
+          "mean_rank": 3.5891472868217056,
+          "median_rank": 1.0,
+          "num_queries": 129,
+          "mean_positives": 1.0
+        },
+        "person": {
+          "R1": 72.09302325581395,
+          "R5": 92.24806201550388,
+          "R10": 96.89922480620154,
+          "R20": 99.2248062015504,
+          "mAP": 76.35627129860846,
+          "mINP": 70.45847291473082,
+          "MRR": 81.36628821330932,
+          "R_prec": 66.53746770025839,
+          "nDCG5": 78.73916297725991,
+          "nDCG10": 82.02221238926266,
+          "mean_rank": 2.372093023255814,
+          "median_rank": 1.0,
+          "num_queries": 129,
+          "mean_positives": 1.8372093023255813
+        }
+      },
+      "mean": {
+        "tracklet": {
+          "R1": 55.81395348837209,
+          "R5": 86.04651162790698,
+          "R10": 93.7984496124031,
+          "R20": 98.44961240310077,
+          "mAP": 69.37436088256882,
+          "mINP": 69.37436088256882,
+          "MRR": 69.37436088256882,
+          "R_prec": 55.81395348837209,
+          "nDCG5": 72.54360356424588,
+          "nDCG10": 75.0166989593507,
+          "mean_rank": 3.7674418604651163,
+          "median_rank": 1.0,
+          "num_queries": 129,
+          "mean_positives": 1.0
+        },
+        "person": {
+          "R1": 74.4186046511628,
+          "R5": 92.24806201550388,
+          "R10": 96.89922480620154,
+          "R20": 99.2248062015504,
+          "mAP": 76.26081292405962,
+          "mINP": 68.5197219659144,
+          "MRR": 82.11896339461319,
+          "R_prec": 66.66666666666666,
+          "nDCG5": 78.96489262579915,
+          "nDCG10": 81.7535379072512,
+          "mean_rank": 2.4186046511627906,
+          "median_rank": 1.0,
+          "num_queries": 129,
+          "mean_positives": 1.8372093023255813
+        }
+      }
+    },
+    "v2_action": {
+      "query_max": {
+        "tracklet": {
+          "R1": 9.375,
+          "R5": 26.5625,
+          "R10": 35.9375,
+          "R20": 50.0,
+          "mAP": 18.381779506556377,
+          "mINP": 18.381779506556377,
+          "MRR": 18.381779506556377,
+          "R_prec": 9.375,
+          "nDCG5": 17.821577372127788,
+          "nDCG10": 20.919039697281693,
+          "mean_rank": 32.1171875,
+          "median_rank": 20.0,
+          "num_queries": 128,
+          "mean_positives": 1.0,
+          "R1_ci95": [
+            4.7,
+            14.8
+          ]
+        },
+        "person": {
+          "R1": 11.71875,
+          "R5": 32.8125,
+          "R10": 41.40625,
+          "R20": 54.6875,
+          "mAP": 16.214680157417487,
+          "mINP": 12.278437595706498,
+          "MRR": 22.151423714167244,
+          "R_prec": 8.463541666666668,
+          "nDCG5": 16.050179009032668,
+          "nDCG10": 19.058930918272345,
+          "mean_rank": 27.921875,
+          "median_rank": 15.0,
+          "num_queries": 128,
+          "mean_positives": 1.828125,
+          "R1_ci95": [
+            6.2,
+            17.2
+          ]
+        }
+      },
+      "global_local": {
+        "tracklet": {
+          "R1": 9.375,
+          "R5": 26.5625,
+          "R10": 35.9375,
+          "R20": 50.78125,
+          "mAP": 18.207045905989073,
+          "mINP": 18.207045905989073,
+          "MRR": 18.207045905989073,
+          "R_prec": 9.375,
+          "nDCG5": 17.713259494117466,
+          "nDCG10": 20.79009677984337,
+          "mean_rank": 32.2734375,
+          "median_rank": 20.0,
+          "num_queries": 128,
+          "mean_positives": 1.0
+        },
+        "person": {
+          "R1": 10.15625,
+          "R5": 32.8125,
+          "R10": 42.1875,
+          "R20": 55.46875,
+          "mAP": 16.48101700650529,
+          "mINP": 12.63223355496709,
+          "MRR": 20.89047952517971,
+          "R_prec": 10.677083333333332,
+          "nDCG5": 16.09398218980204,
+          "nDCG10": 19.091667703432012,
+          "mean_rank": 28.34375,
+          "median_rank": 16.0,
+          "num_queries": 128,
+          "mean_positives": 1.828125
+        }
+      },
+      "mean": {
+        "tracklet": {
+          "R1": 8.59375,
+          "R5": 25.0,
+          "R10": 35.15625,
+          "R20": 48.4375,
+          "mAP": 17.339768774731056,
+          "mINP": 17.339768774731056,
+          "MRR": 17.339768774731056,
+          "R_prec": 8.59375,
+          "nDCG5": 16.595543433122625,
+          "nDCG10": 19.9142257107112,
+          "mean_rank": 32.8203125,
+          "median_rank": 22.0,
+          "num_queries": 128,
+          "mean_positives": 1.0
+        },
+        "person": {
+          "R1": 9.375,
+          "R5": 30.46875,
+          "R10": 41.40625,
+          "R20": 54.6875,
+          "mAP": 15.854259826836326,
+          "mINP": 12.358664103758734,
+          "MRR": 19.692488055858064,
+          "R_prec": 10.677083333333332,
+          "nDCG5": 15.19184611451991,
+          "nDCG10": 18.338886259359164,
+          "mean_rank": 28.9765625,
+          "median_rank": 16.0,
+          "num_queries": 128,
+          "mean_positives": 1.828125
+        }
+      }
+    }
+  },
+  "protocol_version": "shawaf-protocol-1.0",
+  "protocol": {
+    "version": "shawaf-protocol-1.0",
+    "gallery": {
+      "mode": "windows",
+      "window": 8,
+      "stride": 4,
+      "sample_fps": 8.0,
+      "max_frames": 16,
+      "select": "uniform"
+    },
+    "fit": {
+      "mode": "letterbox",
+      "fill_rgb": [
+        127,
+        127,
+        127
+      ],
+      "applied": "pre-padded frames: every crop is padded to a square on disk before any model preprocessing, so all models see the same pixels",
+      "ablations": [
+        "native"
+      ]
+    },
+    "pool": "query_max",
+    "ablation_pools": [
+      "global_local",
+      "mean"
+    ],
+    "global_local_alpha": 0.5,
+    "query_mode": "clean",
+    "alexandria_captions": [
+      "v2"
+    ],
+    "action_gap": {
+      "alexandria": [
+        "v2_appearance",
+        "v2_action"
+      ],
+      "groot": [
+        "groot:appearance",
+        "groot:action",
+        "groot:combined"
+      ],
+      "split": "shawaf_vlm.action_split.split_caption on caption_v2; action-only query = action_query(action) = 'a person <action>'; queries with no action keep their appearance text in v2_appearance and are dropped from v2_action"
+    },
+    "instructions": {
+      "query": "Retrieve the image or video of the person that matches this description.",
+      "gallery": "Represent the user's input.",
+      "query_models": [
+        "qwen3_vl_embed_2b",
+        "gme_qwen2_vl_2b",
+        "embeddinggemma2",
+        "jina_clip_v2"
+      ],
+      "gallery_models": [
+        "qwen3_vl_embed_2b",
+        "gme_qwen2_vl_2b"
+      ],
+      "note": "Query string is used verbatim by every instruction-tuned embedder (system message for Qwen3-VL, prompt prefix otherwise). Gallery string only where the model's input format has a mandatory instruction slot; all others get no gallery instruction. Models without instructions get the plain caption."
+    },
+    "precision": "fp16",
+    "seed": 0,
+    "bootstrap": {
+      "resamples": 2000,
+      "seed": 0,
+      "ci": 95,
+      "paired": "paired bootstrap over queries of the Rank-1 difference; exact two-sided McNemar on per-query Rank-1 hits"
+    },
+    "metrics": [
+      "R1",
+      "R5",
+      "R10",
+      "R20",
+      "mAP",
+      "mINP",
+      "MRR",
+      "nDCG5",
+      "nDCG10"
+    ],
+    "positives": {
+      "default": "every gallery item with the query's person_id",
+      "alexandria_tracklet": "the query's own tracklet",
+      "alexandria_person": "every tracklet with the same person_id in data/alexandria/captions.csv"
+    },
+    "datasets": {
+      "ood": [
+        "alexandria:all",
+        "groot:appearance",
+        "groot:action",
+        "groot:combined"
+      ],
+      "in_domain": [
+        "rstpreid:test",
+        "tvpreid:prid",
+        "tvpreid:ilids",
+        "tvpreid:duke",
+        "icfg_pedes:test"
+      ],
+      "unavailable": {
+        "cuhk_pedes:test": "no public CUHK-PEDES test split on the Hugging Face Hub (mirrors ship train shards only); not evaluated"
+      },
+      "general_video": [
+        "activitynet:paragraph"
+      ],
+      "general_video_note": "Optional, not a person-retrieval set: ActivityNet Captions val1, seeded sample of 1000 videos, paragraph queries. Reported separately as 'general video'."
+    },
+    "fine_tune_selection_rule": {
+      "metric": "mean protocol Rank-1 (query_max, tracklet level) over the OOD sets: Alexandria (v2 captions), GroOT-MOT17 appearance, action, combined",
+      "max_ms_per_frame": 10.0,
+      "families": "group zero-shot models by family, keep each family's best member, pick the top 3 families by the metric among models under max_ms_per_frame (Kaggle T4 fp16)"
+    },
+    "wise_ft": {
+      "alphas": [
+        0.0,
+        0.1,
+        0.2,
+        0.3,
+        0.4,
+        0.5,
+        0.6,
+        0.7,
+        0.8,
+        0.9,
+        1.0
+      ],
+      "selection": "on validation only: the fine-tune sources' held-out val splits (RSTPReid val + TVPReid val, the val used for checkpoint selection); metric = mean of the per-source val Rank-1; ties -> larger alpha; the selected alpha is then reported on every test set without re-selection",
+      "val_sources": [
+        "rstpreid",
+        "tvpreid"
+      ],
+      "shipped_alpha": 0.5,
+      "shipped_rule": "every fine-tuned family is reported at the fixed equal blend alpha = 0.5 (half zero-shot, half fine-tuned weights), to keep the pretrained model's knowledge; no per-model or per-dataset selection. The val-selected alpha (rule above) and the full 0.0-1.0 curve are reported as ablations. Decided on 2026-12-14, after the PE-B and MobileCLIP2-B curves had been seen."
+    },
+    "timing": {
+      "ms_per_frame": "gallery encode wall time (load + preprocess + forward, CUDA-synchronised) / unique frames encoded; fp16; batch sizes do not change results",
+      "gpu": "recorded per run (Kaggle T4 for the paper tables)",
+      "s_per_tracklet": "gallery encode wall time / number of gallery tracklets",
+      "text_ms_per_query": "query text encode wall time / number of queries (batched)",
+      "model_load_s": "wall time to build the encoder (weights already in the local HF cache when possible)"
+    },
+    "alexandria_captions_note": "Audited captions (caption_v2) only. caption_v1 (original, flawed) is kept in data/alexandria/captions.csv for provenance and is never evaluated under this protocol."
+  }
+}
