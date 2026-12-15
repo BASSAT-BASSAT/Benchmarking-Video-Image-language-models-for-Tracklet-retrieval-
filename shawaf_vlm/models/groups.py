@@ -58,8 +58,8 @@ MODEL_GROUPS: dict[str, tuple[str, ...]] = {
         "languagebind",
         "jina_clip_v2",
         "qwen3_vl_embed_2b",
-        "embeddinggemma2",
         # gme_qwen2_vl_2b dropped from the paper (2026-12-14); its loader still works.
+        # embeddinggemma2 dropped (2026-12-15): one Kaggle session (12 h on 2x T4) did not finish it.
     ),
 }
 
