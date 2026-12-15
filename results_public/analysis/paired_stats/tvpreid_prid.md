@@ -1,6 +1,6 @@
 # Paired statistics: tvpreid:prid
 
-Source origin/kaggle-results, protocol shawaf-protocol-1.0, generated 2026-12-15T10:22:02+00:00 by `scripts/paired_stats.py`. Method: `docs/analysis/statistics.md`. Non-inferiority margin 5 R1 points (configs/analysis.json; to be confirmed by the author).
+Source origin/kaggle-results, protocol shawaf-protocol-1.0, generated 2026-12-15T12:25:16+00:00 by `scripts/paired_stats.py`. Method: `docs/analysis/statistics.md`. Non-inferiority margin 5 R1 points (configs/analysis.json; to be confirmed by the author).
 
 ### tvpreid:prid - tracklet level - captions `default` - reference IRRA ViT-B/16 (R1 50.35, 3.709 ms/frame)
 

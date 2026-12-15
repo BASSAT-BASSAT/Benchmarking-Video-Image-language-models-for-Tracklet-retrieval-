@@ -1,6 +1,6 @@
 # Paired statistics: alexandria:all
 
-Source origin/kaggle-results, protocol shawaf-protocol-1.0, generated 2026-12-15T10:21:58+00:00 by `scripts/paired_stats.py`. Method: `docs/analysis/statistics.md`. Non-inferiority margin 5 R1 points (configs/analysis.json; to be confirmed by the author).
+Source origin/kaggle-results, protocol shawaf-protocol-1.0, generated 2026-12-15T12:25:13+00:00 by `scripts/paired_stats.py`. Method: `docs/analysis/statistics.md`. Non-inferiority margin 5 R1 points (configs/analysis.json; to be confirmed by the author).
 
 ### alexandria:all - tracklet level - captions `v2` - reference PE-L/14 (R1 80.62, 45.441 ms/frame)
 

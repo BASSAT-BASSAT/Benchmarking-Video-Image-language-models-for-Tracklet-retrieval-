@@ -1,6 +1,6 @@
 # Paired statistics: rstpreid:test
 
-Source origin/kaggle-results, protocol shawaf-protocol-1.0, generated 2026-12-15T10:22:43+00:00 by `scripts/paired_stats.py`. Method: `docs/analysis/statistics.md`. Non-inferiority margin 5 R1 points (configs/analysis.json; to be confirmed by the author).
+Source origin/kaggle-results, protocol shawaf-protocol-1.0, generated 2026-12-15T12:25:52+00:00 by `scripts/paired_stats.py`. Method: `docs/analysis/statistics.md`. Non-inferiority margin 5 R1 points (configs/analysis.json; to be confirmed by the author).
 
 ### rstpreid:test - tracklet level - captions `default` - reference SigLIP 2 So400m (R1 41.75, 56.333 ms/frame)
 

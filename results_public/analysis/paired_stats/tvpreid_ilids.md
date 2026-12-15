@@ -1,6 +1,6 @@
 # Paired statistics: tvpreid:ilids
 
-Source origin/kaggle-results, protocol shawaf-protocol-1.0, generated 2026-12-15T10:22:04+00:00 by `scripts/paired_stats.py`. Method: `docs/analysis/statistics.md`. Non-inferiority margin 5 R1 points (configs/analysis.json; to be confirmed by the author).
+Source origin/kaggle-results, protocol shawaf-protocol-1.0, generated 2026-12-15T12:25:18+00:00 by `scripts/paired_stats.py`. Method: `docs/analysis/statistics.md`. Non-inferiority margin 5 R1 points (configs/analysis.json; to be confirmed by the author).
 
 ### tvpreid:ilids - tracklet level - captions `default` - reference IRRA ViT-B/16 (R1 24.00, 4.36 ms/frame)
 
