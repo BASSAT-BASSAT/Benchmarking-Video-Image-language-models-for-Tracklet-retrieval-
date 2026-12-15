@@ -5,13 +5,15 @@
   "gpu": "Tesla T4",
   "weights_mb": 178.7,
   "ms_per_frame": {
-    "torch_fp16": 2.7427,
-    "ort_cuda_fp32": 11.0192,
-    "ort_trt_fp16": 2.2442,
-    "torch_fp16_compile": 2.3195
+    "torch_fp16": 2.6199,
+    "ort_cuda_fp32": 10.485,
+    "ort_trt_fp16_partial": 2.029,
+    "torch_fp16_compile": 2.1107,
+    "ort_trt_int8_partial": 1.8308
   },
   "errors": {
-    "process": "deploy_compress exited with -9; later stages missing"
+    "ort_trt_fp16": "InvalidArgument: [ONNXRuntimeError] : 2 : INVALID_ARGUMENT : Conflicting session configuration: explicitly added the CPU EP to the session, but also disabled fallback to the CPU EP via session configuration options.",
+    "ort_trt_int8": "InvalidArgument: [ONNXRuntimeError] : 2 : INVALID_ARGUMENT : Conflicting session configuration: explicitly added the CPU EP to the session, but also disabled fallback to the CPU EP via session configuration options."
   },
   "note": "speed only; INT8 accuracy = eval_protocol --int8-fakequant (fake-quant, labelled). torch_fp16 = eager autocast; torch_fp16_compile = same after torch.compile",
   "torch_fp16_peak_mb": 1027.8,
@@ -166,11 +168,12 @@
   ],
   "retrieval": {
     "text_ms_per_query": {
-      "median": 12.604,
-      "p95": 14.838,
+      "median": 12.052,
+      "p95": 12.638,
       "n": 40,
       "batch": 1,
-      "backend": "PyTorch FP16 eager"
+      "backend": "PyTorch FP16 eager",
+      "path": "tokenize + text tower + L2 norm (serving path, no progress bar)"
     },
     "embedding_dim": 1024,
     "top_k": 10,
@@ -178,29 +181,49 @@
       "1000": {
         "gpu_fp16_ms": 0.0633,
         "gpu_mb": 2.0,
-        "cpu_fp32_ms": 0.1102,
-        "query_total_gpu_ms": 12.667
+        "cpu_fp32_ms": 0.1065,
+        "query_total_gpu_ms": 12.115
       },
       "10000": {
-        "gpu_fp16_ms": 0.1734,
+        "gpu_fp16_ms": 0.1893,
         "gpu_mb": 19.5,
-        "cpu_fp32_ms": 0.9994,
-        "query_total_gpu_ms": 12.777
+        "cpu_fp32_ms": 1.0044,
+        "query_total_gpu_ms": 12.241
       },
       "100000": {
-        "gpu_fp16_ms": 0.8726,
+        "gpu_fp16_ms": 0.8807,
         "gpu_mb": 195.3,
-        "cpu_fp32_ms": 14.376,
-        "query_total_gpu_ms": 13.477
+        "cpu_fp32_ms": 14.8185,
+        "query_total_gpu_ms": 12.933
       },
       "1000000": {
-        "gpu_fp16_ms": 14.795,
+        "gpu_fp16_ms": 11.4797,
         "gpu_mb": 1953.1,
-        "cpu_fp32_ms": 149.3583,
-        "query_total_gpu_ms": 27.399
+        "cpu_fp32_ms": 154.1261,
+        "query_total_gpu_ms": 23.532
       }
     },
     "note": "exact search over random unit vectors of the model's embedding size; query = text + search"
+  },
+  "int8_qdq": {
+    "op_types": [
+      "MatMul",
+      "Gemm",
+      "Conv"
+    ],
+    "ActivationSymmetric": true,
+    "WeightSymmetric": true,
+    "QuantizeBias": false,
+    "per_channel": true,
+    "spec": "trt-strict-symqdq-v1"
+  },
+  "int8_onnx_mb": 93.6,
+  "int8_calibration": {
+    "images": 120,
+    "batch": 8,
+    "sources": [
+      "/tmp/finetune_data/rstpreid/val.jsonl"
+    ]
   },
   "family": "pe_core_b16",
   "run_id": "pe_core_b16_20261213",
