@@ -203,6 +203,10 @@ def main() -> None:
             from onnxruntime.quantization import CalibrationDataReader, QuantFormat, QuantType, quantize_static
 
             batches = calibration_batches(args.calib, encoder.preprocess, args.calib_images, args.calib_batch)
+            # ORT flushes min/max every CalibMaxIntermediateOutputs (=2) batches and then flushes once more at
+            # the end; with an even batch count that last flush is empty and raises "No data is collected".
+            if len(batches) % 2 == 0:
+                batches = batches[:-1]
 
             class _Reader(CalibrationDataReader):
                 def __init__(self):
@@ -219,7 +223,7 @@ def main() -> None:
                             activation_type=QuantType.QInt8, weight_type=QuantType.QInt8, per_channel=True,
                             extra_options={"CalibMaxIntermediateOutputs": 2})
             report["int8_onnx_mb"] = round(qdq.stat().st_size / 2**20, 1)
-            report["int8_calibration"] = {"images": args.calib_images, "batch": args.calib_batch,
+            report["int8_calibration"] = {"images": sum(len(b) for b in batches), "batch": args.calib_batch,
                                           "sources": [str(p) for p in args.calib]}
             bench(qdq, "TensorrtExecutionProvider",
                   {"trt_int8_enable": True, "trt_fp16_enable": True, "trt_engine_cache_enable": True,

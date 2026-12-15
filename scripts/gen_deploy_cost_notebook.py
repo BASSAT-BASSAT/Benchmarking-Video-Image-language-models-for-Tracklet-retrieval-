@@ -56,7 +56,7 @@ For each finished fine-tuned run: download `best.pt` from the Hugging Face Hub, 
 | `torch_fp16_compile` | The same after `torch.compile` |
 | `ort_cuda_fp32` | ONNX Runtime, CUDA execution provider |
 | `ort_trt_fp16` | ONNX Runtime, TensorRT execution provider, FP16 engine |
-| `ort_trt_int8` | TensorRT INT8 engine from a QDQ graph calibrated on 128 RSTPReid **val** crops (only if TensorRT FP16 ran) |
+| `ort_trt_int8` | TensorRT INT8 engine from a QDQ graph calibrated on about 120 RSTPReid **val** crops (only if TensorRT FP16 ran) |
 
 No accuracy is computed here: INT8 accuracy is already in each run's `compression/*__int8fq.json`.
 Every backend is fail-soft; anything that cannot run is listed under `errors` in the result file.
