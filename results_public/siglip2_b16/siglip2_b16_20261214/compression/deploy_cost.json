@@ -5,13 +5,15 @@
   "gpu": "Tesla T4",
   "weights_mb": 177.2,
   "ms_per_frame": {
-    "torch_fp16": 2.8858,
-    "ort_cuda_fp32": 11.4779,
-    "ort_trt_fp16": 2.7067,
-    "torch_fp16_compile": 2.7558
+    "torch_fp16": 2.6325,
+    "ort_cuda_fp32": 10.3075,
+    "ort_trt_fp16_partial": 2.0984,
+    "torch_fp16_compile": 2.1897,
+    "ort_trt_int8_partial": 1.6724
   },
   "errors": {
-    "ort_trt_int8": "ValueError: No data is collected."
+    "ort_trt_fp16": "InvalidArgument: [ONNXRuntimeError] : 2 : INVALID_ARGUMENT : Conflicting session configuration: explicitly added the CPU EP to the session, but also disabled fallback to the CPU EP via session configuration options.",
+    "ort_trt_int8": "InvalidArgument: [ONNXRuntimeError] : 2 : INVALID_ARGUMENT : Conflicting session configuration: explicitly added the CPU EP to the session, but also disabled fallback to the CPU EP via session configuration options."
   },
   "note": "speed only; INT8 accuracy = eval_protocol --int8-fakequant (fake-quant, labelled). torch_fp16 = eager autocast; torch_fp16_compile = same after torch.compile",
   "torch_fp16_peak_mb": 878.0,
@@ -164,6 +166,65 @@
     "CUDAExecutionProvider",
     "CPUExecutionProvider"
   ],
+  "retrieval": {
+    "text_ms_per_query": {
+      "median": 7.012,
+      "p95": 7.418,
+      "n": 40,
+      "batch": 1,
+      "backend": "PyTorch FP16 eager",
+      "path": "tokenize + text tower + L2 norm (serving path, no progress bar)"
+    },
+    "embedding_dim": 768,
+    "top_k": 10,
+    "search": {
+      "1000": {
+        "gpu_fp16_ms": 0.0648,
+        "gpu_mb": 1.5,
+        "cpu_fp32_ms": 0.0912,
+        "query_total_gpu_ms": 7.077
+      },
+      "10000": {
+        "gpu_fp16_ms": 0.1517,
+        "gpu_mb": 14.6,
+        "cpu_fp32_ms": 0.7166,
+        "query_total_gpu_ms": 7.164
+      },
+      "100000": {
+        "gpu_fp16_ms": 0.7377,
+        "gpu_mb": 146.5,
+        "cpu_fp32_ms": 11.6835,
+        "query_total_gpu_ms": 7.75
+      },
+      "1000000": {
+        "gpu_fp16_ms": 11.531,
+        "gpu_mb": 1464.8,
+        "cpu_fp32_ms": 123.1019,
+        "query_total_gpu_ms": 18.543
+      }
+    },
+    "note": "exact search over random unit vectors of the model's embedding size; query = text + search"
+  },
+  "int8_qdq": {
+    "op_types": [
+      "MatMul",
+      "Gemm",
+      "Conv"
+    ],
+    "ActivationSymmetric": true,
+    "WeightSymmetric": true,
+    "QuantizeBias": false,
+    "per_channel": true,
+    "spec": "trt-strict-symqdq-v1"
+  },
+  "int8_onnx_mb": 90.2,
+  "int8_calibration": {
+    "images": 120,
+    "batch": 8,
+    "sources": [
+      "/tmp/finetune_data/rstpreid/val.jsonl"
+    ]
+  },
   "family": "siglip2_b16",
   "run_id": "siglip2_b16_20261214",
   "alpha": 0.5,
