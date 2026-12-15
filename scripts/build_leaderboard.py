@@ -503,22 +503,14 @@ def site_tables(lb: dict, store: Store, pinned: dict[str, str], old: dict) -> di
         f"vision tower only, {(info.get('deploy_cost') or {}).get('gpu')}")
 
     # Inference engines of every fine-tuned run (notebook 8): speed, deployed accuracy, query-side cost.
-    eng_speed, eng_acc, ret = [], [], []
+    eng_speed, ret = [], []
     for fam, finfo in lb["runs"].items():
         dc = finfo.get("deploy_cost") or {}
         ms = dc.get("ms_per_frame") or {}
         label = FAMILY_LABEL.get(fam, fam)
         if ms:
             eng_speed.append([label, dc.get("gpu"), ms.get("torch_fp16"), ms.get("torch_fp16_compile"),
-                              ms.get("ort_cuda_fp32"), ms.get("ort_trt_fp16"), ms.get("ort_trt_int8")])
-        engines = finfo.get("engines") or {}
-        fq = finfo.get("int8") or {}
-        shipped = finfo.get("shipped_r1") or {}
-        for ds in ("alexandria:all", "groot:combined", "rstpreid:test", "tvpreid:duke"):
-            cells = [shipped.get(ds), (fq.get(ds) or {}).get("int8_r1"),
-                     (engines.get("trt_fp16", {}).get(ds) or {}).get("r1"), (engines.get("trt_int8", {}).get(ds) or {}).get("r1")]
-            if any(c is not None for c in cells):
-                eng_acc.append([label, DS_LABEL.get(ds, ds), *cells])
+                              ms.get("ort_cuda_fp32")])
         r = dc.get("retrieval") or {}
         if r:
             srch = r.get("search") or {}
@@ -526,10 +518,8 @@ def site_tables(lb: dict, store: Store, pinned: dict[str, str], old: dict) -> di
             ret.append([label, r.get("embedding_dim"), (r.get("text_ms_per_query") or {}).get("median"),
                         g(1_000, "gpu_fp16_ms"), g(100_000, "gpu_fp16_ms"), g(1_000_000, "gpu_fp16_ms"),
                         g(1_000_000, "cpu_fp32_ms"), g(1_000_000, "query_total_gpu_ms")])
-    tab("engines_speed", ["model", "gpu", "PyTorch FP16", "PyTorch compiled", "ORT CUDA FP32", "TensorRT FP16", "TensorRT INT8"],
-        eng_speed, "ms per frame, vision tower, batch 32, 224 px; ORT and TensorRT include host-device copies")
-    tab("engines_accuracy", ["model", "dataset", "PyTorch FP16 (shipped)", "INT8 fake-quant", "TensorRT FP16", "TensorRT INT8"],
-        eng_acc, "tracklet Rank-1 under the frozen protocol; TensorRT columns run the vision tower through the timed engine")
+    tab("engines_speed", ["model", "gpu", "PyTorch FP16", "PyTorch compiled", "ORT CUDA FP32"],
+        eng_speed, "ms per frame, vision tower, batch 32, 224 px; ONNX Runtime includes host-device copies")
     tab("retrieval_ft", ["model", "dim", "text ms", "search 1k GPU", "search 100k GPU", "search 1M GPU", "search 1M CPU",
                          "query 1M GPU"], ret, "ms per query, batch 1; exact top-10; GPU FP16, CPU FP32")
 
