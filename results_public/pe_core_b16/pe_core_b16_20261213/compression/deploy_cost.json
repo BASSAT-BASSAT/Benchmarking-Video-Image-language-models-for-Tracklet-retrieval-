@@ -5,14 +5,17 @@
   "gpu": "Tesla T4",
   "weights_mb": 178.7,
   "ms_per_frame": {
-    "torch_fp16": 2.2088
+    "torch_fp16": 2.7479,
+    "ort_cuda_fp32": 11.178,
+    "ort_trt_fp16": 2.3926,
+    "torch_fp16_compile": 2.5152
   },
   "errors": {
-    "onnx_export": "RuntimeError: Detected that you are using FX to torch.jit.trace a dynamo-optimized function. This is not supported at the moment.",
-    "onnxruntime": "ModuleNotFoundError: No module named 'onnxruntime'"
+    "ort_trt_int8": "ValueError: No data is collected."
   },
-  "note": "speed only; INT8 accuracy = eval_protocol --int8-fakequant (fake-quant, labelled)",
-  "torch_fp16_peak_mb": 991.1,
+  "note": "speed only; INT8 accuracy = eval_protocol --int8-fakequant (fake-quant, labelled). torch_fp16 = eager autocast; torch_fp16_compile = same after torch.compile",
+  "torch_fp16_peak_mb": 1027.8,
+  "onnx_mb": 360.0,
   "protocol_version": "shawaf-protocol-1.0",
   "protocol": {
     "version": "shawaf-protocol-1.0",
@@ -142,7 +145,9 @@
       "val_sources": [
         "rstpreid",
         "tvpreid"
-      ]
+      ],
+      "shipped_alpha": 0.5,
+      "shipped_rule": "every fine-tuned family is reported at the fixed equal blend alpha = 0.5 (half zero-shot, half fine-tuned weights), to keep the pretrained model's knowledge; no per-model or per-dataset selection. The val-selected alpha (rule above) and the full 0.0-1.0 curve are reported as ablations. Decided on 2026-12-14, after the PE-B and MobileCLIP2-B curves had been seen."
     },
     "timing": {
       "ms_per_frame": "gallery encode wall time (load + preprocess + forward, CUDA-synchronised) / unique frames encoded; fp16; batch sizes do not change results",
@@ -153,6 +158,12 @@
     },
     "alexandria_captions_note": "Audited captions (caption_v2) only. caption_v1 (original, flawed) is kept in data/alexandria/captions.csv for provenance and is never evaluated under this protocol."
   },
+  "onnxruntime": "1.32.0",
+  "ort_providers": [
+    "TensorrtExecutionProvider",
+    "CUDAExecutionProvider",
+    "CPUExecutionProvider"
+  ],
   "family": "pe_core_b16",
   "run_id": "pe_core_b16_20261213",
   "alpha": 0.5,
