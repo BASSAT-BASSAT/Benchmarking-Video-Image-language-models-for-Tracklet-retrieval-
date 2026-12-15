@@ -5,13 +5,13 @@
   "gpu": "Tesla T4",
   "weights_mb": 178.7,
   "ms_per_frame": {
-    "torch_fp16": 2.7479,
-    "ort_cuda_fp32": 11.178,
-    "ort_trt_fp16": 2.3926,
-    "torch_fp16_compile": 2.5152
+    "torch_fp16": 2.7427,
+    "ort_cuda_fp32": 11.0192,
+    "ort_trt_fp16": 2.2442,
+    "torch_fp16_compile": 2.3195
   },
   "errors": {
-    "ort_trt_int8": "ValueError: No data is collected."
+    "process": "deploy_compress exited with -9; later stages missing"
   },
   "note": "speed only; INT8 accuracy = eval_protocol --int8-fakequant (fake-quant, labelled). torch_fp16 = eager autocast; torch_fp16_compile = same after torch.compile",
   "torch_fp16_peak_mb": 1027.8,
@@ -164,6 +164,44 @@
     "CUDAExecutionProvider",
     "CPUExecutionProvider"
   ],
+  "retrieval": {
+    "text_ms_per_query": {
+      "median": 12.604,
+      "p95": 14.838,
+      "n": 40,
+      "batch": 1,
+      "backend": "PyTorch FP16 eager"
+    },
+    "embedding_dim": 1024,
+    "top_k": 10,
+    "search": {
+      "1000": {
+        "gpu_fp16_ms": 0.0633,
+        "gpu_mb": 2.0,
+        "cpu_fp32_ms": 0.1102,
+        "query_total_gpu_ms": 12.667
+      },
+      "10000": {
+        "gpu_fp16_ms": 0.1734,
+        "gpu_mb": 19.5,
+        "cpu_fp32_ms": 0.9994,
+        "query_total_gpu_ms": 12.777
+      },
+      "100000": {
+        "gpu_fp16_ms": 0.8726,
+        "gpu_mb": 195.3,
+        "cpu_fp32_ms": 14.376,
+        "query_total_gpu_ms": 13.477
+      },
+      "1000000": {
+        "gpu_fp16_ms": 14.795,
+        "gpu_mb": 1953.1,
+        "cpu_fp32_ms": 149.3583,
+        "query_total_gpu_ms": 27.399
+      }
+    },
+    "note": "exact search over random unit vectors of the model's embedding size; query = text + search"
+  },
   "family": "pe_core_b16",
   "run_id": "pe_core_b16_20261213",
   "alpha": 0.5,
