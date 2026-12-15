@@ -1,0 +1,26 @@
+{
+  "model": "pe_core_b16_ft",
+  "alpha": 0.5,
+  "format": "fp32",
+  "tag": "fp32",
+  "ft_checkpoint": "/kaggle/working/train/pe_core_b16_20261213/best.pt",
+  "torch": "2.11.0+cu130",
+  "layers_baked": 0,
+  "onnx": "/kaggle/working/onnx_q/vision_fp32.onnx",
+  "onnx_mb": 359.95,
+  "min_cosine_vs_torch_cpu": 1.0,
+  "bench": {
+    "ort_cuda": {
+      "ms_per_frame": 11.065,
+      "batch": 32,
+      "provider": "CUDAExecutionProvider"
+    },
+    "ort_cpu": {
+      "ms_per_frame": 222.231,
+      "batch": 32,
+      "provider": "CPUExecutionProvider"
+    }
+  },
+  "min_cosine_vs_torch_cuda": 1.0,
+  "cpu_threads": 4
+}
