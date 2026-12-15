@@ -79,7 +79,8 @@ def main() -> None:
     parser.add_argument("--batch", type=int, default=32)
     parser.add_argument("--reps", type=int, default=20)
     parser.add_argument("--calib", nargs="*", type=Path, default=[], help="val jsonl(s) for INT8 calibration")
-    parser.add_argument("--calib-images", type=int, default=256)
+    parser.add_argument("--calib-images", type=int, default=128)
+    parser.add_argument("--calib-batch", type=int, default=8, help="calibration batch (host RAM), not the timing batch")
     parser.add_argument("--device", default="cuda")
     args = parser.parse_args()
 
@@ -136,7 +137,15 @@ def main() -> None:
     except Exception as exc:
         report["errors"]["onnx_export"] = f"{type(exc).__name__}: {str(exc)[:300]}"
 
+    def save() -> None:
+        """Write after every stage: a later stage that crashes or is OOM-killed keeps the earlier numbers."""
+
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(json.dumps(protocol.stamp(report), indent=2), encoding="utf-8")
+
+    save()
     xn = x.float().cpu().numpy()
+    ort = None
     try:
         import onnxruntime as ort
 
@@ -148,54 +157,36 @@ def main() -> None:
                 report["errors"]["ort_preload_dlls"] = f"{type(exc).__name__}: {str(exc)[:300]}"
         providers = ort.get_available_providers()
         report["ort_providers"] = providers
-
-        def bench(path, prov, opts, key):
-            try:
-                sess = ort.InferenceSession(str(path), providers=[(prov, opts), "CPUExecutionProvider"])
-                if sess.get_providers()[0] != prov:
-                    raise RuntimeError(f"{prov} not active ({sess.get_providers()})")
-                feed = {"images": xn}
-                report["ms_per_frame"][key] = _time(lambda: sess.run(None, feed), batch, args.reps, lambda: None)
-            except Exception as exc:
-                report["errors"][key] = f"{type(exc).__name__}: {str(exc)[:300]}"
-
-        if onnx_path.is_file() and "CUDAExecutionProvider" in providers:
-            bench(onnx_path, "CUDAExecutionProvider", {}, "ort_cuda_fp32")
-        if onnx_path.is_file() and "TensorrtExecutionProvider" in providers:
-            cache = str(work / "trt_cache")
-            bench(onnx_path, "TensorrtExecutionProvider",
-                  {"trt_fp16_enable": True, "trt_engine_cache_enable": True, "trt_engine_cache_path": cache},
-                  "ort_trt_fp16")
-            if args.calib:
-                try:
-                    from onnxruntime.quantization import CalibrationDataReader, QuantFormat, QuantType, quantize_static
-
-                    batches = calibration_batches(args.calib, encoder.preprocess, args.calib_images, batch)
-
-                    class _Reader(CalibrationDataReader):
-                        def __init__(self):
-                            self.it = iter(batches)
-
-                        def get_next(self):
-                            b = next(self.it, None)
-                            return None if b is None else {"images": b}
-
-                    qdq = work / "vision_int8_qdq.onnx"
-                    quantize_static(str(onnx_path), str(qdq), _Reader(), quant_format=QuantFormat.QDQ,
-                                    activation_type=QuantType.QInt8, weight_type=QuantType.QInt8,
-                                    per_channel=True)
-                    report["int8_onnx_mb"] = round(qdq.stat().st_size / 2**20, 1)
-                    bench(qdq, "TensorrtExecutionProvider",
-                          {"trt_int8_enable": True, "trt_fp16_enable": True, "trt_engine_cache_enable": True,
-                           "trt_engine_cache_path": cache}, "ort_trt_int8")
-                except Exception as exc:
-                    report["errors"]["ort_trt_int8"] = f"{type(exc).__name__}: {str(exc)[:300]}"
-        elif "TensorrtExecutionProvider" not in providers:
-            report["errors"]["tensorrt"] = "TensorrtExecutionProvider not available"
     except Exception as exc:
         report["errors"]["onnxruntime"] = f"{type(exc).__name__}: {str(exc)[:300]}"
+        providers = []
 
-    # Compiled PyTorch last, so it cannot break the ONNX trace above.
+    def bench(path, prov, opts, key) -> bool:
+        try:
+            sess = ort.InferenceSession(str(path), providers=[(prov, opts), "CPUExecutionProvider"])
+            if sess.get_providers()[0] != prov:  # ORT silently falls back to CPU when an EP fails to load
+                raise RuntimeError(f"{prov} not active ({sess.get_providers()})")
+            feed = {"images": xn}
+            report["ms_per_frame"][key] = _time(lambda: sess.run(None, feed), batch, args.reps, lambda: None)
+            return True
+        except Exception as exc:
+            report["errors"][key] = f"{type(exc).__name__}: {str(exc)[:300]}"
+            return False
+        finally:
+            save()
+
+    cache = str(work / "trt_cache")
+    trt_ok = False
+    if onnx_path.is_file() and "CUDAExecutionProvider" in providers:
+        bench(onnx_path, "CUDAExecutionProvider", {}, "ort_cuda_fp32")
+    if onnx_path.is_file() and "TensorrtExecutionProvider" in providers:
+        trt_ok = bench(onnx_path, "TensorrtExecutionProvider",
+                       {"trt_fp16_enable": True, "trt_engine_cache_enable": True, "trt_engine_cache_path": cache},
+                       "ort_trt_fp16")
+    elif ort is not None:
+        report["errors"]["tensorrt"] = "TensorrtExecutionProvider not available"
+
+    # Compiled PyTorch after the ONNX export, so it cannot break the trace.
     if args.device.startswith("cuda"):
         try:
             model.to(args.device, dtype=torch.float16)  # as loaded; the ONNX export cast it to fp32
@@ -204,11 +195,42 @@ def main() -> None:
                 report["ms_per_frame"]["torch_fp16_compile"] = _time(lambda: compiled(x), batch, args.reps, sync)
         except Exception as exc:
             report["errors"]["torch_compile"] = f"{type(exc).__name__}: {str(exc)[:300]}"
+        save()
 
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(protocol.stamp(report), indent=2), encoding="utf-8")
+    # TensorRT INT8 last: the calibration pass is the step that needs the most host RAM.
+    if args.calib and trt_ok:
+        try:
+            from onnxruntime.quantization import CalibrationDataReader, QuantFormat, QuantType, quantize_static
+
+            batches = calibration_batches(args.calib, encoder.preprocess, args.calib_images, args.calib_batch)
+
+            class _Reader(CalibrationDataReader):
+                def __init__(self):
+                    self.it = iter(batches)
+
+                def get_next(self):
+                    b = next(self.it, None)
+                    return None if b is None else {"images": b}
+
+            qdq = work / "vision_int8_qdq.onnx"
+            # CalibMaxIntermediateOutputs: merge min/max every few batches instead of keeping every
+            # activation of every calibration batch in RAM (that got the process OOM-killed on Kaggle).
+            quantize_static(str(onnx_path), str(qdq), _Reader(), quant_format=QuantFormat.QDQ,
+                            activation_type=QuantType.QInt8, weight_type=QuantType.QInt8, per_channel=True,
+                            extra_options={"CalibMaxIntermediateOutputs": 2})
+            report["int8_onnx_mb"] = round(qdq.stat().st_size / 2**20, 1)
+            report["int8_calibration"] = {"images": args.calib_images, "batch": args.calib_batch,
+                                          "sources": [str(p) for p in args.calib]}
+            bench(qdq, "TensorrtExecutionProvider",
+                  {"trt_int8_enable": True, "trt_fp16_enable": True, "trt_engine_cache_enable": True,
+                   "trt_engine_cache_path": cache}, "ort_trt_int8")
+        except Exception as exc:
+            report["errors"]["ort_trt_int8"] = f"{type(exc).__name__}: {str(exc)[:300]}"
+    elif args.calib:
+        report["errors"]["ort_trt_int8"] = "skipped: the TensorRT FP16 engine did not run"
+
+    save()
     print(json.dumps({k: report[k] for k in ("ms_per_frame", "errors")}, indent=2))
-
 
 if __name__ == "__main__":
     main()

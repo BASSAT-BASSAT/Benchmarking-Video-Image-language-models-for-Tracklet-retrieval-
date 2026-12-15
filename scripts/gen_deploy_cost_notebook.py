@@ -56,7 +56,7 @@ For each finished fine-tuned run: download `best.pt` from the Hugging Face Hub, 
 | `torch_fp16_compile` | The same after `torch.compile` |
 | `ort_cuda_fp32` | ONNX Runtime, CUDA execution provider |
 | `ort_trt_fp16` | ONNX Runtime, TensorRT execution provider, FP16 engine |
-| `ort_trt_int8` | TensorRT INT8 engine from a QDQ graph calibrated on RSTPReid **val** crops |
+| `ort_trt_int8` | TensorRT INT8 engine from a QDQ graph calibrated on 128 RSTPReid **val** crops (only if TensorRT FP16 ran) |
 
 No accuracy is computed here: INT8 accuracy is already in each run's `compression/*__int8fq.json`.
 Every backend is fail-soft; anything that cannot run is listed under `errors` in the result file.
@@ -97,12 +97,18 @@ def pip(*args):
 pip("uninstall", "-y", "onnxruntime")
 for pkg in ("onnx>=1.17", "onnxscript", "onnxruntime-gpu>=1.21"):
     pip("install", pkg)
-pip("install", "tensorrt")  # optional; only the TensorRT execution provider needs it
+# ONNX Runtime's TensorRT provider links libnvinfer.so.10, i.e. TensorRT 10 for CUDA 12. Plain `tensorrt`
+# now resolves to TensorRT 11 (CUDA 13), which it cannot load, so remove that and pin 10.x.
+pip("uninstall", "-y", "tensorrt", "tensorrt_cu13", "tensorrt_cu13_libs", "tensorrt_cu13_bindings")
+pip("install", "tensorrt-cu12>=10,<11")  # optional; only the TensorRT execution provider needs it
 
 # TensorRT's pip wheel keeps libnvinfer in tensorrt_libs; ONNX Runtime finds it through LD_LIBRARY_PATH.
 probe = subprocess.run([sys.executable, "-c", "import os, tensorrt_libs; print(os.path.dirname(tensorrt_libs.__file__))"],
                        capture_output=True, text=True)
 TRT_LIBS = probe.stdout.strip() if probe.returncode == 0 else ""
+if TRT_LIBS and not list(Path(TRT_LIBS).glob("libnvinfer.so.10*")):
+    print("TensorRT libs found but no libnvinfer.so.10:", sorted(p.name for p in Path(TRT_LIBS).glob("libnvinfer.so*")))
+    TRT_LIBS = ""
 DEPLOY_ENV = dict(os.environ, PYTHONUNBUFFERED="1", CUDA_VISIBLE_DEVICES="0")
 if TRT_LIBS:
     DEPLOY_ENV["LD_LIBRARY_PATH"] = TRT_LIBS + os.pathsep + os.environ.get("LD_LIBRARY_PATH", "")
@@ -157,12 +163,15 @@ for family, run_id in RUNS.items():
     hf_hub_download(repo_id=f"{HUB_USER}/{info.hub_repo_name}", filename="best.pt",
                     local_dir=str(ckpt_dir), token=HF_TOKEN)
     env = dict(DEPLOY_ENV, SHAWAF_FT_ALPHA=str(ALPHA), **{info.ft_env: str(ckpt_dir / "best.pt")})
+    out.unlink(missing_ok=True)  # never re-label the old file if this run writes nothing
     print(f"== {family} ({run_id}), alpha {ALPHA}", flush=True)
     rc = subprocess.call([sys.executable, "scripts/deploy_compress.py", "--model", info.ft_registry_key,
                           "--calib", str(CALIB), "--out", str(out)], cwd=str(ROOT), env=env)
     print("deploy_compress exit", rc)
     if out.is_file():
         rep = json.loads(out.read_text(encoding="utf-8"))
+        if rc != 0:  # crashed or killed (-9 = out of RAM); the script saves after every stage
+            rep.setdefault("errors", {})["process"] = f"deploy_compress exited with {rc}; later stages missing"
         rep.update(family=family, run_id=run_id, alpha=ALPHA, calibration="rstpreid val")
         out.write_text(json.dumps(rep, indent=2), encoding="utf-8")
         REPORTS[family] = rep
