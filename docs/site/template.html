@@ -323,7 +323,7 @@ footer p{max-width:80ch}
   <section id="zero-shot" aria-labelledby="zs-h">
     <p class="kicker">Step 1</p>
     <h2 id="zs-h">Zero-shot: who wins which dataset</h2>
-    <p class="callout"><b>Previous protocol (best protocol and pooling per model).</b> These tables pick each model's best temporal protocol and pooling per cell. A frozen evaluation protocol with one setting for every model is being re-run on Kaggle; its leaderboard will replace these tables, and nothing here should be compared one-to-one with it.</p>
+    <p class="callout"><b>One frozen protocol for every model.</b> Every number here uses <code>shawaf-protocol-1.0</code>: the same windows, letterbox padding, pooling (<code>query_max</code>) and query text for every model, run on Kaggle T4s. No model gets its own best setting.</p>
     <p>Frozen encoders, cosine similarity. IRRA is trained for text-to-person search and leads the person sets. Among general models, EmbeddingGemma 2 leads TVPReid, SigLIP 2 leads RSTPReid, and PE-L/14 holds up everywhere, which made it the default.</p>
     <ul class="legend"><li><b>Bold</b> = best in column</li><li><span class="nr-mark"></span>not run</li><li>Bars scale within a table</li></ul>
     {{T_TVPREID}}
@@ -338,7 +338,7 @@ footer p{max-width:80ch}
     <h3 id="alexandria">Alexandria, frozen</h3>
     <p>Alexandria is scored with the audited captions. Rows without an audited score keep their measured cost and wait for a re-run under the frozen protocol.</p>
     {{T_ALEX}}
-    <p class="soft">Cost columns come from earlier sweeps on a laptop GPU; use the deploy table below for clean speed.</p>
+    <p class="soft">Cost columns are timed inside the Kaggle zero-shot sweep, which ran models side by side; use the one-GPU deploy benchmark in <a href="#dp-h">Deployment</a> for clean speed.</p>
   </section>
 
   <section id="finetune" aria-labelledby="ft-h">
@@ -346,7 +346,7 @@ footer p{max-width:80ch}
     <h2 id="ft-h">Fine-tune the fast families, then re-test held out</h2>
     <p>LoRA on both towers (including the text tower's fused QKV), ITC plus SDM loss, learning rate 1e-4, batch 64, early stop on mixed validation Rank-1. Training data is RSTPReid and TVPReid train only. Hub checkpoint: <a href="https://huggingface.co/bassatbassat/pe-core-b16-person-text-retrieval">bassatbassat/pe-core-b16-person-text-retrieval</a>.</p>
     <h3 id="families">Effect of fine-tuning, held out vs in-domain</h3>
-    <p>Three families are picked from the zero-shot sweep by the rule in the frozen protocol, fine-tuned with one recipe, and re-tested on the same sets: PE-Core-B/16 (done), InternVideo2 CLIP-S (a video encoder) and MobileCLIP2-B. SigLIP 2 stays in the zero-shot sweep only. InternVideo2 and MobileCLIP2-B run through a new Kaggle notebook; their rows stay blank until those runs and the frozen-protocol zero-shot re-run finish.</p>
+    <p>Three fast B-size families are fine-tuned with one recipe (same data, LoRA, loss, 15 epochs) and re-tested on the same sets: PE-Core-B/16, SigLIP2-B/16 and MobileCLIP2-B. Every one is reported at the same fixed WiSE-FT blend, alpha 0.5.</p>
     <ul class="legend"><li><span class="nr-mark"></span>not run yet</li><li><i style="background:var(--wash)"></i>the model we ship</li></ul>
     {{T_EFFECT}}
     {{T_SELECTION}}
@@ -359,7 +359,7 @@ footer p{max-width:80ch}
       </div>
     </div>
     <h3>Paired tests</h3>
-    <p>On GroOT none of the differences is significant. Paired tests on the audited Alexandria captions are not run yet.</p>
+    <p>On GroOT none of the differences is significant. Paired tests on Alexandria and the public sets, for every zero-shot model, are in <a href="#st-h">Statistics</a>.</p>
     {{T_PAIRED}}
   </section>
 
@@ -383,7 +383,7 @@ footer p{max-width:80ch}
     <h2 id="wise-h">WiSE-FT: blend tuned and frozen weights</h2>
     <p>WiSE-FT averages the frozen and fine-tuned weights: alpha 0 is the frozen model, alpha 1 is the fine-tune. Each family gets one curve over alpha 0.0 to 1.0 in steps of 0.1. The dotted line is the mean of RSTPReid val and TVPReid val Rank-1; the other lines are the test sets. Every model is reported at the fixed alpha 0.5, the same for all families, to keep what the pretrained model knows. The ring marks the alpha validation would have picked (ties to the larger alpha), reported as an ablation.</p>
     {{WISE_PANELS}}
-    <div class="callout warn"><p><b>PE-B: validation picks alpha 1.</b> Validation Rank-1 rises all the way to the plain fine-tune, so the shipped model is fine-tuned PE-B with no blending. An earlier pick of alpha 0.75 was made by looking at the test sets; it stays on the curve as a labelled point only. Alexandria at alpha 0.25 and 0.5 is not run yet on the audited captions, so that test curve has a gap.</p></div>
+    <div class="callout"><p><b>Validation would blend less.</b> Validation Rank-1 would pick alpha 0.8 for PE-B, 0.9 for SigLIP2-B and 1.0 (the plain fine-tune) for MobileCLIP2-B: the rings. Every family is still reported and shipped at alpha 0.5, fixed before any test result, so that no test set steers the choice and the frozen model's general knowledge is kept for held-out video.</p></div>
     {{T_WISE}}
   </section>
 
@@ -395,23 +395,18 @@ footer p{max-width:80ch}
     <figure class="flat"><div class="plate">{{SVG_PARETO}}</div></figure>
     <ol class="key" id="key" aria-label="Pareto points: model, ms per frame, Alexandria Rank-1"></ol>
     {{T_DEPLOY}}
-    <p class="soft">InternVideo2 CLIP-S failed the cost bench on a position-embedding size mismatch. EmbeddingGemma 2 is far slower than PE-B on the same 16-frame path: keep it as a zero-shot reference, not a deploy candidate.</p>
-    <div class="cols">
-      <div>{{T_FORWARD}}{{T_TOKENS}}</div>
-      <div>{{T_SHAPES}}<p class="soft">Fewer frames and narrower inputs cut s/person without touching the model. These runs share one laptop GPU; ms/frame here includes decode.</p></div>
-    </div>
+    <p class="soft">Fewer frames per tracklet are the other lever: see <a href="#tp-h">Frame budget</a>, measured for every model.</p>
   </section>
 
   <section id="compress" aria-labelledby="cp-h">
     <p class="kicker">Step 6, continued</p>
     <h2 id="cp-h">Compression: quantization and pruning</h2>
-    <h3>Vision INT8</h3>
-    <p>The retrieval-lossless gate allows a Rank-1 drop of at most 0.8 (one Alexandria query). PyTorch fake-quant is slower and uses more memory than FP16: it estimates INT8 accuracy, it is not a way to deploy. Deployment speed of PyTorch and ONNX Runtime is in <a href="#engines">Deployment: inference engines</a>. The full FP16 / FP8 / INT8 TensorRT matrix for the PE family is specified in docs/quantization_protocol.md.</p>
-    {{T_QUANT}}
+    <h3>Quantization</h3>
+    <p>INT8 and INT4 versions of fine-tuned PE-B at WiSE 0.5 (ModelOpt PTQ and QAT, real low-bit ONNX files, accuracy on every dataset) are in <a href="#quant">Deployment: quantization</a>.</p>
     <h3>Depth pruning</h3>
     <p>Drop transformer blocks from the fine-tuned model, then distill back from the unpruned one. Text cuts keep the vision tower, so stored galleries stay valid; vision cuts force a re-encode.</p>
     {{T_PRUNE}}
-    <p class="soft">Compare the GroOT column with the shipped model in the held-out table above; keep the full model when GroOT matters.</p>
+    <p class="soft">Compare the GroOT column with fine-tuned PE-B in the held-out table above; keep the full model when GroOT matters.</p>
     <div class="cols">
       <figure><div class="plate">{{SVG_SCAN_V}}</div><figcaption>Vision tower, 12 blocks. Val Rank-1 left after skipping one block with no retraining (dashed: the unpruned model). Outlined bars are the two blocks cut in the vision -2 run.</figcaption></figure>
       <figure><div class="plate">{{SVG_SCAN_T}}</div><figcaption>Text tower, 24 blocks. Almost every middle block can go alone; block 0 and block 23 cannot. Outlined bars are the text -6 cut. Scan uses an earlier fine-tune checkpoint on RSTPReid val.</figcaption></figure>
@@ -485,7 +480,9 @@ footer p{max-width:80ch}
     <h3>First result: target Rank-1 by level</h3>
     {{A_PROV}}
     {{T_SPEC}}
-    <p>From L3 on, the coarse ambiguity hardly moves (about two fitting tracklets), yet target Rank-1 keeps climbing: those gains are the model using detail, not the field shrinking. The single-frame gallery trails the multi-frame galleries beyond L0. Action-only queries ("a person drinking") stay low on target Rank-1 because an action alone fits many people, while their chance-corrected semantic score is high: the model does find someone drinking.</p>
+    <p>Upper clothes do most of the work: target Rank-1 jumps from about 5 at L0 to about 54 at L1, as the fitting tracklets drop from about 63 to 5. From L3 on, the coarse ambiguity hardly moves (about two fitting tracklets), yet target Rank-1 keeps climbing to about 94 at L5: those gains are the model using detail, not the field shrinking. Action-only queries ("a person drinking") stay low on target Rank-1 because an action alone fits many people, while their chance-corrected semantic score is high: the model does find someone drinking. TVPReid follows the same ladder at a lower level.</p>
+    {{T_SPEC_MODELS}}
+    <p>Every model climbs the same ladder. Fine-tuning adds about 3 to 9 points at each level from L1 to L5, most where clothing and other appearance details decide; at L0 (age and gender only) no model can find the person. X-CLIP barely leaves the floor at any level.</p>
     <h3>Text length: PE-Core truncates</h3>
     {{T_QTOKENS}}
     <p class="soft">PE-Core reads a short text context. On TVPReid PRID and Duke, the longest detailed queries lose their tail, which holds accessories, posture and action. Report the count next to PE-Core's TVPReid L4 and L5 numbers, or drop those queries for PE-Core.</p>
@@ -505,10 +502,19 @@ footer p{max-width:80ch}
     <h3>Frame budget: accuracy against cost</h3>
     {{P_BUDGET_INTRO}}
     <div class="cols">
-      <figure><div class="plate">{{SVG_BUDGET_R1}}</div><figcaption>Alexandria Rank-1 by frames per tracklet. Solid: tracklet level; dashed: person level. Provisional local run.</figcaption></figure>
+      <figure><div class="plate">{{SVG_BUDGET_R1}}</div><figcaption>Fine-tuned PE-B (WiSE 0.5), Alexandria Rank-1 by frames per tracklet. Solid: tracklet level; dashed: person level. Kaggle T4.</figcaption></figure>
       <figure><div class="plate">{{SVG_BUDGET_COST}}</div><figcaption>Ingestion cost, seconds per tracklet including decode, same run.</figcaption></figure>
     </div>
     {{T_BUDGET}}
+    {{T_BUDGET_MODELS}}
+    <h3 id="frame-select">Which frames to keep: uniform, sharpest or most different</h3>
+    <p>Under the same budget of 8 frames, the protocol spaces them evenly. Two alternatives: keep the sharpest, largest crops (quality), or the crops that look most different from each other (diverse).</p>
+    {{T_FSELECT}}
+    {{P_FSELECT}}
+    <h3 id="native">Letterbox against each model's own preprocessing</h3>
+    <p>The protocol pads every crop to a square before the model sees it, so all models see the same pixels. Person crops are tall, about 1:2, so a model's own resize or centre crop either squashes the person or cuts off the head and feet.</p>
+    {{T_NATIVE}}
+    <p>Letterboxing never costs much and often helps a lot: MobileCLIP2-B loses about 15 Rank-1 points on Alexandria and 9 on GroOT with its own centre crop, and LanguageBind 5 to 7 on every set. PE-B and SigLIP2 So400m move by at most about 2.5 points either way. For the video encoders, one clip over the whole tracklet at their own frame count is no clear gain: InternVideo2 does slightly worse than the protocol windows, X-CLIP and LanguageBind at most about 2 points better.</p>
     <h3>Which actions need motion? Motion rule v1</h3>
     <p>Order can only matter for actions that unfold over time. Each action-only query is labelled from its action phrase alone, by a fixed rule written before any temporal result was seen.</p>
     <ul class="items">
@@ -580,11 +586,11 @@ footer p{max-width:80ch}
     numbers are reported.</p>
     <h3 id="quant">Quantization: INT8 at a quarter of the size with no accuracy loss (PE-B)</h3>
     <p>Quantization stores the weights with fewer bits: INT8 uses 8 bits per weight, INT4 uses 4, against 32 for FP32 and 16 for
-    FP16. We quantize the vision tower of the shipped PE-B (it encodes every gallery frame; the text tower stays FP16) with NVIDIA
+    FP16. We quantize the vision tower of fine-tuned PE-B at WiSE 0.5 (it encodes every gallery frame; the text tower stays FP16) with NVIDIA
     ModelOpt, two ways. <b>PTQ</b> (post-training quantization) rounds the trained weights once, using about 250 RSTPReid
     validation crops to set the scales. <b>QAT</b> (quantization-aware training) then trains the quantized model for a short while
     so it learns to work with the rounding: here it is distilled from the full-precision model on RSTPReid train images, so it
-    copies the shipped model rather than learning anything new.</p>
+    copies the full-precision PE-B rather than learning anything new.</p>
     {{T_QUANT_ACC}}
     <p>Rows marked fake-quant run in PyTorch with the rounding simulated: they show accuracy only. Rows marked ONNX Runtime are the
     real low-bit files below, scored on the same frames; they reproduce the fake-quant numbers, so the accuracy holds in the file
@@ -647,7 +653,7 @@ python docs/site/build.py</code></pre>
     <div class="cols">
       <div>
         <p><b>Protocol.</b> Encoders see 8 RGB frames per forward. A tracklet is many overlapping 8-frame windows (stride 4, 8 fps), pooled into one score with <code>query_max</code> unless noted. Hard Rank-1 counts only the query's own tracklet. Full details: docs/retrieval_protocol_and_pooling.md.</p>
-        <p><b>Hardware.</b> Local numbers come from an RTX 5070 Laptop GPU (8 GB), fp16, no torch.compile. Some sweeps ran on battery while the GPU was power-capped, so trust accuracy columns over timing columns outside the deploy table. Kaggle rows use one T4.</p>
+        <p><b>Hardware.</b> Every result on this page ran on Kaggle Tesla T4 GPUs, fp16 unless stated. Timings inside the evaluation sweeps share the machine with other runs; the deploy benchmarks run on one GPU alone and are the clean speed numbers.</p>
       </div>
       <div>
         <p><b>Noise.</b> Alexandria n = 129: one query is 0.78 points and the bootstrap standard error is about 4 points. A claim that a change helps needs GroOT to agree and a paired test.</p>

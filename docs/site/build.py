@@ -186,9 +186,11 @@ def t_groot():
 
 
 def t_anet():
-    body = [tr([th_row(at(r, 0)), pair(at(r, 1)), pair(at(r, 2)), num(at(r, 3))]) for r in rows("activitynet")]
-    return table("ActivityNet Captions, 1,000-video val1 sample (transfer check, not the published protocol)." + note("activitynet"),
-                 ["Model", "Paragraph", "Sentence", "Mean Rank-1"], body)
+    R = rows("activitynet")
+    sent = any(at(r, 2) is not None for r in R)  # only the paragraph task has been run so far
+    body = [tr([th_row(at(r, 0)), pair(at(r, 1))] + ([pair(at(r, 2)), num(at(r, 3))] if sent else [])) for r in R]
+    return table("ActivityNet Captions, 1,000-video val1 sample, paragraph-to-video (transfer check, not the published protocol). "
+                 "Rank-1 / mAP." + note("activitynet"), ["Model", "Paragraph"] + (["Sentence", "Mean Rank-1"] if sent else []), body)
 
 
 def t_t4():
@@ -295,10 +297,12 @@ def t_full():
 
 
 def t_deploy():
-    body = [tr([th_row(at(r, 0)), txt(at(r, 1)), num(at(r, 2), 1), num(at(r, 3)), num(at(r, 4), 3), num(at(r, 5), 0), num(at(r, 6), 1)])
+    body = [tr([th_row(at(r, 0)), txt(at(r, 1)), num(at(r, 3)), num(at(r, 4), 3), num(at(r, 5), 0), num(at(r, 6), 1)])
             for r in rows("deploy")]
-    return table("Deploy cost: 16 JPEG frames through encode_videos, decode included. Peak is allocated CUDA MB on that path." + note("deploy"),
-                 ["Model", "GPU", "Weights MB", "ms / frame", "s / person", "Peak MB", "Text query ms"], body)
+    return table("Cost recorded inside each evaluation run: 16 JPEG frames through encode_videos, decode included; peak is allocated CUDA "
+                 "MB. The zero-shot sweep ran models side by side, so its timings carry contention: compare within a group, and use the "
+                 "one-GPU deploy benchmark in Deployment for clean speed." + note("deploy"),
+                 ["Model", "GPU", "ms / frame", "s / person", "Peak MB", "Text query ms"], body)
 
 
 def t_shapes():
@@ -374,7 +378,8 @@ def quant_tag(name):
 def t_quant_acc():
     body = []
     for r in rows("quant_acc"):
-        body.append(tr([th_row(at(r, 0), at(r, 1)), *[num(at(r, i)) for i in range(2, 9)], num(at(r, 9))],
+        body.append(tr([th_row(at(r, 0), at(r, 1)), *[num(at(r, i)) for i in range(2, 9)],
+                        num(at(r, 9)) if at(r, 9) is not None or not str(at(r, 0)).startswith("FP16") else '<td class="n soft">reference</td>'],
                        "soft" if at(r, 1) == "fake-quant" and str(at(r, 0)).startswith(("INT4 PTQ, AWQ", "W4A8")) else ""))
     return table(f"{quant_tag('quant_acc')}PE-B after quantization: Rank-1 per dataset." + note("quant_acc"),
                  ["Variant", "Alexandria", "GroOT", "RSTPReid", "ICFG", "PRID", "iLIDS", "Duke", "Mean change"], body)
@@ -396,7 +401,7 @@ def t_quant_qat():
 def t_temporal_head():
     body = [tr([th_row(at(r, 0), at(r, 1)), num(at(r, 2)), num(at(r, 3)), num(at(r, 4))]) for r in rows("analysis_temporal_head")]
     return table(f"{kaggle_tag()}A learned temporal head on the frozen fine-tuned PE-B, against plain frame averaging. "
-                 "Tracklet Rank-1, frozen protocol.", ["Dataset", "Mean pooling (shipped)", "Temporal head", "Change"], body)
+                 "Tracklet Rank-1, frozen protocol.", ["Dataset", "Mean pooling (PE-B, WiSE 0.5)", "Temporal head", "Change"], body)
 
 
 def p_temporal_head():
@@ -701,9 +706,11 @@ def frames():
     for fam in fams:
         if fam == ship_family() or not fam or "reference" in str(fam):
             continue
-        ft = [r for r in rows("effect_of_finetuning") if at(r, 0) == fam and str(at(r, 1)).startswith("fine-tuned")]
-        v = next((at(r, 2) for r in ft if isnum(at(r, 2))), None)
-        out.append(frame(fmt(v) if isnum(v) else None, "Same recipe as the shipped model", f"{fam} FT", "#families"))
+        fr = [r for r in rows("effect_of_finetuning") if at(r, 0) == fam]
+        w = next((r for r in fr if "shipped" in str(at(r, 1))), None) or next((r for r in fr if str(at(r, 1)).startswith("fine-tuned")), None)
+        v = at(w, 2) if w else None
+        a = (DATA.get("meta") or {}).get("ship", {}).get("alpha")
+        out.append(frame(fmt(v) if isnum(v) else None, "Alexandria R1. Same recipe, same blend", f"{fam} + WiSE {a:g}" if isnum(a) else f"{fam} FT", "#families"))
     _ = ms
     return "\n    ".join(out)
 
@@ -730,8 +737,7 @@ def prov_tag():
 
 
 def prov_callout():
-    lab = T("analysis_overview").get("provisional_label") or "Provisional local run."
-    return f'<p class="callout warn"><b>Provisional.</b> {e(lab)} Hatched cells wait for that run.</p>'
+    return ""
 
 
 def kaggle_tag():
@@ -882,19 +888,34 @@ def t_parser():
 def t_spec():
     R = rows("analysis_specificity")
     top = vmax([at(r, 1) for r in R], 100)
-    body = [tr([th_row(at(r, 0), f"n = {at(r, 6)}" if isnum(at(r, 6)) and at(r, 6) != at(R[0], 6) else ""), bar(at(r, 1), top, d=1),
-                num(at(r, 2), 1), num(at(r, 3), 1), num(at(r, 4), 1), num(at(r, 5), 1), num(at(r, 7), 1), num(at(r, 8), 1), num(at(r, 9), 1)])
+    body = [tr([th_row(at(r, 0), f"n = {at(r, 4)}" if isnum(at(r, 4)) and at(r, 4) != at(R[0], 4) else ""), bar(at(r, 1), top, d=1),
+                num(at(r, 2), 1), num(at(r, 3), 1), num(at(r, 5), 1), num(at(r, 6), 1), num(at(r, 7), 1)])
             for r in R]
     model = e(str(tmeta("analysis_specificity", "model") or ""))
-    head = ('<tr><th scope="col" rowspan="2">Level</th><th scope="colgroup" colspan="3" class="grp-h">Target R1, Alexandria, by gallery</th>'
+    head = ('<tr><th scope="col" rowspan="2">Level</th><th scope="col" rowspan="2" class="n">Target R1, Alexandria</th>'
             '<th scope="colgroup" colspan="2" class="grp-h">Coarse rule, Alexandria</th>'
-            '<th scope="colgroup" colspan="3" class="grp-h">Target R1, TVPReid (Kaggle)</th></tr><tr>'
-            '<th scope="col" class="n">Protocol</th><th scope="col" class="n">Ordered8</th><th scope="col" class="n">Single frame</th>'
+            '<th scope="colgroup" colspan="3" class="grp-h">Target R1, TVPReid</th></tr><tr>'
             '<th scope="col" class="n">R1, chance-corrected</th><th scope="col" class="n">n_pos</th>'
             '<th scope="col" class="n">PRID</th><th scope="col" class="n">iLIDS</th><th scope="col" class="n">Duke</th></tr>')
-    cap = (f"{prov_tag()}{model}, person-level target Rank-1 (own tracklet or any tracklet of the same person) by query level, "
-           "on three galleries. Coarse R1 chance-corrected is x100: 0 = random, 100 = perfect.")
+    cap = (f"{kaggle_tag()}{model} at WiSE 0.5: person-level target Rank-1 (own tracklet or any tracklet of the same person) by "
+           "query level. Coarse R1 chance-corrected is x100: 0 = random, 100 = perfect.")
     return wrap_table(cap, f'<thead>{head}</thead><tbody>{"".join(body)}</tbody>')
+
+
+def t_spec_models():
+    R = rows("analysis_specificity_models")
+    cols = (T("analysis_specificity_models").get("columns") or [])[2:]
+    best = [max((at(r, 2 + i) for r in R if isnum(at(r, 2 + i))), default=None) for i in range(len(cols))]
+    body = []
+    for r in R:
+        cells = [th_row(at(r, 0), at(r, 1))]
+        for i in range(len(cols)):
+            v = at(r, 2 + i)
+            cells.append(f'<td class="n"><b>{v:.1f}</b></td>' if isnum(v) and v == best[i] else num(v, 1))
+        body.append(tr(cells))
+    heads = ["Model"] + [{"appearance": "Appearance only", "action": "Action only", "original": "Audited caption"}.get(c, c) for c in cols]
+    return table(f"{kaggle_tag()}Every model, Alexandria, person-level target Rank-1 by level (L0 = age and gender only, each level "
+                 "adds one group of details). Bold = best in column.", heads, body)
 
 
 def t_qtokens():
@@ -948,7 +969,7 @@ def t_sanity():
         passed, exp = at(r, 5), at(r, 6)
         if exp is False:
             chk = '<td><span class="tag">not expected (video)</span></td>'
-        elif passed is True and at(r, 4):
+        elif passed is True:
             chk = '<td><span class="tag done">identical</span></td>'
         elif passed is None:
             chk = num(None)
@@ -956,26 +977,32 @@ def t_sanity():
             chk = '<td><span class="tag todo">differs</span></td>'
         body.append(tr([th_row(at(r, 0)), txt(at(r, 1)), num(at(r, 2), 4), num(at(r, 3), 2), chk]))
     tol = tmeta("analysis_sanity", "tolerance")
-    return table(f"{prov_tag()}Order-invariance check. Equal means features within {tol} and the same Rank-1.",
-                 ["Model", "Pair", "Max feature difference", "Rank-1 change", "Result"], body, left={1, 4})
+    return table(f"{kaggle_tag()}Order-invariance check over every temporal dataset: ordered vs shuffled, ordered vs reversed, single vs "
+                 f"repeat8. Identical means features within {tol} and the same Rank-1 in every case.",
+                 ["Model", "Pairs checked", "Max feature difference", "Max Rank-1 change", "Result"], body, left={1, 4})
+
+
+def sgn(v, d=1):
+    return num(None) if not isnum(v) else f'<td class="n">{v:+.{d}f}</td>'
 
 
 def t_temporal():
     body, prev = [], None
     for r in rows("analysis_temporal"):
-        m = at(r, 0)
-        cls = "grp" if m != prev and prev is not None else ""
-        prev = m
-        name = f'<th scope="row">{e(str(at(r, 2)))}<span class="sub">{e(str(m))} ({e(str(at(r, 1)))})</span></th>'
-        body.append(tr([name, num(at(r, 3), 1), num(at(r, 4), 1), num(at(r, 5), 1), num(at(r, 6), 1), num(at(r, 7), 4), num(at(r, 8), 1),
-                        num(at(r, 9), 1)], cls))
-    head = ('<tr><th scope="col" rowspan="2">Condition, model</th><th scope="colgroup" colspan="5" class="grp-h">Alexandria, local</th>'
-            '<th scope="colgroup" colspan="2" class="grp-h">Kaggle</th></tr><tr>'
-            '<th scope="col" class="n">Full caption R1</th><th scope="col" class="n">Appearance only</th><th scope="col" class="n">Action only</th>'
-            '<th scope="col" class="n">Person R1</th><th scope="col" class="n">s / tracklet</th>'
-            '<th scope="col" class="n">GroOT action</th><th scope="col" class="n">TVPReid PRID</th></tr>')
-    cap = (f"{prov_tag()}Tracklet Rank-1 per condition unless stated. Full caption = audited v2; appearance only and action only are the "
-           "same captions split in two. s / tracklet includes decode on a shared laptop GPU." + note("analysis_temporal"))
+        video = "video" in str(at(r, 1))
+        cls = "grp" if prev is not None and video != prev else ""
+        prev = video
+        body.append(tr([th_row(at(r, 0), at(r, 1))] + [num(at(r, 2 + i), 1) for i in range(6)]
+                       + [sgn(at(r, 8)), sgn(at(r, 9)), sgn(at(r, 10))], cls))
+    nds = len(tmeta("analysis_temporal", "datasets") or [])
+    head = ('<tr><th scope="col" rowspan="2">Model</th><th scope="colgroup" colspan="6" class="grp-h">Alexandria, tracklet Rank-1</th>'
+            f'<th scope="colgroup" colspan="3" class="grp-h">Mean change, {nds} datasets</th></tr><tr>'
+            '<th scope="col" class="n">Single</th><th scope="col" class="n">Repeat 8</th><th scope="col" class="n">Ordered 8</th>'
+            '<th scope="col" class="n">Shuffled 8</th><th scope="col" class="n">Reversed 8</th><th scope="col" class="n">Protocol</th>'
+            '<th scope="col" class="n">8 frames vs 1</th><th scope="col" class="n">Shuffled</th><th scope="col" class="n">Reversed</th></tr>')
+    cap = (f"{kaggle_tag()}Rank-1 per condition. The last three columns average over Alexandria, GroOT (combined, appearance, action) "
+           "and TVPReid (PRID, iLIDS, Duke): ordered 8 frames minus the same frame repeated 8 times, then shuffled and reversed minus "
+           "ordered. Image encoders average frames, so their order columns are zero by construction.")
     return wrap_table(cap, f'<thead>{head}</thead><tbody>{"".join(body)}</tbody>')
 
 
@@ -987,18 +1014,24 @@ def temporal_val(model_prefix, cond, i):
 
 
 def p_temporal():
+    R = rows("analysis_temporal")
+    vid = [r for r in R if "video" in str(at(r, 1))]
+    img = [r for r in R if "video" not in str(at(r, 1))]
     out = []
-    pe = [temporal_val("Perception", c, 3) for c in ("single", "ordered8", "protocol")]
-    iv = [temporal_val("InternVideo2", c, 3) for c in ("ordered8", "shuffled8", "reversed8")]
-    if all(isnum(v) for v in pe):
-        pm = e(str(temporal_val("Perception", "single", 0)))
-        out.append(f"For {pm}, one frame gives {pe[0]:.1f} Rank-1, the ordered clip over the whole tracklet {pe[1]:.1f}, and the protocol windows "
-                   f"{pe[2]:.1f}. More views of the person help even for an image encoder: that is more appearance evidence, not motion.")
-    nq = (DATA.get("meta") or {}).get("alexandria_queries")
-    if all(isnum(v) for v in iv):
-        q = f", and one query is {100 / nq:.2f} points" if isnum(nq) and nq else ""
-        out.append(f"For InternVideo2, a video encoder, shuffling or reversing the frames moves Rank-1 between {min(iv):.1f} and {max(iv):.1f}: "
-                   f"a spread of {max(iv) - min(iv):.1f} points{q}. On this local run, frame order does not visibly matter.")
+    fr = [at(r, 8) for r in R if isnum(at(r, 8))]
+    if fr:
+        out.append(f"More frames help every model: eight different frames beat one frame repeated eight times by {min(fr):+.1f} to "
+                   f"{max(fr):+.1f} Rank-1 points on average. For the image encoders that is more appearance evidence, not motion.")
+    if vid:
+        sh = [abs(at(r, 9)) for r in vid if isnum(at(r, 9))] + [abs(at(r, 10)) for r in vid if isnum(at(r, 10))]
+        names = ", ".join(e(str(at(r, 0))) for r in vid)
+        if sh:
+            out.append(f"Frame order barely matters even to the video encoders ({names}): shuffling or reversing moves their mean Rank-1 "
+                       f"by at most {max(sh):.1f} points. They read person text as appearance, as the image encoders do.")
+    missing = [m for m in ("X-CLIP", "LanguageBind") if not any(m.lower().replace("-", "") in str(at(r, 0)).lower().replace("-", "") for r in R)]
+    if missing:
+        out.append(f'<span class="soft">{" and ".join(missing)} are missing here: their temporal run crashed on the one-frame condition '
+                   "(fixed; re-run of step 4 pending).</span>")
     return "".join(f"<p>{x}</p>" for x in out)
 
 
@@ -1025,9 +1058,17 @@ def t_motion_examples():
 
 
 def t_motion_results():
-    body = [tr([th_row(at(r, 1), at(r, 0)), num(at(r, 2)), num(at(r, 3)), num(at(r, 4)), num(at(r, 5))]) for r in rows("analysis_motion_results")]
-    return table("Action-only Rank-1 by motion class (rule v1). " + e(tmeta("analysis_motion_results", "note") or ""),
-                 ["Condition, model", "Static", "Dynamic, strong cue", "Dynamic, partial cue", "Dynamic, weak cue"], body)
+    n = tmeta("analysis_motion_results", "n") or {}
+    body, prev = [], None
+    for r in rows("analysis_motion_results"):
+        cls = "grp" if prev is not None and at(r, 0) != prev else ""
+        prev = at(r, 0)
+        body.append(tr([th_row(at(r, 1), at(r, 0))] + [num(at(r, i), 1) for i in range(2, 7)], cls))
+    lab = lambda k, t: f'{t}<span class="sub">n = {n[k]}</span>' if k in n else t  # noqa: E731
+    return table(f"{kaggle_tag()}Alexandria action-only Rank-1 by motion class (rule v1), frames in order vs shuffled. "
+                 + e(tmeta("analysis_motion_results", "note") or ""),
+                 ["Condition, model", lab("no", "Static"), lab("yes", "Dynamic"), lab("yes_cue_strong", "Dynamic, strong cue"),
+                  lab("yes_cue_partial", "Dynamic, partial cue"), lab("yes_cue_weak", "Dynamic, weak cue")], body)
 
 
 def p_motion_weak():
@@ -1114,8 +1155,54 @@ def t_frame_budget():
     full = max((at(r, 0) for r in R if isnum(at(r, 0))), default=None)
     body = [tr([th_row(f"{at(r, 0)} frame{'' if at(r, 0) == 1 else 's'}", "the protocol" if at(r, 0) == full else ""), num(at(r, 1), 1), num(at(r, 2), 1), num(at(r, 3), 3),
                 num(at(r, 4), 4), num(at(r, 5), 1)]) for r in R]
-    return table(f"{prov_tag()}{e(str(tmeta('analysis_frame_budget', 'model') or ''))}, Alexandria audited captions." + note("analysis_frame_budget"),
-                 ["Frames per tracklet", "Tracklet R1", "Person R1", "ms / frame", "s / tracklet", "GroOT combined (Kaggle)"], body)
+    return table(f"{kaggle_tag()}{e(str(tmeta('analysis_frame_budget', 'model') or ''))}, Alexandria audited captions and GroOT." + note("analysis_frame_budget"),
+                 ["Frames per tracklet", "Alexandria tracklet R1", "Alexandria person R1", "ms / frame", "s / tracklet", "GroOT combined R1"], body)
+
+
+def t_budget_models():
+    R = rows("analysis_frame_budget_models")
+    cols = (T("analysis_frame_budget_models").get("columns") or [])[2:]
+    body = [tr([th_row(at(r, 0), at(r, 1))] + [num(at(r, 2 + i), 1) for i in range(len(cols) - 1)] + [num(at(r, len(cols) + 1), 3)]) for r in R]
+    return table(f"{kaggle_tag()}Every model, Alexandria tracklet Rank-1 by frames per tracklet; the last column is the ingestion cost at "
+                 "the protocol's 16 frames, decode included.", ["Model"] + [c.replace(" frames", "") + (" frame" if c.startswith("1 ") else " frames") for c in cols[:-1]] + ["s / tracklet at 16"], body)
+
+
+def t_fselect():
+    R = rows("analysis_frame_select")
+    body = [tr([th_row(at(r, 0), at(r, 1)), num(at(r, 2), 1), num(at(r, 3), 1), num(at(r, 4), 1), sgn(at(r, 5)), sgn(at(r, 6))]) for r in R]
+    nd = max((at(r, 7) for r in R if isnum(at(r, 7))), default=0)
+    return table(f"{kaggle_tag()}Which 8 frames to keep. Uniform = evenly spaced (the protocol); quality = sharpest and largest crops; "
+                 f"diverse = most different crops. Alexandria Rank-1, then the mean change against uniform over {nd} datasets.",
+                 ["Model", "Uniform", "Quality", "Diverse", "Quality vs uniform", "Diverse vs uniform"], body)
+
+
+def p_fselect():
+    R = rows("analysis_frame_select")
+    q = [at(r, 5) for r in R if isnum(at(r, 5))]
+    d = [at(r, 6) for r in R if isnum(at(r, 6))]
+    if not (q and d):
+        return ""
+    return (f"<p>Picking frames by quality changes mean Rank-1 by {min(q):+.1f} to {max(q):+.1f} points across models; picking diverse frames by "
+            f"{min(d):+.1f} to {max(d):+.1f}. Evenly spaced frames, the protocol's default, are a sound choice.</p>")
+
+
+def t_native():
+    x = T("analysis_native")
+    ds = x.get("datasets") or []
+    head = ('<tr><th scope="col" rowspan="2">Model</th>' + "".join(f'<th scope="colgroup" colspan="3" class="grp-h">{e(d)}</th>' for d in ds)
+            + "</tr><tr>" + "".join('<th scope="col" class="n">Letterbox (protocol)</th><th scope="col" class="n">Native fit</th>'
+                                    '<th scope="col" class="n">Native clip</th>' for _ in ds) + "</tr>")
+    body = []
+    for r in rows("analysis_native"):
+        cells = [th_row(at(r, 0))]
+        for i in range(len(ds)):
+            p, nf, nc = at(r, 1 + 3 * i), at(r, 2 + 3 * i), at(r, 3 + 3 * i)
+            cells += [num(p, 1), num(nf, 1), '<td class="n soft">image model</td>' if nc is None and isnum(p) else num(nc, 1)]
+        body.append(tr(cells))
+    cap = (f"{kaggle_tag()}Letterbox pre-padding (the protocol) against each model's own preprocessing (native fit: resize or centre "
+           "crop as the model ships). Native clip: video encoders get one uniform clip of their own frame count over the whole tracklet "
+           "instead of protocol windows. Tracklet Rank-1.")
+    return wrap_table(cap, f'<thead>{head}</thead><tbody>{"".join(body)}</tbody>')
 
 
 # --- statistics
@@ -1228,12 +1315,12 @@ def t_deploy_local():
     for r in rows("analysis_deploy"):
         st = at(r, 13)
         stc = (f'<td class="n">{st[0]:.2f}<span class="sl"> / </span>{st[1]:.2f}<span class="sl"> / </span>{st[2]:.2f}</td>'
-               if isinstance(st, list) and all(isnum(v) for v in st) else num(None))
+               if isinstance(st, list) and all(isnum(v) for v in st) else '<td class="n soft">not reported</td>')
         body.append(tr([th_row(at(r, 0), f"best batch {at(r, 7)} clips" if isnum(at(r, 7)) else ""), pq(at(r, 2), at(r, 3)), num(at(r, 4), 2),
                         pq(at(r, 5), at(r, 6), 1), num(at(r, 10), 1), num(at(r, 11), 1), num(at(r, 12), 0), stc]))
-    cap = (f"{prov_tag()}{e(str(x.get('gpu') or ''))}, {e(str(x.get('precision') or ''))}, frames: {e(str(x.get('frames_source') or ''))}. "
+    cap = (f"{kaggle_tag()}{e(str(x.get('gpu') or ''))}, {e(str(x.get('precision') or ''))}, frames: {e(str(x.get('frames_source') or ''))}. "
            f"Online total = text query p50 + exact GPU search over {sn} vectors. Persons indexed = frames/s divided by the {fps:g} fps "
-           "protocol sampling rate: an upper bound on people kept indexed, before detection and tracking. Stage split at the best batch.") if isnum(fps) else prov_tag()
+           "protocol sampling rate: an upper bound on people kept indexed, before detection and tracking. Stage split at the best batch.") if isnum(fps) else kaggle_tag()
     return table(cap, ["Model", "Text ms p50 / p90", "Online total ms", "Clip ms p50 / p90", "Tracklets / s", "Persons indexed",
                        "Peak VRAM MB", "Load / forward / pool s"], body)
 
@@ -1252,11 +1339,11 @@ def t_search():
     for r in rows("analysis_search"):
         nlab = f"{at(r, 0):,}" if isnum(at(r, 0)) else "?"
         if at(r, 1) != "ok":
-            body.append(tr([th_row(nlab), f'<td colspan="6" class="soft">skipped locally: {e(str(at(r, 2) or at(r, 1)))}</td>']))
+            body.append(tr([th_row(nlab), f'<td colspan="6" class="soft">skipped: {e(str(at(r, 2) or at(r, 1)))}</td>']))
             continue
         body.append(tr([th_row(nlab), c(at(r, 3)), c(at(r, 4), False), c(at(r, 5)), c(at(r, 6)), c(at(r, 7)), c(at(r, 8))]))
     hd = f"M {hn.get('M')}, efSearch {hn.get('ef_search')}" if hn else "HNSW"
-    return table(f"{prov_tag()}Search latency per query in ms, recall@10 against exact search in brackets. Synthetic clustered vectors, batch-1 "
+    return table(f"{kaggle_tag()}Search latency per query in ms, recall@10 against exact search in brackets. Synthetic clustered vectors, batch-1 "
                  f"query. FAISS HNSW: {e(hd)}. Qdrant HNSW needs a Qdrant server and was not measured; Qdrant local mode is exact brute force "
                  "in Python, not HNSW.",
                  ["Stored vectors", "Exact, GPU", "Exact, CPU", "FAISS HNSW", "FAISS HNSW + SQ8", "Qdrant HNSW", "Qdrant local (exact)"], body)
@@ -1270,9 +1357,7 @@ def t_storage():
 
 
 def t_deploy_t4():
-    body = [tr([th_row(at(r, 0)), num(at(r, 1)), num(at(r, 2)), num(at(r, 3)), num(at(r, 4))]) for r in rows("analysis_deploy_t4")]
-    return table(f"{kaggle_tag()}Kaggle T4, one GPU alone, the same benchmark.", ["Model", "Text query ms", "Online total ms", "Tracklets / s",
-                                                                                   "Peak VRAM MB"], body, "narrow")
+    return ""
 
 
 def p_deploy():
@@ -1285,7 +1370,7 @@ def p_deploy():
     out = []
     if tot:
         out.append(f"<p>Indexed search is cheap: one text query plus a search over {sn} stored vectors takes {min(tot):.1f} to {max(tot):.1f} ms "
-                   "on the laptop GPU, far under an interactive budget. The vision encoder never runs at query time.</p>")
+                   "on a T4, far under an interactive budget. The vision encoder never runs at query time.</p>")
     if trk:
         share = [(at(r, 13)[0] / sum(at(r, 13)), at(r, 0)) for r in R if isinstance(at(r, 13), list) and all(isnum(v) for v in at(r, 13))
                  and sum(at(r, 13)) > 0]
@@ -1299,18 +1384,23 @@ def p_deploy():
 # --- reproduce
 def t_run_order():
     x = T("analysis_run")
-    t = e(str(x.get("analysis_time") or "not estimated"))
     steps = [
-        ("1", "notebooks/zero_shot_all_kaggle.ipynb", "Zero-shot sweep. Resumes: only models without a result on kaggle-results run.", "done in part"),
-        ("2", "notebooks/finetune_families_kaggle.ipynb", "Fine-tune families: InternVideo2 CLIP-S, then MobileCLIP2-B. PE-B is done.", "to run"),
-        ("3", "notebooks/analysis_kaggle.ipynb", f"Analysis: specificity, temporal, frame budget, native, deploy, statistics. Takes {t}. Resumable. "
-         "Run it again after step 2 to add the fine-tuned models.", "to run"),
-        ("4", "local scripts (below)", "Paired statistics on every set, leaderboard and this site.", "after each run"),
+        ("1", "1_zero_shot.ipynb", "Zero-shot sweep: every model on every dataset.", "done"),
+        ("2", "done/2_finetune_mobileclip2_b.ipynb", "Fine-tune MobileCLIP2-B, evaluate, upload to the Hub.", "done"),
+        ("3", "done/3_finetune_siglip2_b16.ipynb", "Fine-tune SigLIP2-B/16, same recipe.", "done"),
+        ("4", "4_analysis.ipynb", "Analysis: specificity, temporal, frame budget, frame picking, native, deploy cost, paired statistics.",
+         "re-run X-CLIP and LanguageBind temporal"),
+        ("5", "done/5_finish_pe_core_b16.ipynb", "PE-B: INT8 accuracy, ONNX speed, depth pruning.", "done"),
+        ("6", "done/6_finish_mobileclip2_b.ipynb", "MobileCLIP2-B: INT8 accuracy, ONNX speed.", "done"),
+        ("7", "done/7_temporal_head_pe_b16.ipynb", "Temporal head on frozen PE-B.", "done"),
+        ("8", "done/8_deploy_cost.ipynb", "Deploy cost of the fine-tuned models: engines, query-side cost.", "done"),
+        ("9", "9_quant_pe_b16.ipynb", "PE-B PTQ and QAT with ModelOpt, real INT8 / INT4 ONNX files.", "done"),
     ]
     body = []
     for n, nb, what, st in steps:
-        tag = {"done in part": "tag", "to run": "tag todo", "after each run": "tag done"}[st]
-        body.append(tr([th_row(f"Step {n}"), f'<td class="nw"><code>{e(nb)}</code></td>', txt(what, "w"), f'<td><span class="{tag}">{st}</span></td>']))
+        tag = "tag done" if st == "done" else "tag"
+        body.append(tr([th_row(f"Step {n}"), f'<td class="nw"><code>notebooks/run/{e(nb)}</code></td>', txt(what, "w"),
+                        f'<td><span class="{tag}">{e(st)}</span></td>']))
     return table(f"Run order. Every notebook checks the package version ({e(str(x.get('version') or '?'))}) against the code it clones; they must "
                  "match.", ["Step", "Notebook", "What it does", "Status"], body, left={1, 2, 3})
 
@@ -1326,7 +1416,6 @@ def p_open_items():
         "<b>Coarse vocabulary.</b> Colour families and garment groups contain judgement calls (is cream white? is a blazer a jacket?).",
         (f"<b>Alexandria action labels.</b> For {nd} tracklets the action class disagrees with the action in the audited caption; "
          "motion labels follow the class." if isnum(nd) else "<b>Alexandria action labels.</b> Some action classes disagree with the caption."),
-        "<b>Untested locally.</b> TVPReid, GroOT and the native-preprocessing ablation have only run in code paths, not on local data.",
         "<b>X-CLIP far behind.</b> It is last by a wide margin in every paired table, far below the next model. Check its "
         "preprocessing and checkpoint before reporting it.",
         "<b>IRRA is not zero-shot on person sets.</b> It was trained on CUHK-PEDES person descriptions; footnote it wherever the tables say zero-shot.",
@@ -1347,10 +1436,10 @@ def analysis_parts():
     return {
         "A_PROV": prov_callout(), "A_OVERVIEW": p_overview(),
         "T_LADDER": t_ladder(), "T_LADDER_OTHER": t_ladder_other(), "T_RULES": t_rules(), "T_CHANCE": t_chance(),
-        "T_AMB": t_ambiguity(), "T_AMB_ALL": t_ambiguity_all(), "P_AMB": p_ambiguity(), "T_PARSER": t_parser(), "T_SPEC": t_spec(),
+        "T_AMB": t_ambiguity(), "T_AMB_ALL": t_ambiguity_all(), "P_AMB": p_ambiguity(), "T_PARSER": t_parser(), "T_SPEC": t_spec(), "T_SPEC_MODELS": t_spec_models(),
         "T_QTOKENS": t_qtokens(),
         "TEMPORAL_SCHEMATIC": temporal_schematic(), "T_SANITY": t_sanity(), "T_TEMPORAL": t_temporal(), "P_TEMPORAL": p_temporal(),
-        "SVG_BUDGET_R1": svg_budget("r1"), "SVG_BUDGET_COST": svg_budget("cost"), "T_BUDGET": t_frame_budget(),
+        "SVG_BUDGET_R1": svg_budget("r1"), "SVG_BUDGET_COST": svg_budget("cost"), "T_BUDGET": t_frame_budget(), "T_BUDGET_MODELS": t_budget_models(), "T_FSELECT": t_fselect(), "P_FSELECT": p_fselect(), "T_NATIVE": t_native(),
         "T_MOTION_COUNTS": t_motion_counts(), "P_BUDGET_INTRO": p_budget_intro(), "T_MOTION_EX": t_motion_examples(), "T_MOTION_RES": t_motion_results(), "P_MOTION_WEAK": p_motion_weak(),
         "P_STATS_EX": p_stats_example(), "P_STATS_METHODS": p_stats_methods(), "T_STATS_ALEX": t_stats_alex(), "T_STATS_OTHER": t_stats_other(),
         "P_STATS_POWER": p_stats_power(),

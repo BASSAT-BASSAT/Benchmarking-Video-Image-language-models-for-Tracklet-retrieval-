@@ -17,11 +17,6 @@ from shawaf_vlm.models.groups import KNOWN_BROKEN, MODEL_GROUPS  # noqa: E402
 A = ROOT / "results_public" / "analysis"
 SITE = ROOT / "docs" / "site" / "data.json"
 
-PROV = ("provisional: local smoke run, RTX 5070 laptop, Alexandria only - final numbers come from the Kaggle "
-        "analysis notebook (notebooks/analysis_kaggle.ipynb)")
-KAGGLE_NULL = "Hatched cells are not run yet; they come from the Kaggle analysis notebook."
-
-
 def r(v, d=2):
     return None if v is None else round(float(v), d)
 
@@ -36,7 +31,6 @@ T = {}
 T["analysis_overview"] = {
     "protocol": "text only",
     "source": "docs/analysis/README.md (RQ table), configs/analysis.json, task brief from the author (title, venues)",
-    "provisional_label": "Local smoke run, RTX 5070 laptop, Alexandria only. Final numbers come from the Kaggle analysis notebook.",
     "title": "How Much Detail Is Enough? Query Specificity, Temporal Evidence, and Efficiency in Text-to-Video Person Retrieval",
     "venues": ["Image and Vision Computing (IVC)", "Engineering Applications of Artificial Intelligence (EAAI)"],
     "analysis_version": load(ROOT / "configs/analysis.json")["version"],
@@ -167,30 +161,94 @@ T["analysis_parser"] = {
     ],
 }
 
-# ------------------------------------------------------------------ specificity result (local)
-SPEC = load(A / "specificity/pe_core_s16/alexandria_all.json")
-TM, SM = SPEC["target_metrics"], SPEC["specificity_metrics"]
+# ------------------------------------------------------------------ Kaggle analysis results (step 4)
+KAGGLE = "Kaggle T4, frozen protocol, analysis notebook (step 4); labelled ablations, not headline numbers"
+ACFG = load(ROOT / "configs/analysis.json")
+ORDER = ["pe_core_b16_ft", "siglip2_b16_ft", "mobileclip2_b_ft", "pe_core_l14", "pe_core_b16", "pe_core_s16", "siglip2",
+         "siglip2_b16", "mobileclip2_b", "irra", "internvideo2", "languagebind", "xclip"]
+MODELS = [m for m in ORDER if m in ACFG["models"]["zero_shot"] + ACFG["models"]["finetuned"]]
+TDS = [("alexandria_all", "Alexandria"), ("groot_combined", "GroOT combined"), ("groot_appearance", "GroOT appearance"),
+       ("groot_action", "GroOT action"), ("tvpreid_prid", "PRID"), ("tvpreid_ilids", "iLIDS"), ("tvpreid_duke", "Duke")]
+
+
+def res(exp, model, ds):
+    """One analysis result file (fine-tuned models carry the WiSE alpha in the name), or None."""
+    d = A / exp / model
+    for f in (d / f"{ds}.json", *sorted(d.glob(f"{ds}__a*.json"))):
+        if f.is_file() and not f.name.endswith(".ranks.json"):
+            return load(f)
+    return None
+
+
+def qset(block):
+    """The headline query set: v2 on Alexandria, default elsewhere."""
+    return block.get("v2") or block.get("default") or next(iter(block.values()))
+
+
+def r1q(block, level="tracklet", pool="query_max"):
+    return r(qset(block)[pool][level]["R1"], 1) if block else None
+
+
+def label_of(model):
+    for exp in ("temporal", "frame_budget", "specificity", "native", "frame_select"):
+        for ds, _ in TDS:
+            d = res(exp, model, ds)
+            if d:
+                return d["label"], bool(d.get("video_model"))
+    return model, False
+
+
+LABEL = {m: label_of(m) for m in MODELS}
+FT = set(ACFG["models"]["finetuned"])
+
+
+def kind(m):
+    return ("fine-tuned" if m in FT else "zero-shot") + (", video" if LABEL[m][1] else "")
+
+
+def mean(xs):
+    xs = [x for x in xs if x is not None]
+    return r(sum(xs) / len(xs), 2) if xs else None
+
+
+# ------------------------------------------------------------------ specificity
+SPEC_MODEL = "pe_core_b16_ft"
+SPEC = res("specificity", SPEC_MODEL, "alexandria_all")
+TM, SM = SPEC["target_metrics"]["protocol"], SPEC["specificity_metrics"]["protocol"]
+SPEC_TV = {ds: res("specificity", SPEC_MODEL, ds) for ds in ("tvpreid_prid", "tvpreid_ilids", "tvpreid_duke")}
 spec_rows = []
 for key, lab in LEVELS:
     scheme, lvl, _ = key.split("|")
     k = f"{scheme}:{lvl}"
-    sm = SM["protocol"].get(f"{scheme}|{lvl}", {})
-    spec_rows.append([lab] + [r(TM[g][k]["target_person"]["R1"], 1) if k in TM.get(g, {}) else None
-                              for g in ("protocol", "ordered8", "single")]
-                     + [r(100 * sm["coarse_R1_cc"], 1) if "coarse_R1_cc" in sm else None,
-                        r(sm.get("coarse_npos_mean"), 1), TM["protocol"][k]["target_person"]["num_queries"],
-                        None, None, None])
+    sm = SM.get(f"{scheme}|{lvl}", {})
+    tv = [(r(d["target_metrics"]["protocol"][k]["target_person"]["R1"], 1) if k in d["target_metrics"]["protocol"] else "no queries")
+          if d else None for d in SPEC_TV.values()]
+    spec_rows.append([lab, r(TM[k]["target_person"]["R1"], 1) if k in TM else None,
+                      r(100 * sm["coarse_R1_cc"], 1) if sm.get("coarse_R1_cc") is not None else None,
+                      r(sm.get("coarse_npos_mean"), 1), TM[k]["target_person"]["num_queries"] if k in TM else None, *tv])
 T["analysis_specificity"] = {
-    "protocol": PROV,
-    "source": "results_public/analysis/specificity/pe_core_s16/alexandria_all.json (target_metrics.<gallery>[scheme:level].target_person.R1; "
-              "specificity_metrics.protocol coarse_R1_cc, coarse_npos_mean); TVPReid columns null = Kaggle",
-    "model": SPEC["label"],
-    "gpu": SPEC["gpu"],
-    "columns": ["level", "Alexandria target-person R1, protocol gallery", "same, ordered8 gallery", "same, single-frame gallery",
-                "Alexandria coarse semantic R1_cc x100", "Alexandria coarse n_pos", "n queries",
-                "PRID target R1 (Kaggle)", "iLIDS target R1 (Kaggle)", "Duke target R1 (Kaggle)"],
+    "protocol": KAGGLE,
+    "source": f"results_public/analysis/specificity/{SPEC_MODEL}/<dataset>__a0.50.json (target_metrics.protocol[scheme:level]"
+              ".target_person.R1; specificity_metrics.protocol coarse_R1_cc, coarse_npos_mean)",
+    "model": SPEC["label"], "gpu": SPEC["gpu"],
+    "columns": ["level", "Alexandria target-person R1", "Alexandria coarse R1_cc x100", "Alexandria coarse n_pos", "n queries",
+                "PRID target R1", "iLIDS target R1", "Duke target R1"],
     "rows": spec_rows,
-    "note": KAGGLE_NULL,
+}
+SPEC_KEYS = [("cumulative:0", "L0"), ("cumulative:1", "L1"), ("cumulative:2", "L2"), ("cumulative:3", "L3"),
+             ("cumulative:4", "L4"), ("cumulative:5", "L5"), ("appearance_only:0", "appearance"), ("action_only:0", "action"),
+             ("original:0", "original")]
+smod = []
+for m in MODELS:
+    d = res("specificity", m, "alexandria_all")
+    if not d:
+        continue
+    tm = d["target_metrics"]["protocol"]
+    smod.append([LABEL[m][0], kind(m)] + [r(tm[k]["target_person"]["R1"], 1) if k in tm else None for k, _ in SPEC_KEYS])
+T["analysis_specificity_models"] = {
+    "protocol": KAGGLE,
+    "source": "results_public/analysis/specificity/<model>/alexandria_all*.json (target_metrics.protocol[key].target_person.R1)",
+    "columns": ["model", "kind"] + [lab for _, lab in SPEC_KEYS], "rows": smod,
 }
 
 T["analysis_tokens"] = {
@@ -201,73 +259,141 @@ T["analysis_tokens"] = {
     "note": "PE-Core's text context is 32 tokens; truncation cuts the tail (accessories, held items, posture, action).",
 }
 
-# ------------------------------------------------------------------ temporal (local)
-COND = ["protocol", "single", "repeat8", "ordered8", "shuffled8", "reversed8"]
-temp_rows, sanity_rows = [], []
-for m in ("pe_core_s16", "internvideo2"):
-    d = load(A / f"temporal/{m}/alexandria_all.json")
-    for c in COND:
-        res = d["results"][c]
-        g = lambda qs, lvl: r(res[qs]["query_max"][lvl]["R1"], 1)  # noqa: E731
-        temp_rows.append([d["label"], "video" if d["video_model"] else "image", c, g("v2", "tracklet"), g("v2_appearance", "tracklet"),
-                          g("v2_action", "tracklet"), g("v2", "person"), r(d["conditions"][c]["s_per_tracklet"], 4),
-                          None, None])
-    s = d["sanity"]
-    for pair, v in s["pairs"].items():
-        sanity_rows.append([d["label"], pair.replace("_vs_", " vs "), r(v["max_abs_feature_diff"], 4), r(v["r1_delta"]["v2"], 2),
-                            v["equal"], s["passed"], s["order_invariant_expected"]])
+# ------------------------------------------------------------------ temporal
+COND = ["single", "repeat8", "ordered8", "shuffled8", "reversed8", "protocol"]
+temp_rows, sanity_rows, motion_rows = [], [], []
+tol = None
+for m in MODELS:
+    alex = res("temporal", m, "alexandria_all")
+    if not alex:
+        continue
+    per_ds = [res("temporal", m, ds) for ds, _ in TDS]
+    per_ds = [d for d in per_ds if d]
+    d_shuf = [r1q(d["results"]["shuffled8"]) - r1q(d["results"]["ordered8"]) for d in per_ds]
+    d_rev = [r1q(d["results"]["reversed8"]) - r1q(d["results"]["ordered8"]) for d in per_ds]
+    d_frames = [r1q(d["results"]["ordered8"]) - r1q(d["results"]["repeat8"]) for d in per_ds]
+    temp_rows.append([LABEL[m][0], kind(m)] + [r1q(alex["results"][c]) for c in COND]
+                     + [mean(d_frames), mean(d_shuf), mean(d_rev), len(per_ds)])
+    # sanity, over every dataset and pair
+    diffs, r1d, equal = [], [], True
+    for d in per_ds:
+        sa = d["sanity"]
+        tol = sa.get("tolerance", tol)
+        for v in sa["pairs"].values():
+            diffs.append(v["max_abs_feature_diff"])
+            r1d += [abs(x) for x in (v.get("r1_delta") or {}).values()]
+            equal = equal and v["equal"]
+    expected = alex["sanity"]["order_invariant_expected"]
+    sanity_rows.append([LABEL[m][0], f"3 pairs x {len(per_ds)} datasets", r(max(diffs), 4) if diffs else None,
+                        r(max(r1d), 2) if r1d else None, equal, equal if expected else None, expected])
+    for c in ("ordered8", "shuffled8"):
+        ms = ((alex.get("motion_split") or {}).get(c) or {}).get("v2_action") or {}
+        cell = lambda k: r(ms[k]["query_max"]["tracklet"]["R1"], 1) if isinstance(ms.get(k), dict) else None  # noqa: E731
+        motion_rows.append([LABEL[m][0], c, cell("no"), cell("yes"), cell("yes_cue_strong"), cell("yes_cue_partial"), cell("yes_cue_weak")])
+_ms0 = (res("temporal", "pe_core_b16", "alexandria_all")["motion_split"]["ordered8"]["v2_action"])
 T["analysis_temporal"] = {
-    "protocol": PROV,
-    "source": "results_public/analysis/temporal/{pe_core_s16,internvideo2}/alexandria_all.json (results.<condition>.<query set>.query_max.<level>.R1; "
-              "conditions.<condition>.s_per_tracklet); GroOT and TVPReid columns null = Kaggle",
-    "gpu": "NVIDIA GeForce RTX 5070 Laptop GPU",
-    "columns": ["model", "kind", "condition", "Alex v2 tracklet R1", "Alex appearance-only R1", "Alex action-only R1",
-                "Alex v2 person R1", "s / tracklet", "GroOT action R1 (Kaggle)", "TVPReid PRID R1 (Kaggle)"],
+    "protocol": KAGGLE,
+    "source": "results_public/analysis/temporal/<model>/<dataset>*.json (results.<condition>.<query set>.query_max.tracklet.R1); "
+              "mean changes over every temporal dataset the model has",
+    "columns": ["model", "kind"] + [f"Alexandria {c}" for c in COND]
+               + ["mean ordered8 - repeat8", "mean shuffled8 - ordered8", "mean reversed8 - ordered8", "datasets"],
     "rows": temp_rows,
-    "note": KAGGLE_NULL,
+    "datasets": [lab for _, lab in TDS],
 }
 _proto = load(ROOT / "configs/protocol.json")["gallery"]
-_tcfg = load(ROOT / "configs/analysis.json")["temporal"]
+_tcfg = ACFG["temporal"]
 T["analysis_temporal"]["schematic"] = {
     "source": "configs/protocol.json (gallery) and configs/analysis.json (temporal); shuffled order is one illustrative permutation",
     "window": _proto["window"], "stride": _proto["stride"], "max_frames": _proto["max_frames"], "sample_fps": _proto["sample_fps"],
     "clip_frames": _tcfg["clip_frames"], "example_shuffle": [3, 7, 1, 8, 2, 5, 4, 6],
 }
 T["analysis_frame_budget_cfg"] = {"protocol": "settings", "source": "configs/analysis.json (frame_budget.max_frames)",
-                                  "rows": load(ROOT / "configs/analysis.json")["frame_budget"]["max_frames"]}
+                                  "rows": ACFG["frame_budget"]["max_frames"]}
 T["analysis_sanity"] = {
-    "protocol": PROV,
-    "source": "results_public/analysis/temporal/<model>/alexandria_all.json (sanity)",
-    "tolerance": load(A / "temporal/pe_core_s16/alexandria_all.json")["sanity"]["tolerance"],
-    "columns": ["model", "pair", "max abs feature diff", "R1 delta (v2)", "equal", "passed", "order-invariant expected"],
+    "protocol": KAGGLE,
+    "source": "results_public/analysis/temporal/<model>/<dataset>*.json (sanity), maximum over datasets and pairs",
+    "tolerance": tol,
+    "columns": ["model", "pairs", "max abs feature diff", "max |R1 change|", "equal", "passed", "order-invariant expected"],
     "rows": sanity_rows,
 }
-
-# motion split: local runs used the earlier draft labels, so rule-v1 cells are not run yet
-mlab = load(A / "temporal/pe_core_s16/alexandria_all.json")["motion_split"]["protocol"]["v2_action"]
 T["analysis_motion_results"] = {
-    "protocol": "rule v1 labels; not run yet",
-    "source": "will come from results_public/analysis/temporal/<model>/<dataset>.json (motion_split) on kaggle-results",
-    "local_labels_status": mlab.get("labels_status"),
-    "columns": ["model", "condition", "static R1", "dynamic, strong cue R1", "dynamic, partial cue R1", "dynamic, weak cue R1"],
-    "rows": [[m, c, None, None, None, None] for m in ("Perception Encoder S/16", "InternVideo2 CLIP-S") for c in ("single", "ordered8", "shuffled8")],
-    "note": f"The local temporal runs split action queries with the earlier {mlab.get('labels_status')} labels, before motion rule v1 "
-            "was fixed, so their split is not shown. All cells wait for the Kaggle run.",
+    "protocol": KAGGLE + "; motion rule v1 labels",
+    "source": "results_public/analysis/temporal/<model>/alexandria_all*.json (motion_split.<condition>.v2_action.<class>.query_max.tracklet.R1)",
+    "n": {k: _ms0[k]["n"] for k in ("no", "yes", "yes_cue_strong", "yes_cue_partial", "yes_cue_weak") if isinstance(_ms0.get(k), dict)},
+    "columns": ["model", "condition", "static R1", "dynamic R1", "dynamic, strong cue R1", "dynamic, partial cue R1", "dynamic, weak cue R1"],
+    "rows": motion_rows,
+    "note": "Alexandria action-only queries. Groups are small, so single-query swings move a cell by several points.",
 }
 
-# ------------------------------------------------------------------ frame budget (local)
-FB = load(A / "frame_budget/pe_core_s16/alexandria_all.json")
+# ------------------------------------------------------------------ frame budget
+FB_MODEL = "pe_core_b16_ft"
+FB = res("frame_budget", FB_MODEL, "alexandria_all")
+FBG = res("frame_budget", FB_MODEL, "groot_combined")
 T["analysis_frame_budget"] = {
-    "protocol": PROV,
-    "source": "results_public/analysis/frame_budget/pe_core_s16/alexandria_all.json (results.<frames>.v2.query_max.<level>.R1; budgets.<frames>.s_per_tracklet, ms_per_frame)",
-    "model": FB["label"],
-    "gpu": FB["gpu"],
-    "columns": ["max frames per tracklet", "Alex v2 tracklet R1", "Alex v2 person R1", "ms / frame", "s / tracklet", "GroOT combined R1 (Kaggle)"],
-    "rows": [[int(k), r(FB["results"][k]["v2"]["query_max"]["tracklet"]["R1"], 1), r(FB["results"][k]["v2"]["query_max"]["person"]["R1"], 1),
-              r(FB["budgets"][k]["ms_per_frame"], 3), r(FB["budgets"][k]["s_per_tracklet"], 4), None]
+    "protocol": KAGGLE,
+    "source": f"results_public/analysis/frame_budget/{FB_MODEL}/{{alexandria_all,groot_combined}}__a0.50.json "
+              "(results.<frames>.<query set>.query_max.<level>.R1; budgets.<frames>.s_per_tracklet, ms_per_frame)",
+    "model": FB["label"], "gpu": FB["gpu"],
+    "columns": ["max frames per tracklet", "Alex tracklet R1", "Alex person R1", "ms / frame", "s / tracklet", "GroOT combined R1"],
+    "rows": [[int(k), r1q(FB["results"][k]), r1q(FB["results"][k], "person"), r(FB["budgets"][k]["ms_per_frame"], 3),
+              r(FB["budgets"][k]["s_per_tracklet"], 4), r1q(FBG["results"][k]) if FBG and k in FBG["results"] else None]
              for k in sorted(FB["results"], key=int)],
-    "note": "16 frames is the frozen protocol. Timing includes decode on a shared laptop GPU; ms/frame at 1 frame is high because "
-            "fixed per-call overhead is spread over few frames.",
+    "note": "16 frames is the frozen protocol. Timing includes frame decode on the Kaggle T4.",
+}
+fbm = []
+for m in MODELS:
+    d = res("frame_budget", m, "alexandria_all")
+    if not d:
+        continue
+    ks = sorted(d["results"], key=int)
+    fbm.append([LABEL[m][0], kind(m)] + [r1q(d["results"][k]) for k in ks] + [r(d["budgets"][ks[-1]]["s_per_tracklet"], 4)])
+T["analysis_frame_budget_models"] = {
+    "protocol": KAGGLE,
+    "source": "results_public/analysis/frame_budget/<model>/alexandria_all*.json",
+    "columns": ["model", "kind"] + [f"{k} frames" for k in ACFG["frame_budget"]["max_frames"]] + ["s / tracklet at 16"],
+    "rows": fbm,
+}
+
+# ------------------------------------------------------------------ frame selection
+fsr = []
+for m in MODELS:
+    d = res("frame_select", m, "alexandria_all")
+    if not d:
+        continue
+    per_ds = [x for x in (res("frame_select", m, ds) for ds, _ in TDS) if x]
+    dq = [r1q(x["results"]["quality_8"]) - r1q(x["results"]["uniform_8"]) for x in per_ds]
+    dd = [r1q(x["results"]["diverse_8"]) - r1q(x["results"]["uniform_8"]) for x in per_ds]
+    fsr.append([LABEL[m][0], kind(m)] + [r1q(d["results"][c]) for c in ("uniform_8", "quality_8", "diverse_8")]
+               + [mean(dq), mean(dd), len(per_ds)])
+T["analysis_frame_select"] = {
+    "protocol": KAGGLE,
+    "source": "results_public/analysis/frame_select/<model>/<dataset>*.json (results.<strategy>_<k>)",
+    "columns": ["model", "kind", "Alexandria uniform 8", "Alexandria quality 8", "Alexandria diverse 8",
+                "mean quality - uniform", "mean diverse - uniform", "datasets"],
+    "rows": fsr,
+}
+
+# ------------------------------------------------------------------ native preprocessing
+NDS = [("alexandria_all", "Alexandria"), ("groot_combined", "GroOT combined"), ("tvpreid_prid", "PRID")]
+nat = []
+for m in ACFG["native"]["models"]:
+    row, any_ = [LABEL.get(m, (m,))[0]], False
+    for ds, _ in NDS:
+        d = res("native", m, ds)
+        if d:
+            any_ = True
+            rr = d["results"]
+            row += [r1q(rr["protocol"]), r1q(rr["native_fit"]), r1q(rr["native_clip"]) if "native_clip" in rr else None]
+        else:
+            row += [None, None, None]
+    if any_:
+        nat.append(row)
+T["analysis_native"] = {
+    "protocol": KAGGLE,
+    "source": "results_public/analysis/native/<model>/<dataset>.json (results.{protocol,native_fit,native_clip})",
+    "datasets": [lab for _, lab in NDS],
+    "columns": ["model"] + [f"{lab} {c}" for _, lab in NDS for c in ("protocol (letterbox)", "native fit", "native clip")],
+    "rows": nat,
 }
 
 # ------------------------------------------------------------------ motion rule
@@ -346,7 +472,9 @@ T["analysis_stats_alexandria"] = {
     "rows": srows,
 }
 other = []
-for f in ("tvpreid_duke", "rstpreid_test"):
+for f in ("tvpreid_prid", "tvpreid_ilids", "tvpreid_duke", "rstpreid_test"):
+    if not (A / f"paired_stats/{f}.json").is_file():
+        continue
     d = load(A / f"paired_stats/{f}.json")
     t = d["tables"][0]
     eq = [x["label"] for x in t["rows"] if x["noninferiority"]["equivalent"]]
@@ -356,11 +484,10 @@ for f in ("tvpreid_duke", "rstpreid_test"):
                   best_other["label"], r(best_other["delta"]["R1"], 1), [r(v, 1) for v in best_other["ci"]["person"]["R1"]]])
 T["analysis_stats_other"] = {
     "protocol": "Kaggle zero-shot results under the frozen protocol (origin/kaggle-results); not provisional",
-    "source": "results_public/analysis/paired_stats/{tvpreid_duke,rstpreid_test}.json",
+    "source": "results_public/analysis/paired_stats/{tvpreid_prid,tvpreid_ilids,tvpreid_duke,rstpreid_test}.json",
     "columns": ["dataset", "n queries", "person clusters", "reference", "reference R1", "indistinguishable group", "equivalent within d (TOST)",
                 "runner-up", "runner-up dR1", "runner-up CI"],
     "rows": other,
-    "note": "TVPReid PRID and iLIDS paired tables were not computed locally (run step 4).",
 }
 
 
@@ -385,12 +512,17 @@ T["analysis_stats_example"] = {
     "rows": [],
 }
 
-# ------------------------------------------------------------------ deployment (local)
+# ------------------------------------------------------------------ deployment (Kaggle T4, one GPU alone)
+DEP = A / "deploy" / "tesla-t4"
+DEP_ORDER = ["pe_core_t16", "pe_core_s16", "pe_core_b16", "pe_core_l14", "mobileclip2_b", "siglip2_b16", "siglip2", "irra",
+             "internvideo2", "languagebind", "xclip"]
 dep_rows, store_rows, search_rows = [], [], []
 search_src = None
-for m in ("pe_core_s16", "mobileclip2_b", "irra"):
-    p = A / f"deploy/rtx-5070-laptop/{m}.json"
+for m in [m for m in DEP_ORDER if (DEP / f"{m}.json").is_file()]:
+    p = DEP / f"{m}.json"
     d = load(p)
+    if not d.get("visual", {}).get("throughput"):
+        continue
     vis, txt = d["visual"], d["text"]
     best = best_throughput(vis) or {}
     peaks = [x.get("peak_vram_mb") for x in vis.get("throughput", []) if x.get("peak_vram_mb")]
@@ -408,7 +540,7 @@ for m in ("pe_core_s16", "mobileclip2_b", "irra"):
     store_rows.append([d["label"], st["dim"], st["windows_per_tracklet"], st["per_window"]["fp32"]["gb_per_1m_tracklets"],
                        st["per_window"]["fp16"]["gb_per_1m_tracklets"], st["per_window"]["int8"]["gb_per_1m_tracklets"],
                        st["pooled"]["fp16"]["gb_per_1m_tracklets"]])
-    if search_src is None:
+    if search_src is None and m == "pe_core_b16":
         search_src = str(p.relative_to(ROOT)).replace("\\", "/")
         for g in d["search"]["gallery_sizes"]:
             M = g.get("methods", {})
@@ -421,10 +553,10 @@ for m in ("pe_core_s16", "mobileclip2_b", "irra"):
             search_rows.append([g["n_vectors"], g.get("status"), g.get("reason"), cell("torch_exact"), cell("numpy_exact", False),
                                 cell("faiss_hnsw"), cell("faiss_hnsw_sq8"), "needs a server",
                                 cell("qdrant_local_memory") or "stops at 10,000 by design"])
-d0 = load(A / "deploy/rtx-5070-laptop/pe_core_s16.json")
+d0 = load(DEP / "pe_core_b16.json")
 T["analysis_deploy"] = {
-    "protocol": PROV,
-    "source": "results_public/analysis/deploy/rtx-5070-laptop/{pe_core_s16,mobileclip2_b,irra}.json (summarised as in results_public/analysis/deploy/summary.md; "
+    "protocol": "Kaggle T4, one GPU alone, fp16",
+    "source": "results_public/analysis/deploy/tesla-t4/<model>.json (summarised as in results_public/analysis/deploy/summary.md; "
               "best batch = shawaf_vlm.deploy_bench.best_throughput)",
     "gpu": d0["hardware"]["gpu"], "precision": d0["settings"]["precision"], "frames_source": d0["settings"]["frames_source"],
     "sample_fps": d0["windowing"]["sample_fps"], "windows_per_tracklet": d0["windowing"]["mean_windows_per_tracklet"],
@@ -434,16 +566,8 @@ T["analysis_deploy"] = {
                 "stage split at best batch [load, forward, pool] s"],
     "rows": dep_rows,
 }
-T["analysis_deploy_t4"] = {
-    "protocol": "Kaggle T4, not run yet",
-    "source": "will come from results_public/analysis/deploy/tesla-t4/<model>.json on kaggle-results",
-    "columns": ["model", "text b1 p50 ms", "online total @1e5 ms", "tracklets/s", "peak VRAM MB"],
-    "rows": [[lab, None, None, None, None] for lab in ("PE-Core S/16", "PE-Core B/16", "PE-Core L/14", "MobileCLIP2-B", "SigLIP 2 So400m",
-                                                       "InternVideo2 CLIP-S", "IRRA ViT-B/16")],
-    "note": KAGGLE_NULL,
-}
 T["analysis_search"] = {
-    "protocol": PROV + "; synthetic clustered vectors, dim 512, batch-1 query",
+    "protocol": "Kaggle T4; synthetic clustered vectors at PE-B's dimension, batch-1 query",
     "source": search_src + " (search.gallery_sizes; search cost depends only on dim, measured once)",
     "hnsw": d0["search"]["hnsw"],
     "columns": ["N vectors", "status", "reason", "exact GPU [ms, recall@10]", "exact CPU [ms]", "FAISS HNSW [ms, recall@10]",
@@ -452,7 +576,7 @@ T["analysis_search"] = {
 }
 T["analysis_storage"] = {
     "protocol": "arithmetic from the embedding dimension (raw vectors, no index overhead)",
-    "source": "results_public/analysis/deploy/rtx-5070-laptop/<model>.json (storage)",
+    "source": "results_public/analysis/deploy/tesla-t4/<model>.json (storage)",
     "columns": ["model", "dim", "windows / tracklet", "GB / 1M tracklets fp32", "fp16", "int8", "pooled (1 vector) fp16"],
     "rows": store_rows,
 }
@@ -506,5 +630,6 @@ for k in [k for k in site["tables"] if k.startswith("analysis")]:
 site["tables"].update(T)
 SITE.write_text(json.dumps(site, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 print("wrote", len(T), "analysis tables; missing models:", missing)
+print("temporal models:", len(temp_rows), "| frame_select:", len(fsr), "| native:", len(nat), "| deploy:", len(dep_rows))
 print("CI half-width range", T["analysis_stats_alexandria"]["ci_halfwidth_range"])
 print("stats example", T["analysis_stats_example"])

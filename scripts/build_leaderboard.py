@@ -281,7 +281,7 @@ def build(store: Store, pinned: dict[str, str]) -> dict:
     effect, curves, paired, action_gap, runs_out = [], [], [], [], {}
     for family in sorted(store.runs):
         run = store.latest_run(family, pinned)
-        if run is None:
+        if run is None or not any(run["ft"].values()):  # e.g. analysis/ or a temporal-head run: not a fine-tuned family
             continue
         base = run["base"] or zs.get(family, {})
         sel = round(float(proto["wise_ft"]["shipped_alpha"]), 2)
@@ -408,13 +408,7 @@ def site_tables(lb: dict, store: Store, pinned: dict[str, str], old: dict) -> di
                                  "in-domain RSTPReid test R1", "in-domain TVPReid PRID R1", "in-domain TVPReid iLIDS R1",
                                  "in-domain TVPReid Duke R1"], eff)
 
-    # shipped model = best fine-tuned family by mean OOD R1 at its selected alpha
-    ship_family, ship_score = None, None
-    for e in lb["effect_of_finetuning"]:
-        wrow = next((r for r in e["rows"] if r["stage"].startswith("WiSE")), None)
-        score = mean_or_none([wrow.get(ds) for ds in protocol.load_protocol()["datasets"]["ood"]]) if wrow else None
-        if score is not None and (ship_score is None or score > ship_score):
-            ship_family, ship_score = e["family"], score
+    ship_family, ship_score = pick_ship(lb)
     ship = store.latest_run(ship_family, pinned) if ship_family else None
     sel = lb["runs"][ship_family]["selected_alpha"] if ship_family else None
     shipped = ship["ft"].get(sel, {}) if ship else {}
@@ -523,6 +517,9 @@ def site_tables(lb: dict, store: Store, pinned: dict[str, str], old: dict) -> di
     tab("retrieval_ft", ["model", "dim", "text ms", "search 1k GPU", "search 100k GPU", "search 1M GPU", "search 1M CPU",
                          "query 1M GPU"], ret, "ms per query, batch 1; exact top-10; GPU FP16, CPU FP32")
 
+    # pruning was run on one family (PE-B); use whichever run has a scan, not the shipped family
+    pfam = next((f for f, v in lb["runs"].items() if v.get("prune_scan")), ship_family)
+    info = lb["runs"].get(pfam, {}) if pfam else {}
     scan = (info.get("prune_scan") or {}) if info else {}
     towers = scan.get("towers", {})
     cut = scan.get("selected_cut", {})
@@ -636,6 +633,17 @@ def markdown(lb: dict) -> str:
     return "\n".join(out)
 
 
+def pick_ship(lb: dict) -> tuple[str | None, float | None]:
+    """Shipped model = best fine-tuned family by mean OOD Rank-1 at the fixed WiSE alpha (protocol rule)."""
+    ship_family, ship_score = None, None
+    for e in lb["effect_of_finetuning"]:
+        wrow = next((r for r in e["rows"] if r["stage"].startswith("WiSE")), None)
+        score = mean_or_none([wrow.get(ds) for ds in protocol.load_protocol()["datasets"]["ood"]]) if wrow else None
+        if score is not None and (ship_score is None or score > ship_score):
+            ship_family, ship_score = e["family"], score
+    return ship_family, ship_score
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--results", type=Path, default=ROOT / "results_public")
@@ -665,6 +673,15 @@ def main() -> None:
         site["tables"].update(tables)
         site["meta"] = {**site.get("meta", {}), "updated": datetime.date.today().isoformat(),
                         "protocol_version": lb["protocol_version"]}
+        fam, score = pick_ship(lb)
+        if fam:
+            a = lb["runs"][fam]["selected_alpha"]
+            lab = FAMILY_LABEL.get(fam, fam)
+            site["meta"]["ship"] = {
+                "label": f"Fine-tuned {lab} + WiSE {a:g}", "family": lab, "alpha": a,
+                "names": [f"Fine-tuned + WiSE {a}", f"{lab} + WiSE {a:g}", f"{lab} WiSE {a}", f"Fine-tuned {lab} + WiSE {a:g}"],
+                "note": f"protocol rule: best fine-tuned family by mean held-out Rank-1 at the fixed WiSE alpha {a:g} "
+                        f"(mean {score:.2f})"}
         for key, ds in (("alexandria_queries", "alexandria:all"), ("groot_queries", "groot:combined")):
             d = next((by_ds[ds] for by_ds in store.zero_shot.values() if ds in by_ds), None)
             site["meta"][key] = (head(d) or {}).get("num_queries") if d else None
