@@ -96,21 +96,35 @@ def retrieval_cost(encoder, device: str, gallery_sizes: list[int], k: int = 10) 
     def sync():
         torch.cuda.synchronize()
 
+    if hasattr(encoder, "_encode_text_batch"):
+        # what a search service runs per query: tokenize + text tower + L2 norm, without encode_texts'
+        # batching loop and progress bar (that overhead is not part of serving)
+        from shawaf_vlm.models.frame_encoders import l2_normalize_torch, to_numpy
+
+        def embed(q):
+            return to_numpy(l2_normalize_torch(encoder._encode_text_batch([q])))
+
+        text_path = "tokenize + text tower + L2 norm (serving path, no progress bar)"
+    else:
+        def embed(q):
+            return encoder.encode_texts([q], batch_size=1)
+
+        text_path = "encode_texts (batch 1)"
     for q in QUERIES[:3]:  # warm-up (tokenizer, kernels)
-        encoder.encode_texts([q], batch_size=1)
+        embed(q)
     sync()
     times = []
     for _ in range(5):
         for q in QUERIES:
             t = time.perf_counter()
-            encoder.encode_texts([q], batch_size=1)
+            embed(q)
             sync()
             times.append(1000.0 * (time.perf_counter() - t))
-    query = encoder.encode_texts([QUERIES[0]], batch_size=1)
+    query = embed(QUERIES[0])
     dim = int(np.asarray(query).shape[-1])
     out: dict = {
         "text_ms_per_query": {"median": round(float(np.median(times)), 3), "p95": round(float(np.percentile(times, 95)), 3),
-                              "n": len(times), "batch": 1, "backend": "PyTorch FP16 eager"},
+                              "n": len(times), "batch": 1, "backend": "PyTorch FP16 eager", "path": text_path},
         "embedding_dim": dim, "top_k": k, "search": {},
         "note": "exact search over random unit vectors of the model's embedding size; query = text + search",
     }
@@ -250,9 +264,9 @@ def main() -> None:
 
     def bench(path, prov, opts, key) -> bool:
         try:
-            sess = ort.InferenceSession(str(path), providers=[(prov, opts), "CPUExecutionProvider"])
-            if sess.get_providers()[0] != prov:  # ORT silently falls back to CPU when an EP fails to load
-                raise RuntimeError(f"{prov} not active ({sess.get_providers()})")
+            from shawaf_vlm.optim.ort_vision import strict_session
+
+            sess = strict_session(path, prov, opts)  # no silent CPU fallback for nodes the EP cannot run
             feed = {"images": xn}
             report["ms_per_frame"][key] = _time(lambda: sess.run(None, feed), batch, args.reps, lambda: None)
             return True
@@ -313,9 +327,15 @@ def main() -> None:
             qdq = work / "vision_int8_qdq.onnx"
             # CalibMaxIntermediateOutputs: merge min/max every few batches instead of keeping every
             # activation of every calibration batch in RAM (that got the process OOM-killed on Kaggle).
+            from shawaf_vlm.optim.ort_vision import TRT_QDQ_EXTRA, TRT_QDQ_OP_TYPES
+
             quantize_static(str(onnx_path), str(qdq), _Reader(), quant_format=QuantFormat.QDQ,
                             activation_type=QuantType.QInt8, weight_type=QuantType.QInt8, per_channel=True,
-                            extra_options={"CalibMaxIntermediateOutputs": 2})
+                            op_types_to_quantize=TRT_QDQ_OP_TYPES,
+                            extra_options={**TRT_QDQ_EXTRA, "CalibMaxIntermediateOutputs": 2})
+            from shawaf_vlm.optim.ort_vision import ENGINE_SPEC
+
+            report["int8_qdq"] = {"op_types": TRT_QDQ_OP_TYPES, **TRT_QDQ_EXTRA, "per_channel": True, "spec": ENGINE_SPEC}
             report["int8_onnx_mb"] = round(qdq.stat().st_size / 2**20, 1)
             report["int8_calibration"] = {"images": sum(len(b) for b in batches), "batch": args.calib_batch,
                                           "sources": [str(p) for p in args.calib]}

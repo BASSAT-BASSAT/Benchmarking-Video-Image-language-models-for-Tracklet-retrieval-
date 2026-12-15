@@ -12,6 +12,33 @@ from pathlib import Path
 
 PRECISIONS = ("trt_fp16", "trt_int8", "cuda_fp32")
 
+# INT8 QDQ settings TensorRT can build: symmetric scales (TensorRT rejects non-zero zero points), only the
+# matrix multiplications quantized (not LayerNorm or bias vectors), biases left in float.
+TRT_QDQ_OP_TYPES = ["MatMul", "Gemm", "Conv"]
+TRT_QDQ_EXTRA = {"ActivationSymmetric": True, "WeightSymmetric": True, "QuantizeBias": False}
+# Bump when the engine setup changes: notebook 8 re-runs accuracy files written under another spec.
+ENGINE_SPEC = "trt-strict-symqdq-v1"
+
+
+def strict_session(onnx_path: Path | str, provider: str, opts: dict):
+    """Session whose every node runs on ``provider``.
+
+    By default ONNX Runtime gives the nodes an execution provider cannot handle to the CPU and still reports
+    that provider first, so a "TensorRT" timing could be a TensorRT/CPU mix. For TensorRT, CPU fallback is
+    disabled: the session either runs fully on TensorRT or fails.
+    """
+
+    import onnxruntime as ort
+
+    so = ort.SessionOptions()
+    if provider == "TensorrtExecutionProvider":
+        # (the CUDA provider keeps a few shape ops on the CPU by design, so strict mode is TensorRT only)
+        so.add_session_config_entry("session.disable_cpu_ep_fallback", "1")
+    sess = ort.InferenceSession(str(onnx_path), sess_options=so, providers=[(provider, opts), "CPUExecutionProvider"])
+    if sess.get_providers()[0] != provider:
+        raise RuntimeError(f"{provider} not active: {sess.get_providers()}")
+    return sess
+
 
 def make_session(onnx_path: Path | str, precision: str, *, image_size: int, max_batch: int,
                  cache_dir: Path | str | None = None):
@@ -39,10 +66,7 @@ def make_session(onnx_path: Path | str, precision: str, *, image_size: int, max_
         if cache_dir is not None:
             Path(cache_dir).mkdir(parents=True, exist_ok=True)
             opts.update(trt_engine_cache_enable=True, trt_engine_cache_path=str(cache_dir))
-    sess = ort.InferenceSession(str(onnx_path), providers=[(provider, opts), "CPUExecutionProvider"])
-    if sess.get_providers()[0] != provider:  # ORT silently falls back to CPU when an EP fails to load
-        raise RuntimeError(f"{provider} not active: {sess.get_providers()}")
-    return sess
+    return strict_session(onnx_path, provider, opts)
 
 
 class OrtVision:
@@ -78,5 +102,6 @@ def attach(encoder, onnx_path: Path | str, precision: str, *, image_size: int = 
         "vision_backend": f"onnxruntime {ort.__version__} {sess.get_providers()[0]} ({precision})",
         "onnx": Path(onnx_path).name,
         "text_backend": "PyTorch FP16 (unchanged)",
+        "spec": ENGINE_SPEC,
         "note": "accuracy of the deployed engine; the same graph deploy_compress.py times",
     }

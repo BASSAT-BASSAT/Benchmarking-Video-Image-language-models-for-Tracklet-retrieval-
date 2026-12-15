@@ -155,6 +155,7 @@ here; set `FORCE = True` to re-time it.
 from huggingface_hub import HfApi, hf_hub_download
 
 from shawaf_vlm.finetune.families import family_info
+from shawaf_vlm.optim.ort_vision import ENGINE_SPEC
 from shawaf_vlm.protocol import shipped_alpha
 
 ALPHA = shipped_alpha()
@@ -177,7 +178,10 @@ for family, run_id in RUNS.items():
     out = run_dir / "compression" / "deploy_cost.json"
     if out.is_file() and not FORCE:
         old = json.loads(out.read_text(encoding="utf-8"))
-        complete = ("ort_trt_int8" in old.get("ms_per_frame", {}) and "retrieval" in old and not old.get("errors"))
+        text_path = ((old.get("retrieval") or {}).get("text_ms_per_query") or {}).get("path", "")
+        spec = (old.get("int8_qdq") or {}).get("spec")
+        complete = ("ort_trt_int8" in old.get("ms_per_frame", {}) and "serving path" in text_path
+                    and spec == ENGINE_SPEC and not old.get("errors"))  # older files: progress bar / old INT8 graph
         graphs = all((onnx_dir / GRAPH[p]).is_file() for p in ACCURACY)
         if complete and graphs:
             print(f"== {family}: already complete, skipped")
@@ -224,7 +228,14 @@ for family, f in FAM.items():
     for prec in ACCURACY:
         graph = f["onnx_dir"] / GRAPH[prec]
         out_dir = f["run_dir"] / "compression"
-        todo = [d for d in AVAILABLE if not eval_protocol.result_path(out_dir, d, ALPHA, "protocol", prec).is_file()]
+        def current(d):  # result exists and was made with today's engine setup
+            path = eval_protocol.result_path(out_dir, d, ALPHA, "protocol", prec)
+            if not path.is_file():
+                return False
+            ort_info = (json.loads(path.read_text(encoding="utf-8")).get("compression") or {}).get("ort") or {}
+            return ort_info.get("spec") == ENGINE_SPEC
+
+        todo = [d for d in AVAILABLE if not current(d)]
         if not todo:
             print(f"{family} {prec}: done")
             continue
@@ -234,7 +245,7 @@ for family, f in FAM.items():
         jobs.append((f"{family}/{prec}", ["scripts/eval_protocol.py", "--model", f["info"].ft_registry_key,
                                           "--alpha", ALPHA, "--variant", prec, "--ort-vision", graph,
                                           "--ort-precision", prec, "--ort-cache", WORK / f"_trt_cache_{family}_{prec}",
-                                          "--out", out_dir, "--datasets", *todo, "--download",
+                                          "--out", out_dir, "--datasets", *todo, "--download", "--rerun",
                                           "--run-id", f["run_id"]]))
 
 
