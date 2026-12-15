@@ -71,6 +71,90 @@ def calibration_batches(calib: list[Path], preprocess, n: int, batch: int):
     return [arr[i:i + batch] for i in range(0, len(arr), batch)]
 
 
+QUERIES = (
+    "a man in a black jacket and blue jeans walking to the left",
+    "a woman with long hair wearing a red dress and carrying a white bag",
+    "a person in a grey hoodie riding a bicycle",
+    "a young man with a backpack talking on the phone",
+    "an older woman in a beige coat pushing a stroller across the street",
+    "a man in a white shirt and dark trousers standing near the door",
+    "a child in a yellow t-shirt running",
+    "a person wearing a blue cap and green shorts sitting on a bench",
+)
+
+
+def retrieval_cost(encoder, device: str, gallery_sizes: list[int], k: int = 10) -> dict:
+    """Query-side cost at batch 1: text encoder (tokenize + forward) and exact top-k over a gallery.
+
+    Search cost depends only on the embedding size, not on the weights, so random unit vectors stand in
+    for the gallery. GPU = FP16 matmul + topk (gallery resident in VRAM); CPU = FP32 NumPy matmul +
+    argpartition. No ANN index: this is the exact search the protocol uses.
+    """
+
+    import torch
+
+    def sync():
+        torch.cuda.synchronize()
+
+    for q in QUERIES[:3]:  # warm-up (tokenizer, kernels)
+        encoder.encode_texts([q], batch_size=1)
+    sync()
+    times = []
+    for _ in range(5):
+        for q in QUERIES:
+            t = time.perf_counter()
+            encoder.encode_texts([q], batch_size=1)
+            sync()
+            times.append(1000.0 * (time.perf_counter() - t))
+    query = encoder.encode_texts([QUERIES[0]], batch_size=1)
+    dim = int(np.asarray(query).shape[-1])
+    out: dict = {
+        "text_ms_per_query": {"median": round(float(np.median(times)), 3), "p95": round(float(np.percentile(times, 95)), 3),
+                              "n": len(times), "batch": 1, "backend": "PyTorch FP16 eager"},
+        "embedding_dim": dim, "top_k": k, "search": {},
+        "note": "exact search over random unit vectors of the model's embedding size; query = text + search",
+    }
+    rng = np.random.default_rng(0)
+    q_gpu = torch.nn.functional.normalize(torch.randn(1, dim, device=device), dim=-1).half()
+    q_cpu = q_gpu.float().cpu().numpy()
+    for n in gallery_sizes:
+        row: dict = {}
+        try:
+            gal = torch.nn.functional.normalize(torch.randn(n, dim, device=device, dtype=torch.float16), dim=-1)
+            for _ in range(3):
+                torch.topk(q_gpu @ gal.T, k)
+            sync()
+            ts = []
+            for _ in range(50):
+                t = time.perf_counter()
+                torch.topk(q_gpu @ gal.T, k)
+                sync()
+                ts.append(1000.0 * (time.perf_counter() - t))
+            row["gpu_fp16_ms"] = round(float(np.median(ts)), 4)
+            row["gpu_mb"] = round(gal.numel() * 2 / 2**20, 1)
+            del gal
+            torch.cuda.empty_cache()
+        except Exception as exc:
+            row["gpu_error"] = f"{type(exc).__name__}: {str(exc)[:200]}"
+        try:
+            gal = rng.standard_normal((n, dim), dtype=np.float32)
+            gal /= np.linalg.norm(gal, axis=1, keepdims=True)
+            ts = []
+            for _ in range(10 if n >= 1_000_000 else 30):
+                t = time.perf_counter()
+                s = gal @ q_cpu[0]
+                np.argpartition(-s, k)[:k]
+                ts.append(1000.0 * (time.perf_counter() - t))
+            row["cpu_fp32_ms"] = round(float(np.median(ts)), 4)
+            del gal
+        except Exception as exc:
+            row["cpu_error"] = f"{type(exc).__name__}: {str(exc)[:200]}"
+        if "gpu_fp16_ms" in row:
+            row["query_total_gpu_ms"] = round(out["text_ms_per_query"]["median"] + row["gpu_fp16_ms"], 3)
+        out["search"][str(n)] = row
+    return out
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--model", required=True)
@@ -79,6 +163,9 @@ def main() -> None:
     parser.add_argument("--batch", type=int, default=32)
     parser.add_argument("--reps", type=int, default=20)
     parser.add_argument("--calib", nargs="*", type=Path, default=[], help="val jsonl(s) for INT8 calibration")
+    parser.add_argument("--retrieval", action=argparse.BooleanOptionalAction, default=True,
+                        help="also time the query side: text encoder + exact top-k search")
+    parser.add_argument("--gallery-sizes", type=int, nargs="+", default=[1_000, 10_000, 100_000, 1_000_000])
     parser.add_argument("--calib-images", type=int, default=128)
     parser.add_argument("--calib-batch", type=int, default=8, help="calibration batch (host RAM), not the timing batch")
     parser.add_argument("--device", default="cuda")
@@ -195,6 +282,13 @@ def main() -> None:
                 report["ms_per_frame"]["torch_fp16_compile"] = _time(lambda: compiled(x), batch, args.reps, sync)
         except Exception as exc:
             report["errors"]["torch_compile"] = f"{type(exc).__name__}: {str(exc)[:300]}"
+        save()
+
+    if args.retrieval and args.device.startswith("cuda"):
+        try:
+            report["retrieval"] = retrieval_cost(encoder, args.device, args.gallery_sizes)
+        except Exception as exc:
+            report["errors"]["retrieval"] = f"{type(exc).__name__}: {str(exc)[:300]}"
         save()
 
     # TensorRT INT8 last: the calibration pass is the step that needs the most host RAM.

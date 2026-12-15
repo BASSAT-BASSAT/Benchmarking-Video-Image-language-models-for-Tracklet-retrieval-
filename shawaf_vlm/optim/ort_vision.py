@@ -1,0 +1,82 @@
+"""Run a registry encoder's vision tower through ONNX Runtime (TensorRT EP) instead of PyTorch.
+
+Used by ``scripts/eval_protocol.py --ort-vision`` so the accuracy of a deployed engine (TensorRT FP16, or
+TensorRT INT8 from the QDQ graph ``scripts/deploy_compress.py`` times) is measured under the frozen
+protocol: same frames, letterbox, pooling and metrics; only the image forward pass changes. The text
+tower stays in PyTorch FP16.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+PRECISIONS = ("trt_fp16", "trt_int8", "cuda_fp32")
+
+
+def make_session(onnx_path: Path | str, precision: str, *, image_size: int, max_batch: int,
+                 cache_dir: Path | str | None = None):
+    """ONNX Runtime session on the requested provider. Raises if ORT fell back to another provider."""
+
+    import onnxruntime as ort
+
+    if precision not in PRECISIONS:
+        raise ValueError(f"precision must be one of {PRECISIONS}, got {precision!r}")
+    if hasattr(ort, "preload_dlls"):
+        ort.preload_dlls()
+    if precision == "cuda_fp32":
+        provider, opts = "CUDAExecutionProvider", {}
+    else:
+        shape = f"3x{image_size}x{image_size}"
+        provider = "TensorrtExecutionProvider"
+        opts = {
+            "trt_fp16_enable": True,
+            "trt_int8_enable": precision == "trt_int8",
+            # one engine for every batch the evaluation sends (it is chunked to <= max_batch)
+            "trt_profile_min_shapes": f"images:1x{shape}",
+            "trt_profile_opt_shapes": f"images:{max_batch}x{shape}",
+            "trt_profile_max_shapes": f"images:{max_batch}x{shape}",
+        }
+        if cache_dir is not None:
+            Path(cache_dir).mkdir(parents=True, exist_ok=True)
+            opts.update(trt_engine_cache_enable=True, trt_engine_cache_path=str(cache_dir))
+    sess = ort.InferenceSession(str(onnx_path), providers=[(provider, opts), "CPUExecutionProvider"])
+    if sess.get_providers()[0] != provider:  # ORT silently falls back to CPU when an EP fails to load
+        raise RuntimeError(f"{provider} not active: {sess.get_providers()}")
+    return sess
+
+
+class OrtVision:
+    """Callable with the signature of open_clip ``model.encode_image``: NCHW tensor in, features out."""
+
+    def __init__(self, session, *, max_batch: int, device: str) -> None:
+        self.session = session
+        self.max_batch = max_batch
+        self.device = device
+        self.input_name = session.get_inputs()[0].name
+
+    def __call__(self, images, normalize: bool = False):
+        import numpy as np
+        import torch
+
+        x = images.detach().float().cpu().numpy()
+        outs = [self.session.run(None, {self.input_name: np.ascontiguousarray(x[i:i + self.max_batch])})[0]
+                for i in range(0, len(x), self.max_batch)]
+        feats = torch.from_numpy(np.concatenate(outs, axis=0)).to(self.device)
+        return torch.nn.functional.normalize(feats, dim=-1) if normalize else feats
+
+
+def attach(encoder, onnx_path: Path | str, precision: str, *, image_size: int = 224, max_batch: int = 32,
+           cache_dir: Path | str | None = None) -> dict:
+    """Replace ``encoder.model.encode_image`` with the ORT session. Returns provenance for the result file."""
+
+    sess = make_session(onnx_path, precision, image_size=image_size, max_batch=max_batch, cache_dir=cache_dir)
+    encoder.model.encode_image = OrtVision(sess, max_batch=max_batch, device=encoder.device)
+    encoder._compile_pending = False  # never fall back to a compiled PyTorch tower
+    import onnxruntime as ort
+
+    return {
+        "vision_backend": f"onnxruntime {ort.__version__} {sess.get_providers()[0]} ({precision})",
+        "onnx": Path(onnx_path).name,
+        "text_backend": "PyTorch FP16 (unchanged)",
+        "note": "accuracy of the deployed engine; the same graph deploy_compress.py times",
+    }

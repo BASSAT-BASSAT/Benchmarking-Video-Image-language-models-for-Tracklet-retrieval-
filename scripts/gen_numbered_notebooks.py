@@ -109,10 +109,11 @@ def main() -> None:
                 "dataset against the same PE-B with plain frame averaging. Needs only the PE-B model on Hugging "
                 "Face (already there), so it can run any time. One session.")),
         ("8_deploy_cost.ipynb", gen_deploy_cost_notebook.build(),
-         banner(8, "deploy cost of the fine-tuned models", "Speed only, no training or accuracy. Downloads "
-                "PE-B, MobileCLIP2-B and SigLIP2-B/16 from Hugging Face and times each on PyTorch, ONNX Runtime "
-                "and TensorRT (FP16 and INT8). Replaces each run's `compression/deploy_cost.json`. About 30 min; "
-                "one GPU is enough.")),
+         banner(8, "deployment cost of the fine-tuned models", "No training. Downloads PE-B, MobileCLIP2-B and "
+                "SigLIP2-B/16 from Hugging Face, times ingestion (PyTorch, ONNX Runtime, TensorRT FP16/INT8) and "
+                "retrieval (text encoder + top-k search over 1k to 1M vectors), then evaluates the TensorRT FP16 "
+                "and INT8 engines on every dataset, so deployed speed and accuracy come from the same engine. "
+                "About 1.5 h. If Kaggle stops it, Run All again: finished parts are skipped.")),
     ]
     (OUT_DIR / "done").mkdir(parents=True, exist_ok=True)
     for name, cells, head in plan:

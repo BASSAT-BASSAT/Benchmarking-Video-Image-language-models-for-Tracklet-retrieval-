@@ -99,6 +99,10 @@ def apply_compression(encoder, args) -> dict:
         quantize_ptq(visual, loader(), precision="int8")
         info["int8"] = ("ModelOpt INT8 fake-quant of the vision tower (text FP16), calibrated on fine-tune val "
                         "crops; accuracy only, its timing is NOT deploy speed")
+    if args.ort_vision:
+        from shawaf_vlm.optim.ort_vision import attach
+
+        info["ort"] = attach(encoder, args.ort_vision, args.ort_precision, cache_dir=args.ort_cache)
     return info
 
 
@@ -359,6 +363,10 @@ def main() -> None:
     parser.add_argument("--drop-text", type=int, nargs="*", default=[], help="text blocks to drop (open_clip)")
     parser.add_argument("--int8-fakequant", type=Path, nargs="*", default=[],
                         help="val jsonl(s) for calibration; enables INT8 fake-quant (accuracy only)")
+    parser.add_argument("--ort-vision", type=Path, default=None,
+                        help="ONNX vision graph to run through ONNX Runtime instead of PyTorch (deployed-engine accuracy)")
+    parser.add_argument("--ort-precision", default="trt_int8", choices=("trt_fp16", "trt_int8", "cuda_fp32"))
+    parser.add_argument("--ort-cache", type=Path, default=None, help="TensorRT engine cache directory")
     args = parser.parse_args()
 
     proto = protocol.load_protocol()
