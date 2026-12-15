@@ -21,6 +21,9 @@
   },
   "onnx_int4_qat": {
    "alexandria_all": 80.62
+  },
+  "onnx_fp32": {
+   "alexandria_all": 82.17
   }
  },
  "exports": {

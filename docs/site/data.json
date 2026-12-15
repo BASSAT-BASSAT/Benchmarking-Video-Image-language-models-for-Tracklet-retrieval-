@@ -5346,6 +5346,18 @@
      -1.55
     ],
     [
+     "FP32 file",
+     "ONNX Runtime",
+     82.17,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     0.0
+    ],
+    [
      "INT8 PTQ file",
      "ONNX Runtime",
      82.95,

@@ -71,7 +71,7 @@ QAT_ARGS = ["--epochs", "2", "--batch-size", "64", "--lr", "1e-5", "--kd-weight"
 # deployable files: tag -> (format, QAT format whose state to export or None for PTQ)
 EXPORTS = {{"fp32": ("fp32", None), "int8_ptq": ("int8_sq", None), "int4_ptq": ("int4", None),
            "int8_qat": ("int8_sq", "int8_sq"), "int4_qat": ("int4", "int4")}}
-ONNX_ACCURACY = ["int8_ptq", "int4_ptq", "int8_qat", "int4_qat"]   # exported files scored on every dataset
+ONNX_ACCURACY = ["fp32", "int8_ptq", "int4_ptq", "int8_qat", "int4_qat"]   # exported files scored on every dataset
 UPLOAD_TO_HUB = True   # QAT states + exported ONNX -> <you>/<model repo>/quantized/ (needs a write HF_TOKEN)
 FORCE = False          # True: redo every step even if its result is on kaggle-results
 '''),

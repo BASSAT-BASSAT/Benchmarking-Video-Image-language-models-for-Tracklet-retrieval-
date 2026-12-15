@@ -29,6 +29,7 @@ VARIANTS = [
     ("ptq_w4a8_awq", "W4A8 PTQ, AWQ (FP8 activations)", "fake-quant"),
     ("qat_int8_sq", "INT8 QAT", "fake-quant"),
     ("qat_int4", "INT4 QAT", "fake-quant"),
+    ("onnx_fp32", "FP32 file", "ONNX Runtime"),
     ("onnx_int8_ptq", "INT8 PTQ file", "ONNX Runtime"),
     ("onnx_int4_ptq", "INT4 PTQ file", "ONNX Runtime"),
     ("onnx_int8_qat", "INT8 QAT file", "ONNX Runtime"),
