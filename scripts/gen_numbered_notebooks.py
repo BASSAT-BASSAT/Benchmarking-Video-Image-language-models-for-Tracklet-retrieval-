@@ -11,6 +11,7 @@ Each file is fully configured; the only thing to do on Kaggle is upload and Run 
     6_finish_mobileclip2_b.ipynb      INT8 / ONNX for the finished MobileCLIP2-B run (model from the Hub)
     7_temporal_head_pe_b16.ipynb      temporal head on frozen PE-B (TVPReid) vs mean pooling
     8_deploy_cost.ipynb               deploy speed (PyTorch, ONNX Runtime, TensorRT) of every fine-tuned model
+    9_quant_pe_b16.ipynb              PE-B quantization: PTQ vs QAT, real INT8 / INT4 ONNX files
 
 They are built from the same generators as the notebooks in notebooks/, so they never drift:
 
@@ -28,6 +29,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import gen_analysis_notebook  # noqa: E402
 import gen_deploy_cost_notebook  # noqa: E402
 import gen_finetune_families_notebook  # noqa: E402
+import gen_quant_notebook  # noqa: E402
 import gen_temporal_notebook  # noqa: E402
 import gen_zero_shot_all_notebook  # noqa: E402
 from notebook_common import md, write_notebook  # noqa: E402
@@ -115,6 +117,12 @@ def main() -> None:
                 "retrieval (text encoder + top-k search over 1k to 1M vectors), then evaluates the TensorRT FP16 "
                 "and INT8 engines on every dataset, so deployed speed and accuracy come from the same engine. "
                 "About 1.5 h. If Kaggle stops it, Run All again: finished parts are skipped.")),
+        ("9_quant_pe_b16.ipynb", gen_quant_notebook.build(),
+         banner(9, "PE-B quantization: PTQ vs QAT, real INT8 / INT4 files", "No new fine-tune. Downloads the "
+                "shipped PE-B from Hugging Face, scores ModelOpt PTQ (INT8, INT4, INT4 AWQ, W4A8) on every dataset, "
+                "runs QAT (INT4 and INT8, one per GPU, about 30 min), exports real INT8 / INT4 ONNX files (size, "
+                "ONNX Runtime GPU / CPU speed) and scores those files too. About 4 to 5 h; attach Alexandria. If "
+                "Kaggle stops it, Run All again: finished parts are skipped.")),
     ]
     (OUT_DIR / "done").mkdir(parents=True, exist_ok=True)
     for name, cells, head in plan:

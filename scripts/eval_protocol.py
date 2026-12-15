@@ -79,10 +79,16 @@ def apply_compression(encoder, args) -> dict:
         for tower, idx in (("vision", args.drop_vision), ("text", args.drop_text)):
             if idx:
                 info[f"dropped_{tower}_blocks"] = drop_blocks(encoder.model, tower, idx)
-    if args.int8_fakequant:
+    if args.quant_state:
+        from shawaf_vlm.optim.quantize import restore_quant_state
+
+        meta = restore_quant_state(encoder.model.visual, args.quant_state)
+        info["quant"] = {**meta, "source": str(args.quant_state),
+                         "note": "ModelOpt fake-quant vision tower restored from a QAT state (text FP16); accuracy only"}
+    elif args.int8_fakequant:
         import torch
 
-        from shawaf_vlm.optim.quantize import quantize_ptq
+        from shawaf_vlm.optim.quantize import quantize_vision
 
         sys.path.insert(0, str(ROOT / "scripts"))
         from deploy_compress import calibration_batches
@@ -91,14 +97,12 @@ def apply_compression(encoder, args) -> dict:
         device = next(encoder.model.parameters()).device
         visual = encoder.model.visual
         dtype = next(visual.parameters()).dtype
-
-        def loader():
-            for b in batches:
-                yield torch.from_numpy(b).to(device=device, dtype=dtype)
-
-        quantize_ptq(visual, loader(), precision="int8")
-        info["int8"] = ("ModelOpt INT8 fake-quant of the vision tower (text FP16), calibrated on fine-tune val "
-                        "crops; accuracy only, its timing is NOT deploy speed")
+        tensors = [torch.from_numpy(b).to(device=device, dtype=dtype) for b in batches]
+        summary = quantize_vision(visual, args.quant_format, tensors)
+        info["quant"] = {**summary, "source": "ptq", "calibration_images": int(sum(len(b) for b in batches))}
+        if args.quant_format == "int8_sq":
+            info["int8"] = ("ModelOpt INT8 fake-quant of the vision tower (text FP16), calibrated on fine-tune val "
+                            "crops; accuracy only, its timing is NOT deploy speed")
     if args.ort_vision:
         from shawaf_vlm.optim.ort_vision import attach
 
@@ -362,7 +366,12 @@ def main() -> None:
     parser.add_argument("--drop-vision", type=int, nargs="*", default=[], help="vision blocks to drop (open_clip)")
     parser.add_argument("--drop-text", type=int, nargs="*", default=[], help="text blocks to drop (open_clip)")
     parser.add_argument("--int8-fakequant", type=Path, nargs="*", default=[],
-                        help="val jsonl(s) for calibration; enables INT8 fake-quant (accuracy only)")
+                        help="val jsonl(s) for calibration; enables ModelOpt fake-quant PTQ (accuracy only)")
+    parser.add_argument("--quant-format", default="int8_sq",
+                        choices=("int8_sq", "int4", "int4_awq", "w4a8_awq"),
+                        help="ModelOpt format for --int8-fakequant (default int8_sq, the original int8fq setting)")
+    parser.add_argument("--quant-state", type=Path, default=None,
+                        help="restore a quantized vision tower saved by scripts/qat_vision.py (QAT result)")
     parser.add_argument("--ort-vision", type=Path, default=None,
                         help="ONNX vision graph to run through ONNX Runtime instead of PyTorch (deployed-engine accuracy)")
     parser.add_argument("--ort-precision", default="trt_int8", choices=("trt_fp16", "trt_int8", "cuda_fp32", "cpu_fp32"))

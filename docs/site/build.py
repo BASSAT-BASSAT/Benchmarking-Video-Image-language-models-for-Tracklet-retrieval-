@@ -367,6 +367,32 @@ def t_retrieval_ft():
                   "Query total, 1M (GPU)"], body)
 
 
+def quant_tag(name):
+    return '<span class="tag todo">Provisional</span> ' if tmeta(name, "provisional") else kaggle_tag()
+
+
+def t_quant_acc():
+    body = []
+    for r in rows("quant_acc"):
+        body.append(tr([th_row(at(r, 0), at(r, 1)), *[num(at(r, i)) for i in range(2, 9)], num(at(r, 9))],
+                       "soft" if at(r, 1) == "fake-quant" and str(at(r, 0)).startswith(("INT4 PTQ, AWQ", "W4A8")) else ""))
+    return table(f"{quant_tag('quant_acc')}PE-B after quantization: Rank-1 per dataset." + note("quant_acc"),
+                 ["Variant", "Alexandria", "GroOT", "RSTPReid", "ICFG", "PRID", "iLIDS", "Duke", "Mean change"], body)
+
+
+def t_quant_files():
+    body = [tr([th_row(at(r, 0)), num(at(r, 1), 1), num(at(r, 2), 1), num(at(r, 3), 4), num(at(r, 4)), num(at(r, 5), 1)])
+            for r in rows("quant_files")]
+    return table(f"{quant_tag('quant_files')}The deployable files: size, agreement and ONNX Runtime speed." + note("quant_files"),
+                 ["File", "MB", "x smaller than FP32", "Min cosine vs PyTorch", "GPU ms / frame", "CPU ms / frame"], body)
+
+
+def t_quant_qat():
+    body = [tr([th_row(at(r, 0)), num(at(r, 1)), num(at(r, 2)), num(at(r, 3)), num(at(r, 4), 1)]) for r in rows("quant_qat")]
+    return table(f"{quant_tag('quant_qat')}QAT training: does it win back what PTQ lost?" + note("quant_qat"),
+                 ["Format", "FP teacher", "PTQ start", "Best QAT", "Minutes"], body)
+
+
 def t_prune():
     body = [tr([th_row(at(r, 0)), txt(at(r, 1), "w"), num(at(r, 2)), num(at(r, 3)), txt(at(r, 4))]) for r in rows("prune")]
     return table("Depth pruning after the fine-tune, then distillation back from the unpruned model. Held-out Rank-1." + note("prune"),
@@ -1328,6 +1354,7 @@ def parts():
         "T_QUANT": t_quant(), "T_PRUNE": t_prune(),
         "T_ENGINES_EXPLAIN": t_engines_explain(), "T_ENGINES_SPEED": t_engines_speed(),
         "T_RETRIEVAL_FT": t_retrieval_ft(),
+        "T_QUANT_ACC": t_quant_acc(), "T_QUANT_FILES": t_quant_files(), "T_QUANT_QAT": t_quant_qat(),
         "WISE_PANELS": wise_panels(), "SVG_AUDIT": svg_audit(), "SVG_CHANGES": svg_changes(),
         "SVG_SCAN_V": svg_scan("scan_vision", "cut_vision", "Vision", 1),
         "SVG_SCAN_T": svg_scan("scan_text", "cut_text6", "Text", 3),

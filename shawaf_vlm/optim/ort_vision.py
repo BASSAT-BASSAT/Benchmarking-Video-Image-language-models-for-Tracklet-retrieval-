@@ -69,7 +69,16 @@ def make_session(onnx_path: Path | str, precision: str, *, image_size: int, max_
             Path(cache_dir).mkdir(parents=True, exist_ok=True)
             opts.update(trt_engine_cache_enable=True, trt_engine_cache_path=str(cache_dir))
     try:
-        return strict_session(onnx_path, provider, opts), None
+        sess = strict_session(onnx_path, provider, opts)
+        if provider == "CUDAExecutionProvider":
+            # a kernel that fails on the first real batch (e.g. a cuDNN mismatch) makes ONNX Runtime re-create
+            # the whole session on the CPU without raising: run one batch now and check again
+            import numpy as np
+
+            sess.run(None, {sess.get_inputs()[0].name: np.zeros((1, 3, image_size, image_size), np.float32)})
+            if sess.get_providers()[0] != provider:
+                raise RuntimeError(f"CUDA provider dropped after the first run: {sess.get_providers()}")
+        return sess, None
     except Exception as exc:  # some nodes are not TensorRT-capable: run anyway, flagged in the result file
         if provider != "TensorrtExecutionProvider":
             raise

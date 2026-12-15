@@ -5282,6 +5282,167 @@
    "version": "0.1.24",
    "analysis_time": "about 5 to 8 h, plus about 1 h",
    "rows": []
+  },
+  "quant_acc": {
+   "columns": [
+    "variant",
+    "runs as",
+    "Alexandria",
+    "GroOT",
+    "RSTPReid",
+    "ICFG",
+    "PRID",
+    "iLIDS",
+    "Duke",
+    "mean change vs FP16"
+   ],
+   "rows": [
+    [
+     "FP16 (shipped)",
+     "PyTorch",
+     82.17,
+     29.94,
+     52.35,
+     34.61,
+     56.34,
+     39.33,
+     37.65,
+     null
+    ],
+    [
+     "INT8 PTQ (SmoothQuant)",
+     "fake-quant",
+     81.4,
+     31.69,
+     52.15,
+     34.75,
+     57.04,
+     39.33,
+     37.81,
+     0.25
+    ],
+    [
+     "INT4 PTQ (weights)",
+     "fake-quant",
+     79.84,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     -2.33
+    ],
+    [
+     "INT4 QAT",
+     "fake-quant",
+     80.62,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     -1.55
+    ],
+    [
+     "INT8 PTQ file",
+     "ONNX Runtime",
+     82.95,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     0.78
+    ],
+    [
+     "INT4 PTQ file",
+     "ONNX Runtime",
+     79.84,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     -2.33
+    ],
+    [
+     "INT4 QAT file",
+     "ONNX Runtime",
+     80.62,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     -1.55
+    ]
+   ],
+   "provisional": true,
+   "note": "Tracklet Rank-1, frozen protocol, vision tower quantized (text FP16). PROVISIONAL: local smoke run on the RTX 5070 laptop, Alexandria only, QAT cut to 60 steps; the Kaggle notebook 9 numbers replace these. FP16 and INT8 PTQ rows: Kaggle T4, every dataset (INT8 PTQ = the earlier int8fq run, same SmoothQuant config); the other rows: local smoke run"
+  },
+  "quant_files": {
+   "columns": [
+    "file",
+    "MB",
+    "x smaller than FP32",
+    "min cosine vs PyTorch",
+    "ORT GPU ms/frame",
+    "ORT CPU ms/frame"
+   ],
+   "rows": [
+    [
+     "FP32 reference",
+     359.95,
+     1.0,
+     1.0,
+     4.57,
+     45.6
+    ],
+    [
+     "INT8 PTQ",
+     93.52,
+     3.8,
+     0.998937,
+     5.13,
+     44.4
+    ],
+    [
+     "INT4 PTQ",
+     52.97,
+     6.8,
+     0.999912,
+     4.5,
+     43.2
+    ],
+    [
+     "INT4 QAT",
+     52.97,
+     6.8,
+     1.0,
+     3.62,
+     44.4
+    ]
+   ],
+   "provisional": true,
+   "note": "Vision tower ONNX files, batch 32, 224 px. PROVISIONAL: local smoke run on the RTX 5070 laptop, Alexandria only, QAT cut to 60 steps; the Kaggle notebook 9 numbers replace these. GPU = RTX 5070 laptop (ONNX Runtime 1.23 CUDA 12). CPU timings depend on the core count, so compare rows, not machines."
+  },
+  "quant_qat": {
+   "rows": [
+    [
+     "int4",
+     53.824,
+     47.186,
+     52.092,
+     1.4
+    ]
+   ],
+   "provisional": true,
+   "note": "RSTPReid val Rank-1 (model selection set, not a test set): FP teacher, PTQ start, best QAT."
   }
  }
 }

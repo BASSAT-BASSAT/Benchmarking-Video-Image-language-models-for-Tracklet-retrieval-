@@ -1,0 +1,100 @@
+{
+ "source": "local smoke 2026-12-15, RTX 5070 laptop, ModelOpt 0.49, Alexandria only, QAT 60 steps (batch 32)",
+ "rank1": {
+  "": {
+   "alexandria_all": 82.17
+  },
+  "ptq_int8_sq": {
+   "alexandria_all": 83.72
+  },
+  "ptq_int4": {
+   "alexandria_all": 79.84
+  },
+  "qat_int4": {
+   "alexandria_all": 80.62
+  },
+  "onnx_int8_ptq": {
+   "alexandria_all": 82.95
+  },
+  "onnx_int4_ptq": {
+   "alexandria_all": 79.84
+  },
+  "onnx_int4_qat": {
+   "alexandria_all": 80.62
+  }
+ },
+ "exports": {
+  "fp32": {
+   "onnx_mb": 359.95,
+   "min_cosine_vs_torch_cpu": 1.0,
+   "bench": {
+    "ort_cuda": {
+     "ms_per_frame": 4.57
+    },
+    "ort_cpu": {
+     "ms_per_frame": 45.6
+    }
+   }
+  },
+  "int8_ptq": {
+   "onnx_mb": 93.52,
+   "min_cosine_vs_torch_cpu": 0.998937,
+   "bench": {
+    "ort_cuda": {
+     "ms_per_frame": 5.13
+    },
+    "ort_cpu": {
+     "ms_per_frame": 44.4
+    }
+   }
+  },
+  "int4_ptq": {
+   "onnx_mb": 52.97,
+   "min_cosine_vs_torch_cpu": 0.999912,
+   "bench": {
+    "ort_cuda": {
+     "ms_per_frame": 4.5
+    },
+    "ort_cpu": {
+     "ms_per_frame": 43.2
+    }
+   }
+  },
+  "int4_qat": {
+   "onnx_mb": 52.97,
+   "min_cosine_vs_torch_cpu": 1.0,
+   "bench": {
+    "ort_cuda": {
+     "ms_per_frame": 3.62
+    },
+    "ort_cpu": {
+     "ms_per_frame": 44.4
+    }
+   }
+  }
+ },
+ "qat": {
+  "int4": {
+   "teacher_val": {
+    "val_r1": 53.824,
+    "val_r5": 73.737,
+    "val_map": 44.015,
+    "val_queries": 693.0,
+    "val_gallery": 500.0
+   },
+   "history": [
+    {
+     "epoch": -1,
+     "stage": "ptq",
+     "val_r1": 47.186,
+     "val_r5": 69.697,
+     "val_map": 38.866,
+     "val_queries": 693.0,
+     "val_gallery": 500.0
+    }
+   ],
+   "best_val_r1": 52.092,
+   "seconds": 85.7
+  }
+ }
+}

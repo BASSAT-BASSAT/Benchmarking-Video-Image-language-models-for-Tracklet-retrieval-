@@ -15,6 +15,7 @@
 | 6 | [`run/done/6_finish_mobileclip2_b.ipynb`](run/done/6_finish_mobileclip2_b.ipynb) (done) | INT8 and ONNX for the finished MobileCLIP2-B run | Any time |
 | 7 | [`run/done/7_temporal_head_pe_b16.ipynb`](run/done/7_temporal_head_pe_b16.ipynb) (done) | Temporal head on frozen PE-B (TVPReid), compared with plain frame averaging | Any time, one session |
 | 8 | [`run/done/8_deploy_cost.ipynb`](run/done/8_deploy_cost.ipynb) (done) | Ingestion speed (PyTorch, ONNX Runtime) and retrieval speed (text encoder + top-k search, 1k to 1M gallery) for every fine-tuned model. TensorRT results were dropped | Any time, about 1.5 h; attach Alexandria |
+| 9 | [`run/9_quant_pe_b16.ipynb`](run/9_quant_pe_b16.ipynb) | PE-B quantization: ModelOpt PTQ (INT8, INT4, INT4 AWQ, W4A8) vs QAT (INT4, INT8), real INT8 / INT4 ONNX files with size and ONNX Runtime speed, and the accuracy of those files | Any time, about 4 to 5 h; attach Alexandria |
 
 Kaggle settings for each: GPU T4 x2, Internet on, secrets `HF_TOKEN` and `GITHUB_TOKEN`, private Alexandria dataset
 attached. The quickest way is to open a Kaggle notebook that already has these settings and use

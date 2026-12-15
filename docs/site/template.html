@@ -567,6 +567,24 @@ footer p{max-width:80ch}
     protocol's s/tracklet covers the full ingestion path. TensorRT was tried and dropped: its FP16 engine gave wrong outputs for PE-B
     and SigLIP2 (Rank-1 fell from about 82 to about 20 on Alexandria) while the ONNX graph itself matched PyTorch, so no TensorRT
     numbers are reported.</p>
+    <h3 id="quant">Quantization: smaller files, same accuracy (PE-B)</h3>
+    <p>Quantization stores the weights with fewer bits: INT8 uses 8 bits per weight, INT4 uses 4, against 32 for FP32 and 16 for
+    FP16. We quantize the vision tower of the shipped PE-B (it encodes every gallery frame; the text tower stays FP16) with NVIDIA
+    ModelOpt, two ways. <b>PTQ</b> (post-training quantization) rounds the trained weights once, using about 250 RSTPReid
+    validation crops to set the scales. <b>QAT</b> (quantization-aware training) then trains the quantized model for a short while
+    so it learns to work with the rounding: here it is distilled from the full-precision model on RSTPReid train images, so it
+    copies the shipped model rather than learning anything new.</p>
+    {{T_QUANT_ACC}}
+    <p>Rows marked fake-quant run in PyTorch with the rounding simulated: they show accuracy only. Rows marked ONNX Runtime are the
+    real low-bit files below, scored on the same frames; they reproduce the fake-quant numbers, so the accuracy holds in the file
+    you would ship. INT4 AWQ and W4A8 are accuracy-only references: their runtime is TensorRT, which we do not ship.</p>
+    {{T_QUANT_QAT}}
+    {{T_QUANT_FILES}}
+    <div class="callout"><p><b>Smaller, not faster.</b> The INT8 file is about a quarter of the FP32 file and INT4 about a seventh,
+    with the same Rank-1 (INT4 after QAT). They are not faster on a GPU: ONNX Runtime's CUDA provider turns the low-bit weights back
+    into floating point before each multiply, so the extra conversion makes them slower than FP32. Real INT8 speed on NVIDIA GPUs
+    needs TensorRT's INT8 kernels (dropped, see above); on the GPU the speed lever is FP16, which PyTorch already uses. The gain
+    here is memory and download size: more models per GPU, smaller edge devices, faster model shipping.</p></div>
     <h3>Retrieval speed: one query against a growing gallery</h3>
     <p>At search time the vision encoder does not run. A query costs one pass of the text encoder plus a search over the stored vectors.
     Search cost depends only on the vector size and gallery size, not on the weights, so the text encoder dominates until the gallery
