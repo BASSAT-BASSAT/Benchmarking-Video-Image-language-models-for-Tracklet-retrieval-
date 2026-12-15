@@ -55,6 +55,35 @@ def banner(step: int, title: str, text: str) -> dict:
     return md(f"# Step {step}: {title}\n\n{text.strip()}\n{SETTINGS}")
 
 
+def with_lines(cells: list[dict], replacements: dict[str, str]) -> list[dict]:
+    """Replace whole config lines (each must occur exactly once across the code cells)."""
+
+    out, found = [], dict.fromkeys(replacements, 0)
+    for c in cells:
+        src = "".join(c["source"]) if isinstance(c["source"], list) else c["source"]
+        if c["cell_type"] == "code":
+            for old, new in replacements.items():
+                found[old] += src.count(old)
+                src = src.replace(old, new)
+        out.append({**c, "source": src.splitlines(keepends=True)})
+    bad = {k: v for k, v in found.items() if v != 1}
+    if bad:
+        raise RuntimeError(f"config lines not found exactly once: {bad}")
+    return out
+
+
+# Step 4 rerun: everything else is on kaggle-results; only the X-CLIP / LanguageBind temporal runs were missing
+# (fixed-length video models crashed on the one-frame condition; fixed by padding in 1c3e049).
+ANALYSIS_RERUN = {
+    "MODELS = None               # None = configs/analysis.json models (zero_shot + finetuned); or a list of keys":
+        'MODELS = ["xclip", "languagebind"]   # rerun of the missing temporal results; None = all analysis models',
+    'EXPERIMENTS = ["specificity", "temporal", "frame_budget", "frame_select", "native"]   # run in this order':
+        'EXPERIMENTS = ["temporal"]   # all, in order: specificity, temporal, frame_budget, frame_select, native',
+    "RUN_DEPLOY = True           # scripts/bench_deploy.py on GPU 0 alone":
+        "RUN_DEPLOY = False          # deploy cost is already on kaggle-results; True = scripts/bench_deploy.py",
+}
+
+
 def with_family(cells: list[dict], family: str, finish_run: str | None = None,
                 run_id: str | None = None) -> list[dict]:
     out, hits = [], 0
@@ -92,11 +121,12 @@ def main() -> None:
          banner(3, "fine-tune SigLIP2-B/16", "Same recipe as steps 2 and PE-B (batch 256, lr 2e-4, 15 epochs, "
                 "same data) for Google's SigLIP2-B/16, the third B-size family. Trains, evaluates, uploads the model "
                 "and pushes results. If Kaggle stops it, Run All again: finished parts are skipped.")),
-        ("4_analysis.ipynb", gen_analysis_notebook.build(),
-         banner(4, "analysis experiments", "Specificity, temporal, frame budget, frame picking, native, "
-                "deployment cost and paired statistics. Run it once now (fine-tuned models without a "
-                "checkpoint are skipped) and **Run All again after step 3 finishes** to add SigLIP2-B. "
-                "It is long; if Kaggle stops it, Run All again and it continues.")),
+        ("4_analysis.ipynb", with_lines(gen_analysis_notebook.build(), ANALYSIS_RERUN),
+         banner(4, "analysis experiments (rerun: X-CLIP and LanguageBind temporal)", "Every other analysis "
+                "result is already on `kaggle-results`. This rerun computes only the temporal experiment for X-CLIP "
+                "and LanguageBind (they crashed on the one-frame condition before the fix), then redoes the paired "
+                "statistics so they include it. Deploy cost is off. To run everything, set `MODELS = None`, all "
+                "five `EXPERIMENTS` and `RUN_DEPLOY = True`.")),
         ("5_finish_pe_core_b16.ipynb",
          with_family(gen_finetune_families_notebook.build(), "pe_core_b16", finish_run="pe_core_b16_20261213"),
          banner(5, "finish PE-B (INT8, ONNX, pruning)", "Downloads the finished PE-B model from Hugging Face "
