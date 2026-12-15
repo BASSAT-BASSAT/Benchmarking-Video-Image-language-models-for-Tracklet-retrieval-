@@ -11,7 +11,7 @@ def test_numbered_notebooks_are_current_and_configured():
     expect = {"1_zero_shot.ipynb": None, "2_finetune_mobileclip2_b.ipynb": "mobileclip2_b",
               "3_finetune_siglip2_b16.ipynb": "siglip2_b16", "4_analysis.ipynb": None,
               "5_finish_pe_core_b16.ipynb": "pe_core_b16", "6_finish_mobileclip2_b.ipynb": "mobileclip2_b",
-              "7_temporal_head_pe_b16.ipynb": None}
+              "7_temporal_head_pe_b16.ipynb": None, "8_deploy_cost.ipynb": None}
     finish = {"5_finish_pe_core_b16.ipynb": "pe_core_b16_20261213",
               "6_finish_mobileclip2_b.ipynb": "mobileclip2_b_20261213"}
     import shawaf_vlm

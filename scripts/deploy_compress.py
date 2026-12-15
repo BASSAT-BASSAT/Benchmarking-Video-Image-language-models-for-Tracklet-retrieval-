@@ -83,6 +83,12 @@ def main() -> None:
     parser.add_argument("--device", default="cuda")
     args = parser.parse_args()
 
+    import os
+
+    # Build eager: once torch.compile has run in this process, the TorchScript trace used for the ONNX
+    # export fails ("FX to torch.jit.trace a dynamo-optimized function"). Compiled speed is timed last.
+    os.environ["SHAWAF_COMPILE"] = "0"
+
     import torch
 
     from shawaf_vlm.models.registry import build_encoder
@@ -90,6 +96,7 @@ def main() -> None:
     sync = torch.cuda.synchronize if torch.cuda.is_available() else (lambda: None)
     encoder = build_encoder(args.model, device=args.device)
     model = encoder.model.eval()
+    eager_encode_image = model.encode_image
     size, batch = args.image_size, args.batch
     work = args.out.parent / f"_onnx_{args.model}"
     work.mkdir(parents=True, exist_ok=True)
@@ -98,7 +105,8 @@ def main() -> None:
         "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu",
         "weights_mb": round(sum(p.numel() * 2 for p in model.visual.parameters()) / 2**20, 1),
         "ms_per_frame": {}, "errors": {},
-        "note": "speed only; INT8 accuracy = eval_protocol --int8-fakequant (fake-quant, labelled)",
+        "note": ("speed only; INT8 accuracy = eval_protocol --int8-fakequant (fake-quant, labelled). "
+                 "torch_fp16 = eager autocast; torch_fp16_compile = same after torch.compile"),
     }
 
     x = torch.randn(batch, 3, size, size, device=args.device)
@@ -110,9 +118,6 @@ def main() -> None:
             model.encode_image(x)
         report["torch_fp16_peak_mb"] = round(torch.cuda.max_memory_allocated() / 2**20, 1)
 
-    # torch.compile'd encode_image cannot be traced for ONNX; export the eager function.
-    if getattr(encoder, "_eager_encode_image", None) is not None:
-        model.encode_image = encoder._eager_encode_image
     onnx_path = work / "vision.onnx"
     try:
         from shawaf_vlm.optim.export import export_module_onnx
@@ -136,6 +141,11 @@ def main() -> None:
         import onnxruntime as ort
 
         report["onnxruntime"] = ort.__version__
+        if hasattr(ort, "preload_dlls"):  # ORT >= 1.21: load CUDA / cuDNN from the nvidia-* pip wheels torch uses
+            try:
+                ort.preload_dlls()
+            except Exception as exc:
+                report["errors"]["ort_preload_dlls"] = f"{type(exc).__name__}: {str(exc)[:300]}"
         providers = ort.get_available_providers()
         report["ort_providers"] = providers
 
@@ -184,6 +194,16 @@ def main() -> None:
             report["errors"]["tensorrt"] = "TensorrtExecutionProvider not available"
     except Exception as exc:
         report["errors"]["onnxruntime"] = f"{type(exc).__name__}: {str(exc)[:300]}"
+
+    # Compiled PyTorch last, so it cannot break the ONNX trace above.
+    if args.device.startswith("cuda"):
+        try:
+            model.to(args.device, dtype=torch.float16)  # as loaded; the ONNX export cast it to fp32
+            compiled = torch.compile(eager_encode_image, dynamic=False)
+            with torch.no_grad(), torch.autocast("cuda", dtype=torch.float16):
+                report["ms_per_frame"]["torch_fp16_compile"] = _time(lambda: compiled(x), batch, args.reps, sync)
+        except Exception as exc:
+            report["errors"]["torch_compile"] = f"{type(exc).__name__}: {str(exc)[:300]}"
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(protocol.stamp(report), indent=2), encoding="utf-8")

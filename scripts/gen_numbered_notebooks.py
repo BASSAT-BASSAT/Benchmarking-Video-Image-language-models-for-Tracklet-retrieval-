@@ -10,6 +10,7 @@ Each file is fully configured; the only thing to do on Kaggle is upload and Run 
     5_finish_pe_core_b16.ipynb        INT8 / ONNX / pruning for the finished PE-B run (model from the Hub)
     6_finish_mobileclip2_b.ipynb      INT8 / ONNX for the finished MobileCLIP2-B run (model from the Hub)
     7_temporal_head_pe_b16.ipynb      temporal head on frozen PE-B (TVPReid) vs mean pooling
+    8_deploy_cost.ipynb               deploy speed (PyTorch, ONNX Runtime, TensorRT) of every fine-tuned model
 
 They are built from the same generators as the notebooks in notebooks/, so they never drift:
 
@@ -25,6 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import gen_analysis_notebook  # noqa: E402
+import gen_deploy_cost_notebook  # noqa: E402
 import gen_finetune_families_notebook  # noqa: E402
 import gen_temporal_notebook  # noqa: E402
 import gen_zero_shot_all_notebook  # noqa: E402
@@ -103,6 +105,11 @@ def main() -> None:
                 "trains a small transformer over the frames of each window on TVPReid, then evaluates it on every "
                 "dataset against the same PE-B with plain frame averaging. Needs only the PE-B model on Hugging "
                 "Face (already there), so it can run any time. One session.")),
+        ("8_deploy_cost.ipynb", gen_deploy_cost_notebook.build(),
+         banner(8, "deploy cost of the fine-tuned models", "Speed only, no training or accuracy. Downloads "
+                "PE-B, MobileCLIP2-B and SigLIP2-B/16 from Hugging Face and times each on PyTorch, ONNX Runtime "
+                "and TensorRT (FP16 and INT8). Replaces each run's `compression/deploy_cost.json`. About 30 min; "
+                "one GPU is enough.")),
     ]
     for name, cells, head in plan:
         write_notebook(OUT_DIR / name, [head, *cells])

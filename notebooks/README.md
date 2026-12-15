@@ -14,6 +14,7 @@
 | 5 | [`run/5_finish_pe_core_b16.ipynb`](run/5_finish_pe_core_b16.ipynb) | INT8, ONNX and pruning for the finished PE-B run (model from Hugging Face) | Any time |
 | 6 | [`run/6_finish_mobileclip2_b.ipynb`](run/6_finish_mobileclip2_b.ipynb) | INT8 and ONNX for the finished MobileCLIP2-B run | Any time |
 | 7 | [`run/7_temporal_head_pe_b16.ipynb`](run/7_temporal_head_pe_b16.ipynb) | Temporal head on frozen PE-B (TVPReid), compared with plain frame averaging | Any time, one session |
+| 8 | [`run/8_deploy_cost.ipynb`](run/8_deploy_cost.ipynb) | Deploy speed only (PyTorch, ONNX Runtime, TensorRT FP16/INT8) for every fine-tuned model, from Hugging Face | Any time, about 30 min |
 
 Kaggle settings for each: GPU T4 x2, Internet on, secrets `HF_TOKEN` and `GITHUB_TOKEN`, private Alexandria dataset
 attached. The quickest way is to open a Kaggle notebook that already has these settings and use
