@@ -1,0 +1,53 @@
+{
+  "model": "pe_core_b16_ft",
+  "alpha": 0.5,
+  "format": "int4",
+  "tag": "int4_qat",
+  "ft_checkpoint": "/kaggle/working/train/pe_core_b16_20261213/best.pt",
+  "torch": "2.11.0+cu130",
+  "quant": {
+    "format": "int4",
+    "model": "pe_core_b16_ft",
+    "alpha": 0.5,
+    "ft_checkpoint": "/kaggle/working/train/pe_core_b16_20261213/best.pt",
+    "kd_weight": 1.0,
+    "itc_weight": 0.0,
+    "lr": 1e-05,
+    "batch_size": 64,
+    "train": [
+      "/tmp/finetune_data/rstpreid/train.jsonl"
+    ],
+    "calibration_images": 256,
+    "selected": "qat epoch 1",
+    "teacher_val": {
+      "val_r1": 45.969,
+      "val_r5": 67.683,
+      "val_map": 37.344,
+      "val_queries": 1377.0,
+      "val_gallery": 1000.0
+    },
+    "weight_quantizers": 54,
+    "input_quantizers": 0
+  },
+  "source": "/kaggle/working/qat/int4/qat_state.pt",
+  "layers_baked": 54,
+  "baked_weights_cosine_vs_fakequant": 1.0,
+  "int4_matmuls_packed": 54,
+  "onnx": "/kaggle/working/onnx_q/vision_int4_qat.onnx",
+  "onnx_mb": 52.97,
+  "min_cosine_vs_torch_cpu": 1.0,
+  "bench": {
+    "ort_cuda": {
+      "ms_per_frame": 12.274,
+      "batch": 32,
+      "provider": "CUDAExecutionProvider"
+    },
+    "ort_cpu": {
+      "ms_per_frame": 222.81,
+      "batch": 32,
+      "provider": "CPUExecutionProvider"
+    }
+  },
+  "min_cosine_vs_torch_cuda": 1.0,
+  "cpu_threads": 4
+}
