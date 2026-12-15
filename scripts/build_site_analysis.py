@@ -457,6 +457,38 @@ T["analysis_storage"] = {
     "rows": store_rows,
 }
 
+# ------------------------------------------------------------------ temporal head (notebook 7)
+TH = ROOT / "results_public" / "pe_core_b16_temporal" / "pe_core_b16_temporal_run1"
+FTB = ROOT / "results_public" / "pe_core_b16" / "pe_core_b16_20261213" / "finetuned"
+
+
+def _th_r1(path):
+    if not path.is_file():
+        return None
+    res = load(path)["results"]
+    res = res.get("v2") or res.get("default")
+    t = res["query_max"]["tracklet"]
+    return round(float(t["R1"]), 2)
+
+
+th_rows = []
+for ds, name, kind in [("tvpreid_prid", "PRID", "video, trained domain"), ("tvpreid_ilids", "iLIDS", "video, trained domain"),
+                       ("tvpreid_duke", "Duke", "video, trained domain"), ("alexandria_all", "Alexandria", "video, held out"),
+                       ("groot_combined", "GroOT combined", "video, held out"), ("rstpreid_test", "RSTPReid", "still images"),
+                       ("icfg_pedes_test", "ICFG-PEDES", "still images")]:
+    a, b = _th_r1(FTB / f"{ds}__a0.50.json"), _th_r1(TH / "temporal" / f"{ds}__a0.50.json")
+    th_rows.append([name, kind, a, b, round(b - a, 2) if a is not None and b is not None else None])
+_tt = load(TH / "temporal_training.json") if (TH / "temporal_training.json").is_file() else {}
+T["analysis_temporal_head"] = {
+    "protocol": "Kaggle T4, frozen protocol, tracklet Rank-1",
+    "source": "results_public/pe_core_b16_temporal/pe_core_b16_temporal_run1/ (notebook 7) vs pe_core_b16_20261213/finetuned",
+    "columns": ["dataset", "kind", "mean pooling (shipped)", "temporal head", "change"],
+    "rows": th_rows,
+    "training": {k: _tt.get(k) for k in ("train_windows", "val_r1_mean_pooling", "val_r1_best",
+                                         "val_r1_best_frames_shuffled", "best_epoch", "gate")},
+    "config": {k: (_tt.get("config") or {}).get(k) for k in ("layers", "heads", "epochs", "lr", "batch")},
+}
+
 # ------------------------------------------------------------------ run guide
 nb = load(ROOT / "notebooks/analysis_kaggle.ipynb")
 ver = next(ln.split('"')[1] for c in nb["cells"] for ln in c["source"] if ln.startswith("EXPECTED_VERSION"))

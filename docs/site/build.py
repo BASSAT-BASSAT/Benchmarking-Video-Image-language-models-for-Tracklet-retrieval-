@@ -393,6 +393,22 @@ def t_quant_qat():
                  ["Format", "FP teacher", "PTQ start", "Best QAT", "Minutes"], body)
 
 
+def t_temporal_head():
+    body = [tr([th_row(at(r, 0), at(r, 1)), num(at(r, 2)), num(at(r, 3)), num(at(r, 4))]) for r in rows("analysis_temporal_head")]
+    return table(f"{kaggle_tag()}A learned temporal head on the frozen fine-tuned PE-B, against plain frame averaging. "
+                 "Tracklet Rank-1, frozen protocol.", ["Dataset", "Mean pooling (shipped)", "Temporal head", "Change"], body)
+
+
+def p_temporal_head():
+    t = tmeta("analysis_temporal_head", "training") or {}
+    if not t.get("val_r1_best"):
+        return ""
+    return (f"<p>On TVPReid validation the head lifts Rank-1 from {fmt(t.get('val_r1_mean_pooling'))} (mean pooling) to "
+            f"{fmt(t.get('val_r1_best'))}, and to {fmt(t.get('val_r1_best_frames_shuffled'))} when the frames of each window "
+            f"are shuffled: shuffling costs only {fmt((t.get('val_r1_best') or 0) - (t.get('val_r1_best_frames_shuffled') or 0))} "
+            "points, so almost none of the gain comes from frame order.</p>")
+
+
 def t_prune():
     body = [tr([th_row(at(r, 0)), txt(at(r, 1), "w"), num(at(r, 2)), num(at(r, 3)), txt(at(r, 4))]) for r in rows("prune")]
     return table("Depth pruning after the fine-tune, then distillation back from the unpruned model. Held-out Rank-1." + note("prune"),
@@ -1354,6 +1370,7 @@ def parts():
         "T_QUANT": t_quant(), "T_PRUNE": t_prune(),
         "T_ENGINES_EXPLAIN": t_engines_explain(), "T_ENGINES_SPEED": t_engines_speed(),
         "T_RETRIEVAL_FT": t_retrieval_ft(),
+        "T_TEMPORAL_HEAD": t_temporal_head(), "P_TEMPORAL_HEAD": p_temporal_head(),
         "T_QUANT_ACC": t_quant_acc(), "T_QUANT_FILES": t_quant_files(), "T_QUANT_QAT": t_quant_qat(),
         "WISE_PANELS": wise_panels(), "SVG_AUDIT": svg_audit(), "SVG_CHANGES": svg_changes(),
         "SVG_SCAN_V": svg_scan("scan_vision", "cut_vision", "Vision", 1),

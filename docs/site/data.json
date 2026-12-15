@@ -3183,6 +3183,179 @@
     ]
    ]
   },
+  "quant_acc": {
+   "columns": [
+    "variant",
+    "runs as",
+    "Alexandria",
+    "GroOT",
+    "RSTPReid",
+    "ICFG",
+    "PRID",
+    "iLIDS",
+    "Duke",
+    "mean change vs FP16"
+   ],
+   "rows": [
+    [
+     "FP16 (shipped)",
+     "PyTorch",
+     82.17,
+     29.94,
+     52.35,
+     34.61,
+     56.34,
+     39.33,
+     37.65,
+     null
+    ],
+    [
+     "INT8 PTQ (SmoothQuant)",
+     "fake-quant",
+     81.4,
+     31.69,
+     52.15,
+     34.75,
+     57.04,
+     39.33,
+     37.81,
+     0.25
+    ],
+    [
+     "INT4 PTQ (weights)",
+     "fake-quant",
+     79.84,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     -2.33
+    ],
+    [
+     "INT4 QAT",
+     "fake-quant",
+     80.62,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     -1.55
+    ],
+    [
+     "FP32 file",
+     "ONNX Runtime",
+     82.17,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     0.0
+    ],
+    [
+     "INT8 PTQ file",
+     "ONNX Runtime",
+     82.95,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     0.78
+    ],
+    [
+     "INT4 PTQ file",
+     "ONNX Runtime",
+     79.84,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     -2.33
+    ],
+    [
+     "INT4 QAT file",
+     "ONNX Runtime",
+     80.62,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     -1.55
+    ]
+   ],
+   "provisional": true,
+   "note": "Tracklet Rank-1, frozen protocol, vision tower quantized (text FP16). PROVISIONAL: local smoke run on the RTX 5070 laptop, Alexandria only, QAT cut to 60 steps; the Kaggle notebook 9 numbers replace these. FP16 and INT8 PTQ rows: Kaggle T4, every dataset (INT8 PTQ = the earlier int8fq run, same SmoothQuant config); the other rows: local smoke run"
+  },
+  "quant_files": {
+   "columns": [
+    "file",
+    "MB",
+    "x smaller than FP32",
+    "min cosine vs PyTorch",
+    "ORT GPU ms/frame",
+    "ORT CPU ms/frame"
+   ],
+   "rows": [
+    [
+     "FP32 reference",
+     359.95,
+     1.0,
+     1.0,
+     4.57,
+     45.6
+    ],
+    [
+     "INT8 PTQ",
+     93.52,
+     3.8,
+     0.998937,
+     5.13,
+     44.4
+    ],
+    [
+     "INT4 PTQ",
+     52.97,
+     6.8,
+     0.999912,
+     4.5,
+     43.2
+    ],
+    [
+     "INT4 QAT",
+     52.97,
+     6.8,
+     1.0,
+     3.62,
+     44.4
+    ]
+   ],
+   "provisional": true,
+   "note": "Vision tower ONNX files, batch 32, 224 px. PROVISIONAL: local smoke run on the RTX 5070 laptop, Alexandria only, QAT cut to 60 steps; the Kaggle notebook 9 numbers replace these. GPU = RTX 5070 laptop (ONNX Runtime 1.23 CUDA 12). CPU timings depend on the core count, so compare rows, not machines."
+  },
+  "quant_qat": {
+   "rows": [
+    [
+     "int4",
+     53.824,
+     47.186,
+     52.092,
+     1.4
+    ]
+   ],
+   "provisional": true,
+   "note": "RSTPReid val Rank-1 (model selection set, not a test set): FP teacher, PTQ start, best QAT."
+  },
   "analysis_overview": {
    "protocol": "text only",
    "source": "docs/analysis/README.md (RQ table), configs/analysis.json, task brief from the author (title, venues)",
@@ -5276,185 +5449,89 @@
     ]
    ]
   },
+  "analysis_temporal_head": {
+   "protocol": "Kaggle T4, frozen protocol, tracklet Rank-1",
+   "source": "results_public/pe_core_b16_temporal/pe_core_b16_temporal_run1/ (notebook 7) vs pe_core_b16_20261213/finetuned",
+   "columns": [
+    "dataset",
+    "kind",
+    "mean pooling (shipped)",
+    "temporal head",
+    "change"
+   ],
+   "rows": [
+    [
+     "PRID",
+     "video, trained domain",
+     56.34,
+     57.75,
+     1.41
+    ],
+    [
+     "iLIDS",
+     "video, trained domain",
+     39.33,
+     37.33,
+     -2.0
+    ],
+    [
+     "Duke",
+     "video, trained domain",
+     37.65,
+     46.68,
+     9.03
+    ],
+    [
+     "Alexandria",
+     "video, held out",
+     82.17,
+     61.24,
+     -20.93
+    ],
+    [
+     "GroOT combined",
+     "video, held out",
+     29.94,
+     14.53,
+     -15.41
+    ],
+    [
+     "RSTPReid",
+     "still images",
+     52.35,
+     33.3,
+     -19.05
+    ],
+    [
+     "ICFG-PEDES",
+     "still images",
+     34.61,
+     17.86,
+     -16.75
+    ]
+   ],
+   "training": {
+    "train_windows": 68629,
+    "val_r1_mean_pooling": 47.07,
+    "val_r1_best": 54.15,
+    "val_r1_best_frames_shuffled": 53.29,
+    "best_epoch": 9,
+    "gate": -0.0533
+   },
+   "config": {
+    "layers": 2,
+    "heads": 8,
+    "epochs": 30,
+    "lr": 0.0001,
+    "batch": 256
+   }
+  },
   "analysis_run": {
    "protocol": "run guide",
    "source": "notebooks/README.md, notebooks/analysis_kaggle.ipynb (EXPECTED_VERSION), docs/analysis/README.md; run-time estimates are the author's plan, not measured",
    "version": "0.1.24",
    "analysis_time": "about 5 to 8 h, plus about 1 h",
    "rows": []
-  },
-  "quant_acc": {
-   "columns": [
-    "variant",
-    "runs as",
-    "Alexandria",
-    "GroOT",
-    "RSTPReid",
-    "ICFG",
-    "PRID",
-    "iLIDS",
-    "Duke",
-    "mean change vs FP16"
-   ],
-   "rows": [
-    [
-     "FP16 (shipped)",
-     "PyTorch",
-     82.17,
-     29.94,
-     52.35,
-     34.61,
-     56.34,
-     39.33,
-     37.65,
-     null
-    ],
-    [
-     "INT8 PTQ (SmoothQuant)",
-     "fake-quant",
-     81.4,
-     31.69,
-     52.15,
-     34.75,
-     57.04,
-     39.33,
-     37.81,
-     0.25
-    ],
-    [
-     "INT4 PTQ (weights)",
-     "fake-quant",
-     79.84,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     -2.33
-    ],
-    [
-     "INT4 QAT",
-     "fake-quant",
-     80.62,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     -1.55
-    ],
-    [
-     "FP32 file",
-     "ONNX Runtime",
-     82.17,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     0.0
-    ],
-    [
-     "INT8 PTQ file",
-     "ONNX Runtime",
-     82.95,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     0.78
-    ],
-    [
-     "INT4 PTQ file",
-     "ONNX Runtime",
-     79.84,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     -2.33
-    ],
-    [
-     "INT4 QAT file",
-     "ONNX Runtime",
-     80.62,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     -1.55
-    ]
-   ],
-   "provisional": true,
-   "note": "Tracklet Rank-1, frozen protocol, vision tower quantized (text FP16). PROVISIONAL: local smoke run on the RTX 5070 laptop, Alexandria only, QAT cut to 60 steps; the Kaggle notebook 9 numbers replace these. FP16 and INT8 PTQ rows: Kaggle T4, every dataset (INT8 PTQ = the earlier int8fq run, same SmoothQuant config); the other rows: local smoke run"
-  },
-  "quant_files": {
-   "columns": [
-    "file",
-    "MB",
-    "x smaller than FP32",
-    "min cosine vs PyTorch",
-    "ORT GPU ms/frame",
-    "ORT CPU ms/frame"
-   ],
-   "rows": [
-    [
-     "FP32 reference",
-     359.95,
-     1.0,
-     1.0,
-     4.57,
-     45.6
-    ],
-    [
-     "INT8 PTQ",
-     93.52,
-     3.8,
-     0.998937,
-     5.13,
-     44.4
-    ],
-    [
-     "INT4 PTQ",
-     52.97,
-     6.8,
-     0.999912,
-     4.5,
-     43.2
-    ],
-    [
-     "INT4 QAT",
-     52.97,
-     6.8,
-     1.0,
-     3.62,
-     44.4
-    ]
-   ],
-   "provisional": true,
-   "note": "Vision tower ONNX files, batch 32, 224 px. PROVISIONAL: local smoke run on the RTX 5070 laptop, Alexandria only, QAT cut to 60 steps; the Kaggle notebook 9 numbers replace these. GPU = RTX 5070 laptop (ONNX Runtime 1.23 CUDA 12). CPU timings depend on the core count, so compare rows, not machines."
-  },
-  "quant_qat": {
-   "rows": [
-    [
-     "int4",
-     53.824,
-     47.186,
-     52.092,
-     1.4
-    ]
-   ],
-   "provisional": true,
-   "note": "RSTPReid val Rank-1 (model selection set, not a test set): FP teacher, PTQ start, best QAT."
   }
  }
 }

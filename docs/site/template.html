@@ -521,6 +521,17 @@ footer p{max-width:80ch}
     {{T_MOTION_COUNTS}}
     {{P_MOTION_WEAK}}
     {{T_MOTION_RES}}
+    <h3 id="temporal-head">Does a learned temporal model help? A temporal head on PE-B</h3>
+    <p>The tests above ask whether frame order matters to existing encoders. This one trains for it. The fine-tuned PE-B stays
+    frozen and encodes each frame; a small transformer (2 layers, CLIP4Clip-style, starting out as plain averaging) learns to combine
+    the 8 frames of each window, trained on TVPReid train video and selected on TVPReid validation. It is then scored under the frozen
+    protocol on every dataset, against the same PE-B with plain averaging.</p>
+    {{T_TEMPORAL_HEAD}}
+    {{P_TEMPORAL_HEAD}}
+    <div class="callout warn"><p><b>It learns the training set, not time.</b> The head helps on TVPReid, its own domain (Duke +9),
+    but costs 15 to 21 Rank-1 points everywhere else, including Alexandria and the still-image sets. With the shuffle test above, the
+    TVPReid gain is domain adaptation rather than motion. For text-to-person retrieval, plain averaging of strong image features stays
+    the better default, which matches the order tests in this section.</p></div>
   </section>
 
   <section id="statistics" aria-labelledby="st-h">
