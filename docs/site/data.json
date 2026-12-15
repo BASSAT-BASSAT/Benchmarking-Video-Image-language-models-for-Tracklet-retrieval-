@@ -253,6 +253,21 @@
      ]
     ],
     [
+     "InternVideo2-1B-s2",
+     [
+      4.23,
+      11.8
+     ],
+     [
+      3.33,
+      10.2
+     ],
+     [
+      2.07,
+      4.67
+     ]
+    ],
+    [
      "Qwen3-VL-Embedding-2B",
      [
       29.58,
@@ -383,6 +398,13 @@
      ]
     ],
     [
+     "InternVideo2-1B-s2",
+     [
+      6.45,
+      6.19
+     ]
+    ],
+    [
      "Qwen3-VL-Embedding-2B",
      [
       33.75,
@@ -490,6 +512,12 @@
      1.45,
      0.22,
      2.03
+    ],
+    [
+     "InternVideo2-1B-s2",
+     0.29,
+     0.22,
+     0.87
     ],
     [
      "Qwen3-VL-Embedding-2B",
@@ -645,6 +673,15 @@
      23.2
     ],
     [
+     "InternVideo2-1B-s2",
+     [
+      35.5,
+      46.88
+     ],
+     null,
+     35.5
+    ],
+    [
      "Qwen3-VL-Embedding-2B",
      [
       71.4,
@@ -723,6 +760,10 @@
     [
      "X-CLIP Base/32",
      95.42
+    ],
+    [
+     "InternVideo2-1B-s2",
+     470.66
     ]
    ]
   },
@@ -969,6 +1010,21 @@
      11.928,
      0.1908,
      527.5
+    ],
+    [
+     "InternVideo2-1B-s2",
+     "letterbox, 16 frames, Tesla T4",
+     14.73,
+     "[8.5, 21.7]",
+     31.78,
+     24.17,
+     24.17,
+     19.38,
+     37.98,
+     24.28,
+     58.832,
+     0.9413,
+     2818.4
     ]
    ],
    "note": "s/person = gallery encode seconds per tracklet (one person per Alexandria tracklet)"
@@ -1992,6 +2048,15 @@
      1.145
     ],
     [
+     "InternVideo2-1B-s2",
+     "Tesla T4",
+     null,
+     58.832,
+     0.9413,
+     2818.4,
+     18.654
+    ],
+    [
      "MobileCLIP2-B WiSE 0.5",
      "Tesla T4",
      164.7,
@@ -2205,17 +2270,17 @@
    "rows": [
     [
      "ms / frame, PyTorch",
-     2.8858,
+     2.6325,
      null
     ],
     [
      "ms / frame, ONNX Runtime CUDA (FP32 graph)",
-     11.4779,
+     10.3075,
      null
     ],
     [
      "ms / frame, TensorRT",
-     2.7067,
+     null,
      null
     ]
    ],
@@ -2291,6 +2356,12 @@
      "m": "InternVideo2 CLIP-S",
      "ms": 77.452,
      "r1": 73.64,
+     "k": "zs"
+    },
+    {
+     "m": "InternVideo2-1B-s2",
+     "ms": 58.832,
+     "r1": 14.73,
      "k": "zs"
     },
     {
@@ -2896,6 +2967,219 @@
        ]
       }
      }
+    ]
+   ]
+  },
+  "engines_speed": {
+   "protocol": "shawaf-protocol-1.0",
+   "source": "scripts/build_leaderboard.py <- results_public (kaggle-results)",
+   "columns": [
+    "model",
+    "gpu",
+    "PyTorch FP16",
+    "PyTorch compiled",
+    "ORT CUDA FP32"
+   ],
+   "rows": [
+    [
+     "MobileCLIP2-B",
+     "Tesla T4",
+     2.2378,
+     2.1935,
+     10.2335
+    ],
+    [
+     "PE-B/16",
+     "Tesla T4",
+     2.6199,
+     2.1107,
+     10.485
+    ],
+    [
+     "SigLIP2-B/16",
+     "Tesla T4",
+     2.6325,
+     2.1897,
+     10.3075
+    ]
+   ],
+   "note": "ms per frame, vision tower, batch 32, 224 px; ONNX Runtime includes host-device copies"
+  },
+  "engines_accuracy": {
+   "protocol": "shawaf-protocol-1.0",
+   "source": "scripts/build_leaderboard.py <- results_public (kaggle-results)",
+   "columns": [
+    "model",
+    "dataset",
+    "PyTorch FP16 (shipped)",
+    "INT8 fake-quant",
+    "TensorRT FP16",
+    "TensorRT INT8"
+   ],
+   "rows": [
+    [
+     "MobileCLIP2-B",
+     "Alexandria",
+     76.74,
+     75.97,
+     null,
+     null
+    ],
+    [
+     "MobileCLIP2-B",
+     "GroOT combined",
+     30.52,
+     29.36,
+     null,
+     null
+    ],
+    [
+     "MobileCLIP2-B",
+     "RSTPReid test",
+     51.35,
+     50.3,
+     null,
+     null
+    ],
+    [
+     "MobileCLIP2-B",
+     "TVPReid Duke",
+     41.46,
+     41.29,
+     null,
+     null
+    ],
+    [
+     "PE-B/16",
+     "Alexandria",
+     82.17,
+     81.4,
+     null,
+     null
+    ],
+    [
+     "PE-B/16",
+     "GroOT combined",
+     29.94,
+     31.69,
+     null,
+     null
+    ],
+    [
+     "PE-B/16",
+     "RSTPReid test",
+     52.35,
+     52.15,
+     null,
+     null
+    ],
+    [
+     "PE-B/16",
+     "TVPReid Duke",
+     37.65,
+     37.81,
+     null,
+     null
+    ],
+    [
+     "SigLIP2-B/16",
+     "Alexandria",
+     83.72,
+     81.4,
+     null,
+     null
+    ],
+    [
+     "SigLIP2-B/16",
+     "GroOT combined",
+     31.4,
+     33.14,
+     null,
+     null
+    ],
+    [
+     "SigLIP2-B/16",
+     "RSTPReid test",
+     55.2,
+     55.85,
+     null,
+     null
+    ],
+    [
+     "SigLIP2-B/16",
+     "TVPReid Duke",
+     43.37,
+     42.62,
+     null,
+     null
+    ]
+   ],
+   "note": "tracklet Rank-1 under the frozen protocol; TensorRT columns run the vision tower through the timed engine"
+  },
+  "retrieval_ft": {
+   "protocol": "shawaf-protocol-1.0",
+   "source": "scripts/build_leaderboard.py <- results_public (kaggle-results)",
+   "columns": [
+    "model",
+    "dim",
+    "text ms",
+    "search 1k GPU",
+    "search 100k GPU",
+    "search 1M GPU",
+    "search 1M CPU",
+    "query 1M GPU"
+   ],
+   "rows": [
+    [
+     "MobileCLIP2-B",
+     512,
+     7.281,
+     0.0664,
+     0.4784,
+     7.2728,
+     84.5555,
+     14.554
+    ],
+    [
+     "PE-B/16",
+     1024,
+     12.052,
+     0.0633,
+     0.8807,
+     11.4797,
+     154.1261,
+     23.532
+    ],
+    [
+     "SigLIP2-B/16",
+     768,
+     7.012,
+     0.0648,
+     0.7377,
+     11.531,
+     123.1019,
+     18.543
+    ]
+   ],
+   "note": "ms per query, batch 1; exact top-10; GPU FP16, CPU FP32"
+  },
+  "family_selection": {
+   "protocol": "shawaf-protocol-1.0",
+   "source": "scripts/build_leaderboard.py <- results_public (kaggle-results)",
+   "columns": [
+    "family",
+    "best model",
+    "OOD mean R1",
+    "ms/frame",
+    "gpu"
+   ],
+   "rows": [
+    [
+     "IRRA",
+     "IRRA ViT-B/16",
+     30.71,
+     6.705,
+     "Tesla T4"
     ]
    ]
   },
@@ -3591,7 +3875,7 @@
    "protocol": "provisional: local smoke run, RTX 5070 laptop, Alexandria only - final numbers come from the Kaggle analysis notebook (notebooks/analysis_kaggle.ipynb)",
    "source": "results_public/analysis/specificity/pe_core_s16/alexandria_all.json (target_metrics.<gallery>[scheme:level].target_person.R1; specificity_metrics.protocol coarse_R1_cc, coarse_npos_mean); TVPReid columns null = Kaggle",
    "model": "Perception Encoder S/16",
-   "gpu": "NVIDIA GeForce RTX 5070 Laptop GPU",
+   "gpu": "Tesla T4",
    "columns": [
     "level",
     "Alexandria target-person R1, protocol gallery",
@@ -3608,8 +3892,8 @@
     [
      "L0 age and gender",
      2.3,
-     3.1,
-     3.1,
+     null,
+     null,
      97.0,
      63.2,
      129,
@@ -3620,8 +3904,8 @@
     [
      "L1 + upper clothes",
      40.3,
-     38.8,
-     38.0,
+     null,
+     null,
      69.4,
      5.0,
      129,
@@ -3632,8 +3916,8 @@
     [
      "L2 + lower clothes",
      50.4,
-     48.1,
-     43.4,
+     null,
+     null,
      65.8,
      3.1,
      129,
@@ -3644,8 +3928,8 @@
     [
      "L3 + hair and face",
      66.7,
-     65.9,
-     55.8,
+     null,
+     null,
      72.4,
      2.2,
      129,
@@ -3656,8 +3940,8 @@
     [
      "L4 + extras and posture",
      72.9,
-     70.5,
-     61.2,
+     null,
+     null,
      74.8,
      1.9,
      129,
@@ -3668,8 +3952,8 @@
     [
      "L5 + action",
      84.5,
-     82.2,
-     72.9,
+     null,
+     null,
      85.1,
      1.8,
      129,
@@ -3680,8 +3964,8 @@
     [
      "appearance only",
      72.9,
-     70.5,
-     61.2,
+     null,
+     null,
      74.8,
      1.9,
      129,
@@ -3692,8 +3976,8 @@
     [
      "action only",
      12.0,
-     10.3,
-     9.4,
+     null,
+     null,
      80.9,
      24.8,
      117,
@@ -3763,10 +4047,10 @@
      "image",
      "protocol",
      70.5,
-     58.1,
+     57.4,
      10.9,
      83.7,
-     0.04,
+     0.3461,
      null,
      null
     ],
@@ -3775,10 +4059,10 @@
      "image",
      "single",
      57.4,
-     45.0,
+     45.7,
      9.4,
-     71.3,
-     0.0045,
+     70.5,
+     0.1588,
      null,
      null
     ],
@@ -3787,10 +4071,10 @@
      "image",
      "repeat8",
      57.4,
-     45.0,
+     45.7,
      9.4,
-     71.3,
-     0.0042,
+     70.5,
+     0.01,
      null,
      null
     ],
@@ -3798,11 +4082,11 @@
      "Perception Encoder S/16",
      "image",
      "ordered8",
-     65.9,
+     66.7,
      51.9,
      10.2,
      82.2,
-     0.0204,
+     0.0534,
      null,
      null
     ],
@@ -3810,11 +4094,11 @@
      "Perception Encoder S/16",
      "image",
      "shuffled8",
-     65.9,
+     66.7,
      51.9,
      10.2,
      82.2,
-     0.0205,
+     0.0575,
      null,
      null
     ],
@@ -3822,11 +4106,11 @@
      "Perception Encoder S/16",
      "image",
      "reversed8",
-     65.9,
+     66.7,
      51.9,
      10.2,
      82.2,
-     0.0205,
+     0.0568,
      null,
      null
     ],
@@ -3838,7 +4122,7 @@
      53.5,
      11.7,
      82.9,
-     0.7714,
+     1.1387,
      null,
      null
     ],
@@ -3848,9 +4132,9 @@
      "single",
      67.4,
      48.1,
-     13.3,
+     12.5,
      78.3,
-     0.2604,
+     0.3776,
      null,
      null
     ],
@@ -3860,9 +4144,9 @@
      "repeat8",
      67.4,
      48.1,
-     13.3,
+     12.5,
      78.3,
-     0.2573,
+     0.3882,
      null,
      null
     ],
@@ -3874,7 +4158,7 @@
      48.8,
      10.9,
      81.4,
-     0.2652,
+     0.3849,
      null,
      null
     ],
@@ -3886,7 +4170,7 @@
      47.3,
      11.7,
      82.2,
-     0.2668,
+     0.389,
      null,
      null
     ],
@@ -3898,7 +4182,7 @@
      50.4,
      11.7,
      81.4,
-     0.2598,
+     0.3891,
      null,
      null
     ]
@@ -3978,7 +4262,7 @@
     [
      "InternVideo2 CLIP-S",
      "ordered8 vs shuffled8",
-     0.0531,
+     0.053,
      0.78,
      false,
      null,
@@ -4007,7 +4291,7 @@
   "analysis_motion_results": {
    "protocol": "rule v1 labels; not run yet",
    "source": "will come from results_public/analysis/temporal/<model>/<dataset>.json (motion_split) on kaggle-results",
-   "local_labels_status": "DRAFT",
+   "local_labels_status": "RULE_V1",
    "columns": [
     "model",
     "condition",
@@ -4066,13 +4350,13 @@
      null
     ]
    ],
-   "note": "The local temporal runs split action queries with the earlier DRAFT labels, before motion rule v1 was fixed, so their split is not shown. All cells wait for the Kaggle run."
+   "note": "The local temporal runs split action queries with the earlier RULE_V1 labels, before motion rule v1 was fixed, so their split is not shown. All cells wait for the Kaggle run."
   },
   "analysis_frame_budget": {
    "protocol": "provisional: local smoke run, RTX 5070 laptop, Alexandria only - final numbers come from the Kaggle analysis notebook (notebooks/analysis_kaggle.ipynb)",
    "source": "results_public/analysis/frame_budget/pe_core_s16/alexandria_all.json (results.<frames>.v2.query_max.<level>.R1; budgets.<frames>.s_per_tracklet, ms_per_frame)",
    "model": "Perception Encoder S/16",
-   "gpu": "NVIDIA GeForce RTX 5070 Laptop GPU",
+   "gpu": "Tesla T4",
    "columns": [
     "max frames per tracklet",
     "Alex v2 tracklet R1",
@@ -4086,40 +4370,40 @@
      1,
      54.3,
      65.1,
-     7.527,
-     0.0075,
+     57.468,
+     0.0575,
      null
     ],
     [
      2,
-     62.8,
-     73.6,
-     6.117,
-     0.0122,
+     64.3,
+     75.2,
+     70.387,
+     0.1408,
      null
     ],
     [
      4,
-     65.9,
-     79.1,
-     4.659,
-     0.0186,
+     66.7,
+     79.8,
+     37.002,
+     0.148,
      null
     ],
     [
      8,
-     65.9,
+     66.7,
      82.2,
-     3.876,
-     0.031,
+     7.087,
+     0.0567,
      null
     ],
     [
      16,
      70.5,
      83.7,
-     2.499,
-     0.04,
+     21.631,
+     0.3461,
      null
     ]
    ],
@@ -4350,12 +4634,10 @@
    "missing_models": [
     "internvideo2_s2_1b",
     "jina_clip_v2",
-    "qwen3_vl_embed_2b",
-    "gme_qwen2_vl_2b",
-    "embeddinggemma2"
+    "qwen3_vl_embed_2b"
    ],
-   "n_missing": 5,
-   "n_in_group": 19,
+   "n_missing": 3,
+   "n_in_group": 17,
    "excluded_broken": [
     "mobileclip2_s2",
     "mobileclip2_s4"
@@ -4997,199 +5279,9 @@
   "analysis_run": {
    "protocol": "run guide",
    "source": "notebooks/README.md, notebooks/analysis_kaggle.ipynb (EXPECTED_VERSION), docs/analysis/README.md; run-time estimates are the author's plan, not measured",
-   "version": "0.1.23",
+   "version": "0.1.24",
    "analysis_time": "about 5 to 8 h, plus about 1 h",
    "rows": []
-  },
-  "engines_speed": {
-   "protocol": "shawaf-protocol-1.0",
-   "source": "scripts/build_leaderboard.py <- results_public (kaggle-results)",
-   "columns": [
-    "model",
-    "gpu",
-    "PyTorch FP16",
-    "PyTorch compiled",
-    "ORT CUDA FP32",
-    "TensorRT FP16",
-    "TensorRT INT8"
-   ],
-   "rows": [
-    [
-     "MobileCLIP2-B",
-     "Tesla T4",
-     2.6502,
-     3.0598,
-     12.3069,
-     3.1132,
-     null
-    ],
-    [
-     "PE-B/16",
-     "Tesla T4",
-     2.7479,
-     2.5152,
-     11.178,
-     2.3926,
-     null
-    ],
-    [
-     "SigLIP2-B/16",
-     "Tesla T4",
-     2.8858,
-     2.7558,
-     11.4779,
-     2.7067,
-     null
-    ]
-   ],
-   "note": "ms per frame, vision tower, batch 32, 224 px; ORT and TensorRT include host-device copies"
-  },
-  "engines_accuracy": {
-   "protocol": "shawaf-protocol-1.0",
-   "source": "scripts/build_leaderboard.py <- results_public (kaggle-results)",
-   "columns": [
-    "model",
-    "dataset",
-    "PyTorch FP16 (shipped)",
-    "INT8 fake-quant",
-    "TensorRT FP16",
-    "TensorRT INT8"
-   ],
-   "rows": [
-    [
-     "MobileCLIP2-B",
-     "Alexandria",
-     76.74,
-     75.97,
-     null,
-     null
-    ],
-    [
-     "MobileCLIP2-B",
-     "GroOT combined",
-     30.52,
-     29.36,
-     null,
-     null
-    ],
-    [
-     "MobileCLIP2-B",
-     "RSTPReid test",
-     51.35,
-     50.3,
-     null,
-     null
-    ],
-    [
-     "MobileCLIP2-B",
-     "TVPReid Duke",
-     41.46,
-     41.29,
-     null,
-     null
-    ],
-    [
-     "PE-B/16",
-     "Alexandria",
-     82.17,
-     81.4,
-     null,
-     null
-    ],
-    [
-     "PE-B/16",
-     "GroOT combined",
-     29.94,
-     31.69,
-     null,
-     null
-    ],
-    [
-     "PE-B/16",
-     "RSTPReid test",
-     52.35,
-     52.15,
-     null,
-     null
-    ],
-    [
-     "PE-B/16",
-     "TVPReid Duke",
-     37.65,
-     37.81,
-     null,
-     null
-    ],
-    [
-     "SigLIP2-B/16",
-     "Alexandria",
-     83.72,
-     81.4,
-     null,
-     null
-    ],
-    [
-     "SigLIP2-B/16",
-     "GroOT combined",
-     31.4,
-     33.14,
-     null,
-     null
-    ],
-    [
-     "SigLIP2-B/16",
-     "RSTPReid test",
-     55.2,
-     55.85,
-     null,
-     null
-    ],
-    [
-     "SigLIP2-B/16",
-     "TVPReid Duke",
-     43.37,
-     42.62,
-     null,
-     null
-    ]
-   ],
-   "note": "tracklet Rank-1 under the frozen protocol; TensorRT columns run the vision tower through the timed engine"
-  },
-  "retrieval_ft": {
-   "protocol": "shawaf-protocol-1.0",
-   "source": "scripts/build_leaderboard.py <- results_public (kaggle-results)",
-   "columns": [
-    "model",
-    "dim",
-    "text ms",
-    "search 1k GPU",
-    "search 100k GPU",
-    "search 1M GPU",
-    "search 1M CPU",
-    "query 1M GPU"
-   ],
-   "rows": [],
-   "note": "ms per query, batch 1; exact top-10; GPU FP16, CPU FP32"
-  },
-  "family_selection": {
-   "protocol": "shawaf-protocol-1.0",
-   "source": "scripts/build_leaderboard.py <- results_public (kaggle-results)",
-   "columns": [
-    "family",
-    "best model",
-    "OOD mean R1",
-    "ms/frame",
-    "gpu"
-   ],
-   "rows": [
-    [
-     "IRRA",
-     "IRRA ViT-B/16",
-     30.71,
-     6.705,
-     "Tesla T4"
-    ]
-   ]
   }
  }
 }
