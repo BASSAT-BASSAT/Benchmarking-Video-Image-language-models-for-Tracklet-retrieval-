@@ -152,5 +152,9 @@
       "model_load_s": "wall time to build the encoder (weights already in the local HF cache when possible)"
     },
     "alexandria_captions_note": "Audited captions (caption_v2) only. caption_v1 (original, flawed) is kept in data/alexandria/captions.csv for provenance and is never evaluated under this protocol."
-  }
+  },
+  "family": "pe_core_b16",
+  "run_id": "pe_core_b16_20261213",
+  "alpha": 0.5,
+  "calibration": "rstpreid val"
 }
