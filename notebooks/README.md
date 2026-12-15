@@ -13,8 +13,8 @@
 | 4 | [`run/4_analysis.ipynb`](run/4_analysis.ipynb) | All analysis experiments, deployment cost, statistics | Run All again after step 3 |
 | 5 | [`run/done/5_finish_pe_core_b16.ipynb`](run/done/5_finish_pe_core_b16.ipynb) (done) | INT8, ONNX and pruning for the finished PE-B run (model from Hugging Face) | Any time |
 | 6 | [`run/done/6_finish_mobileclip2_b.ipynb`](run/done/6_finish_mobileclip2_b.ipynb) (done) | INT8 and ONNX for the finished MobileCLIP2-B run | Any time |
-| 7 | [`run/7_temporal_head_pe_b16.ipynb`](run/7_temporal_head_pe_b16.ipynb) | Temporal head on frozen PE-B (TVPReid), compared with plain frame averaging | Any time, one session |
-| 8 | [`run/8_deploy_cost.ipynb`](run/8_deploy_cost.ipynb) | Ingestion speed (PyTorch, ONNX Runtime, TensorRT FP16/INT8), retrieval speed (text encoder + top-k search, 1k to 1M gallery) and protocol accuracy of the TensorRT FP16/INT8 engines, for every fine-tuned model | Any time, about 1.5 h; attach Alexandria |
+| 7 | [`run/done/7_temporal_head_pe_b16.ipynb`](run/done/7_temporal_head_pe_b16.ipynb) (done) | Temporal head on frozen PE-B (TVPReid), compared with plain frame averaging | Any time, one session |
+| 8 | [`run/done/8_deploy_cost.ipynb`](run/done/8_deploy_cost.ipynb) (done) | Ingestion speed (PyTorch, ONNX Runtime) and retrieval speed (text encoder + top-k search, 1k to 1M gallery) for every fine-tuned model. TensorRT results were dropped | Any time, about 1.5 h; attach Alexandria |
 
 Kaggle settings for each: GPU T4 x2, Internet on, secrets `HF_TOKEN` and `GITHUB_TOKEN`, private Alexandria dataset
 attached. The quickest way is to open a Kaggle notebook that already has these settings and use

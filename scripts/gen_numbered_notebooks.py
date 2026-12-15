@@ -35,7 +35,8 @@ from notebook_common import md, write_notebook  # noqa: E402
 OUT_DIR = ROOT / "notebooks" / "run"
 # Finished on Kaggle: still generated (same source), but kept in run/done/ so run/ lists only what is left.
 DONE = {"2_finetune_mobileclip2_b.ipynb", "3_finetune_siglip2_b16.ipynb",
-        "5_finish_pe_core_b16.ipynb", "6_finish_mobileclip2_b.ipynb"}
+        "5_finish_pe_core_b16.ipynb", "6_finish_mobileclip2_b.ipynb",
+        "7_temporal_head_pe_b16.ipynb", "8_deploy_cost.ipynb"}
 FAMILY_LINE = 'FAMILY = "pe_core_b16"'
 RUN_ID_LINE = "RUN_ID = None "
 FINISH_LINE = "FINISH_FROM_HUB = False "
