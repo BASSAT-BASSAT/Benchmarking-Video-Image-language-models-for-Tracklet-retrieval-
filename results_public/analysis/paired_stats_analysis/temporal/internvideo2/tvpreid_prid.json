@@ -1,0 +1,654 @@
+{
+  "generated": "2026-12-15T10:23:03+00:00",
+  "source": "/kaggle/working/_paired_view/temporal",
+  "protocol_version": "shawaf-protocol-1.0",
+  "analysis_version": "shawaf-analysis-1.0",
+  "stats_config": {
+    "n_boot": 10000,
+    "n_perm": 10000,
+    "seed": 0,
+    "alpha": 0.05,
+    "noninferiority_margin_r1": 5.0
+  },
+  "sign": "delta = model - reference; points (x100)",
+  "tables": [
+    {
+      "dataset": "tvpreid:prid",
+      "caption_set": "default",
+      "level": "tracklet",
+      "reference": "internvideo2@ordered8",
+      "reference_label": "internvideo2@ordered8",
+      "reference_R1": 30.985915492957744,
+      "reference_ms_per_frame": 46.224,
+      "n_queries": 284,
+      "n_models": 6,
+      "clusters": {
+        "person": {
+          "how": "query track id = gallery person id (2 captions per person)",
+          "n": 142
+        }
+      },
+      "primary_cluster": "person",
+      "primary_test": "cluster sign-flip (person)",
+      "map_available": true,
+      "map_note": "one positive per query: AP = 1/rank, so delta mAP = delta MRR",
+      "top_group": [
+        "internvideo2@ordered8",
+        "internvideo2@protocol",
+        "internvideo2@reversed8",
+        "internvideo2@shuffled8",
+        "internvideo2@repeat8",
+        "internvideo2@single"
+      ],
+      "rows": [
+        {
+          "R1": 31.690140845070424,
+          "R1_ref": 30.985915492957744,
+          "delta": {
+            "R1": 0.704225352112676,
+            "R5": 2.112676056338028,
+            "R10": 0.0,
+            "RR": 0.17880150257045757,
+            "AP": 0.17880150257045757
+          },
+          "ci": {
+            "query": {
+              "R1": [
+                -2.112676056338028,
+                3.5211267605633805
+              ],
+              "R5": [
+                0.0,
+                4.577464788732394
+              ],
+              "R10": [
+                -2.816901408450704,
+                2.816901408450704
+              ],
+              "RR": [
+                -1.3550732637602196,
+                1.7147447225775834
+              ],
+              "AP": [
+                -1.3550732637602196,
+                1.7147447225775834
+              ]
+            },
+            "person": {
+              "R1": [
+                -2.816901408450704,
+                4.225352112676056
+              ],
+              "R5": [
+                -0.352112676056338,
+                4.929577464788732
+              ],
+              "R10": [
+                -3.5211267605633805,
+                3.1778169014083226
+              ],
+              "RR": [
+                -1.7811504127148243,
+                2.155516200605477
+              ],
+              "AP": [
+                -1.7811504127148243,
+                2.155516200605477
+              ]
+            }
+          },
+          "n_clusters": {
+            "query": 284,
+            "person": 142
+          },
+          "a_only": 9,
+          "ref_only": 7,
+          "p_mcnemar": 0.803619384765625,
+          "cohens_h": 0.015181821565219078,
+          "odds_ratio_discordant": {
+            "or": 1.2857142857142858,
+            "low": 0.426079658089613,
+            "high": 4.0624160325066505
+          },
+          "p_signflip_person": 0.8447155284471553,
+          "p_signflip_query": 0.8015198480151985,
+          "noninferiority": {
+            "margin": 5.0,
+            "alpha": 0.05,
+            "observed": 0.704225352112676,
+            "lower_one_sided": -2.112676056338028,
+            "upper_one_sided": 3.5211267605633805,
+            "noninferior": true,
+            "equivalent": true,
+            "p_noninferiority": 0.0004999500049995,
+            "bootstrap_level": "person"
+          },
+          "model": "internvideo2@protocol",
+          "label": "internvideo2@protocol",
+          "ms_per_frame": 68.877,
+          "mAP": 43.25237868569549,
+          "p_mcnemar_holm": 1.0,
+          "p_signflip_query_holm": 1.0,
+          "p_signflip_person_holm": 1.0,
+          "distinguishable": false
+        },
+        {
+          "R1": 31.338028169014088,
+          "R1_ref": 30.985915492957744,
+          "delta": {
+            "R1": 0.352112676056338,
+            "R5": -1.056338028169014,
+            "R10": 0.704225352112676,
+            "RR": 0.3374078092804764,
+            "AP": 0.3374078092804764
+          },
+          "ci": {
+            "query": {
+              "R1": [
+                -0.704225352112676,
+                1.7605633802816902
+              ],
+              "R5": [
+                -2.816901408450704,
+                0.352112676056338
+              ],
+              "R10": [
+                -0.704225352112676,
+                2.112676056338028
+              ],
+              "RR": [
+                -0.4310157682310687,
+                1.0917884817375472
+              ],
+              "AP": [
+                -0.4310157682310687,
+                1.0917884817375472
+              ]
+            },
+            "person": {
+              "R1": [
+                -0.704225352112676,
+                1.7605633802816902
+              ],
+              "R5": [
+                -2.816901408450704,
+                0.352112676056338
+              ],
+              "R10": [
+                -0.704225352112676,
+                2.112676056338028
+              ],
+              "RR": [
+                -0.43672606443582157,
+                1.1160695075867013
+              ],
+              "AP": [
+                -0.43672606443582157,
+                1.1160695075867013
+              ]
+            }
+          },
+          "n_clusters": {
+            "query": 284,
+            "person": 142
+          },
+          "a_only": 2,
+          "ref_only": 1,
+          "p_mcnemar": 1.0,
+          "cohens_h": 0.007602502099498976,
+          "odds_ratio_discordant": {
+            "or": 2.0,
+            "low": 0.10411753745392764,
+            "high": 117.99437388723099
+          },
+          "p_signflip_person": 1.0,
+          "p_signflip_query": 1.0,
+          "noninferiority": {
+            "margin": 5.0,
+            "alpha": 0.05,
+            "observed": 0.352112676056338,
+            "lower_one_sided": -0.704225352112676,
+            "upper_one_sided": 1.408450704225352,
+            "noninferior": true,
+            "equivalent": true,
+            "p_noninferiority": 9.999000099990002e-05,
+            "bootstrap_level": "person"
+          },
+          "model": "internvideo2@reversed8",
+          "label": "internvideo2@reversed8",
+          "ms_per_frame": 46.2,
+          "mAP": 43.41098499240551,
+          "p_mcnemar_holm": 1.0,
+          "p_signflip_query_holm": 1.0,
+          "p_signflip_person_holm": 1.0,
+          "distinguishable": false
+        },
+        {
+          "R1": 30.28169014084507,
+          "R1_ref": 30.985915492957744,
+          "delta": {
+            "R1": -0.704225352112676,
+            "R5": 0.704225352112676,
+            "R10": 1.056338028169014,
+            "RR": -0.34513569146680906,
+            "AP": -0.34513569146680906
+          },
+          "ci": {
+            "query": {
+              "R1": [
+                -2.112676056338028,
+                0.704225352112676
+              ],
+              "R5": [
+                -1.056338028169014,
+                2.816901408450704
+              ],
+              "R10": [
+                0.0,
+                2.464788732394366
+              ],
+              "RR": [
+                -1.3509511284603832,
+                0.5488129077253959
+              ],
+              "AP": [
+                -1.3509511284603832,
+                0.5488129077253959
+              ]
+            },
+            "person": {
+              "R1": [
+                -2.112676056338028,
+                0.704225352112676
+              ],
+              "R5": [
+                -1.408450704225352,
+                3.1690140845070425
+              ],
+              "R10": [
+                0.0,
+                2.464788732394366
+              ],
+              "RR": [
+                -1.4025341407186247,
+                0.6368293245172179
+              ],
+              "AP": [
+                -1.4025341407186247,
+                0.6368293245172179
+              ]
+            }
+          },
+          "n_clusters": {
+            "query": 284,
+            "person": 142
+          },
+          "a_only": 1,
+          "ref_only": 3,
+          "p_mcnemar": 0.625,
+          "cohens_h": -0.01527719830558949,
+          "odds_ratio_discordant": {
+            "or": 0.3333333333333333,
+            "low": 0.0063495253060273675,
+            "high": 4.151440776238426
+          },
+          "p_signflip_person": 0.6263373662633737,
+          "p_signflip_query": 0.6192380761923808,
+          "noninferiority": {
+            "margin": 5.0,
+            "alpha": 0.05,
+            "observed": -0.704225352112676,
+            "lower_one_sided": -1.7605633802816902,
+            "upper_one_sided": 0.352112676056338,
+            "noninferior": true,
+            "equivalent": true,
+            "p_noninferiority": 9.999000099990002e-05,
+            "bootstrap_level": "person"
+          },
+          "model": "internvideo2@shuffled8",
+          "label": "internvideo2@shuffled8",
+          "ms_per_frame": 46.324,
+          "mAP": 42.728441491658224,
+          "p_mcnemar_holm": 1.0,
+          "p_signflip_query_holm": 1.0,
+          "p_signflip_person_holm": 1.0,
+          "distinguishable": false
+        },
+        {
+          "R1": 26.408450704225352,
+          "R1_ref": 30.985915492957744,
+          "delta": {
+            "R1": -4.577464788732394,
+            "R5": 0.352112676056338,
+            "R10": -5.633802816901408,
+            "RR": -4.693668517949842,
+            "AP": -4.693668517949842
+          },
+          "ci": {
+            "query": {
+              "R1": [
+                -9.154929577464788,
+                -0.352112676056338
+              ],
+              "R5": [
+                -4.225352112676056,
+                4.929577464788732
+              ],
+              "R10": [
+                -9.859154929577464,
+                -1.408450704225352
+              ],
+              "RR": [
+                -7.909662909901574,
+                -1.5491971007510648
+              ],
+              "AP": [
+                -7.909662909901574,
+                -1.5491971007510648
+              ]
+            },
+            "person": {
+              "R1": [
+                -10.211267605633802,
+                1.056338028169014
+              ],
+              "R5": [
+                -5.28169014084507,
+                5.985915492957746
+              ],
+              "R10": [
+                -10.915492957746478,
+                -0.704225352112676
+              ],
+              "RR": [
+                -9.02228478817965,
+                -0.4852942164908227
+              ],
+              "AP": [
+                -9.02228478817965,
+                -0.4852942164908227
+              ]
+            }
+          },
+          "n_clusters": {
+            "query": 284,
+            "person": 142
+          },
+          "a_only": 14,
+          "ref_only": 27,
+          "p_mcnemar": 0.05958388801809633,
+          "cohens_h": -0.10126545695552047,
+          "odds_ratio_discordant": {
+            "or": 0.5185185185185185,
+            "low": 0.25130466297954984,
+            "high": 1.0240762805086314
+          },
+          "p_signflip_person": 0.1558844115588441,
+          "p_signflip_query": 0.05929407059294071,
+          "noninferiority": {
+            "margin": 5.0,
+            "alpha": 0.05,
+            "observed": -4.577464788732394,
+            "lower_one_sided": -9.507042253521126,
+            "upper_one_sided": 0.0,
+            "noninferior": false,
+            "equivalent": false,
+            "p_noninferiority": 0.42425757424257576,
+            "bootstrap_level": "person"
+          },
+          "model": "internvideo2@repeat8",
+          "label": "internvideo2@repeat8",
+          "ms_per_frame": 369.73,
+          "mAP": 38.379908665175186,
+          "p_mcnemar_holm": 0.29791944009048166,
+          "p_signflip_query_holm": 0.29647035296470353,
+          "p_signflip_person_holm": 0.7794220577942206,
+          "distinguishable": false
+        },
+        {
+          "R1": 26.408450704225352,
+          "R1_ref": 30.985915492957744,
+          "delta": {
+            "R1": -4.577464788732394,
+            "R5": 0.352112676056338,
+            "R10": -5.633802816901408,
+            "RR": -4.693668517949842,
+            "AP": -4.693668517949842
+          },
+          "ci": {
+            "query": {
+              "R1": [
+                -9.154929577464788,
+                -0.352112676056338
+              ],
+              "R5": [
+                -4.225352112676056,
+                4.929577464788732
+              ],
+              "R10": [
+                -9.859154929577464,
+                -1.408450704225352
+              ],
+              "RR": [
+                -7.909662909901574,
+                -1.5491971007510648
+              ],
+              "AP": [
+                -7.909662909901574,
+                -1.5491971007510648
+              ]
+            },
+            "person": {
+              "R1": [
+                -10.211267605633802,
+                1.056338028169014
+              ],
+              "R5": [
+                -5.28169014084507,
+                5.985915492957746
+              ],
+              "R10": [
+                -10.915492957746478,
+                -0.704225352112676
+              ],
+              "RR": [
+                -9.02228478817965,
+                -0.4852942164908227
+              ],
+              "AP": [
+                -9.02228478817965,
+                -0.4852942164908227
+              ]
+            }
+          },
+          "n_clusters": {
+            "query": 284,
+            "person": 142
+          },
+          "a_only": 14,
+          "ref_only": 27,
+          "p_mcnemar": 0.05958388801809633,
+          "cohens_h": -0.10126545695552047,
+          "odds_ratio_discordant": {
+            "or": 0.5185185185185185,
+            "low": 0.25130466297954984,
+            "high": 1.0240762805086314
+          },
+          "p_signflip_person": 0.1558844115588441,
+          "p_signflip_query": 0.05929407059294071,
+          "noninferiority": {
+            "margin": 5.0,
+            "alpha": 0.05,
+            "observed": -4.577464788732394,
+            "lower_one_sided": -9.507042253521126,
+            "upper_one_sided": 0.0,
+            "noninferior": false,
+            "equivalent": false,
+            "p_noninferiority": 0.42425757424257576,
+            "bootstrap_level": "person"
+          },
+          "model": "internvideo2@single",
+          "label": "internvideo2@single",
+          "ms_per_frame": 364.504,
+          "mAP": 38.379908665175186,
+          "p_mcnemar_holm": 0.29791944009048166,
+          "p_signflip_query_holm": 0.29647035296470353,
+          "p_signflip_person_holm": 0.7794220577942206,
+          "distinguishable": false
+        }
+      ],
+      "pairwise_top": [
+        {
+          "a": "internvideo2@protocol",
+          "b": "internvideo2@reversed8",
+          "delta_R1": 0.35211267605633756,
+          "a_only": 9,
+          "b_only": 8,
+          "p_mcnemar": 1.0,
+          "p_signflip_primary": 1.0,
+          "ci_primary": [
+            -3.1690140845070425,
+            3.8732394366197185
+          ],
+          "p_mcnemar_holm": 1.0,
+          "p_signflip_primary_holm": 1.0
+        },
+        {
+          "a": "internvideo2@protocol",
+          "b": "internvideo2@ordered8",
+          "delta_R1": 0.7042253521126807,
+          "a_only": 9,
+          "b_only": 7,
+          "p_mcnemar": 0.803619384765625,
+          "p_signflip_primary": 0.8447155284471553,
+          "ci_primary": [
+            -2.816901408450704,
+            4.225352112676056
+          ],
+          "p_mcnemar_holm": 1.0,
+          "p_signflip_primary_holm": 1.0
+        },
+        {
+          "a": "internvideo2@protocol",
+          "b": "internvideo2@shuffled8",
+          "delta_R1": 1.4084507042253558,
+          "a_only": 10,
+          "b_only": 6,
+          "p_mcnemar": 0.454498291015625,
+          "p_signflip_primary": 0.5447455254474552,
+          "ci_primary": [
+            -1.7605633802816902,
+            4.929577464788732
+          ],
+          "p_mcnemar_holm": 1.0,
+          "p_signflip_primary_holm": 1.0
+        },
+        {
+          "a": "internvideo2@protocol",
+          "b": "internvideo2@repeat8",
+          "delta_R1": 5.2816901408450745,
+          "a_only": 27,
+          "b_only": 12,
+          "p_mcnemar": 0.023702702470473014,
+          "p_signflip_primary": 0.09549045095490451,
+          "ci_primary": [
+            -0.352112676056338,
+            10.915492957746478
+          ],
+          "p_mcnemar_holm": 0.23702702470473014,
+          "p_signflip_primary_holm": 0.954904509549045
+        },
+        {
+          "a": "internvideo2@reversed8",
+          "b": "internvideo2@ordered8",
+          "delta_R1": 0.3521126760563431,
+          "a_only": 2,
+          "b_only": 1,
+          "p_mcnemar": 1.0,
+          "p_signflip_primary": 1.0,
+          "ci_primary": [
+            -0.704225352112676,
+            1.7605633802816902
+          ],
+          "p_mcnemar_holm": 1.0,
+          "p_signflip_primary_holm": 1.0
+        },
+        {
+          "a": "internvideo2@reversed8",
+          "b": "internvideo2@shuffled8",
+          "delta_R1": 1.0563380281690182,
+          "a_only": 4,
+          "b_only": 1,
+          "p_mcnemar": 0.375,
+          "p_signflip_primary": 0.3705629437056294,
+          "ci_primary": [
+            -0.352112676056338,
+            2.816901408450704
+          ],
+          "p_mcnemar_holm": 1.0,
+          "p_signflip_primary_holm": 1.0
+        },
+        {
+          "a": "internvideo2@reversed8",
+          "b": "internvideo2@repeat8",
+          "delta_R1": 4.929577464788737,
+          "a_only": 27,
+          "b_only": 13,
+          "p_mcnemar": 0.03847730828420026,
+          "p_signflip_primary": 0.12108789121087891,
+          "ci_primary": [
+            -0.704225352112676,
+            10.56338028169014
+          ],
+          "p_mcnemar_holm": 0.34629577455780236,
+          "p_signflip_primary_holm": 1.0
+        },
+        {
+          "a": "internvideo2@ordered8",
+          "b": "internvideo2@shuffled8",
+          "delta_R1": 0.7042253521126751,
+          "a_only": 3,
+          "b_only": 1,
+          "p_mcnemar": 0.625,
+          "p_signflip_primary": 0.6263373662633737,
+          "ci_primary": [
+            -0.704225352112676,
+            2.112676056338028
+          ],
+          "p_mcnemar_holm": 1.0,
+          "p_signflip_primary_holm": 1.0
+        },
+        {
+          "a": "internvideo2@ordered8",
+          "b": "internvideo2@repeat8",
+          "delta_R1": 4.577464788732394,
+          "a_only": 27,
+          "b_only": 14,
+          "p_mcnemar": 0.05958388801809633,
+          "p_signflip_primary": 0.1558844115588441,
+          "ci_primary": [
+            -1.056338028169014,
+            10.211267605633802
+          ],
+          "p_mcnemar_holm": 0.47667110414477065,
+          "p_signflip_primary_holm": 1.0
+        },
+        {
+          "a": "internvideo2@shuffled8",
+          "b": "internvideo2@repeat8",
+          "delta_R1": 3.873239436619719,
+          "a_only": 25,
+          "b_only": 14,
+          "p_mcnemar": 0.10812902140605729,
+          "p_signflip_primary": 0.22427757224277572,
+          "ci_primary": [
+            -1.7605633802816902,
+            9.507042253521126
+          ],
+          "p_mcnemar_holm": 0.756903149842401,
+          "p_signflip_primary_holm": 1.0
+        }
+      ]
+    }
+  ]
+}

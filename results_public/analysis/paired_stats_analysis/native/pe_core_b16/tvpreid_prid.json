@@ -1,0 +1,151 @@
+{
+  "generated": "2026-12-15T10:32:47+00:00",
+  "source": "/kaggle/working/_paired_view/native",
+  "protocol_version": "shawaf-protocol-1.0",
+  "analysis_version": "shawaf-analysis-1.0",
+  "stats_config": {
+    "n_boot": 10000,
+    "n_perm": 10000,
+    "seed": 0,
+    "alpha": 0.05,
+    "noninferiority_margin_r1": 5.0
+  },
+  "sign": "delta = model - reference; points (x100)",
+  "tables": [
+    {
+      "dataset": "tvpreid:prid",
+      "caption_set": "default",
+      "level": "tracklet",
+      "reference": "pe_core_b16@protocol",
+      "reference_label": "pe_core_b16@protocol",
+      "reference_R1": 34.50704225352113,
+      "reference_ms_per_frame": 9.782,
+      "n_queries": 284,
+      "n_models": 2,
+      "clusters": {
+        "person": {
+          "how": "query track id = gallery person id (2 captions per person)",
+          "n": 142
+        }
+      },
+      "primary_cluster": "person",
+      "primary_test": "cluster sign-flip (person)",
+      "map_available": true,
+      "map_note": "one positive per query: AP = 1/rank, so delta mAP = delta MRR",
+      "top_group": [
+        "pe_core_b16@protocol",
+        "pe_core_b16@native_fit"
+      ],
+      "rows": [
+        {
+          "R1": 33.45070422535211,
+          "R1_ref": 34.50704225352113,
+          "delta": {
+            "R1": -1.056338028169014,
+            "R5": -0.704225352112676,
+            "R10": 1.7605633802816902,
+            "RR": -0.9889839527233276,
+            "AP": -0.9889839527233276
+          },
+          "ci": {
+            "query": {
+              "R1": [
+                -2.816901408450704,
+                0.352112676056338
+              ],
+              "R5": [
+                -3.8732394366197185,
+                2.464788732394366
+              ],
+              "R10": [
+                -0.704225352112676,
+                4.577464788732394
+              ],
+              "RR": [
+                -2.0589195224938863,
+                0.022118792553895792
+              ],
+              "AP": [
+                -2.0589195224938863,
+                0.022118792553895792
+              ]
+            },
+            "person": {
+              "R1": [
+                -2.816901408450704,
+                0.352112676056338
+              ],
+              "R5": [
+                -4.225352112676056,
+                2.816901408450704
+              ],
+              "R10": [
+                -1.408450704225352,
+                4.929577464788732
+              ],
+              "RR": [
+                -2.210767866940249,
+                0.16404316372572472
+              ],
+              "AP": [
+                -2.210767866940249,
+                0.16404316372572472
+              ]
+            }
+          },
+          "n_clusters": {
+            "query": 284,
+            "person": 142
+          },
+          "a_only": 1,
+          "ref_only": 4,
+          "p_mcnemar": 0.375,
+          "cohens_h": -0.022303296273729956,
+          "odds_ratio_discordant": {
+            "or": 0.25,
+            "low": 0.005076403090295943,
+            "high": 2.5263161086817565
+          },
+          "p_signflip_person": 0.36706329367063295,
+          "p_signflip_query": 0.37776222377762225,
+          "noninferiority": {
+            "margin": 5.0,
+            "alpha": 0.05,
+            "observed": -1.056338028169014,
+            "lower_one_sided": -2.464788732394366,
+            "upper_one_sided": 0.0,
+            "noninferior": true,
+            "equivalent": true,
+            "p_noninferiority": 9.999000099990002e-05,
+            "bootstrap_level": "person"
+          },
+          "model": "pe_core_b16@native_fit",
+          "label": "pe_core_b16@native_fit",
+          "ms_per_frame": 3.284,
+          "mAP": 47.62414934679068,
+          "p_mcnemar_holm": 0.375,
+          "p_signflip_query_holm": 0.37776222377762225,
+          "p_signflip_person_holm": 0.36706329367063295,
+          "distinguishable": false
+        }
+      ],
+      "pairwise_top": [
+        {
+          "a": "pe_core_b16@protocol",
+          "b": "pe_core_b16@native_fit",
+          "delta_R1": 1.0563380281690127,
+          "a_only": 4,
+          "b_only": 1,
+          "p_mcnemar": 0.375,
+          "p_signflip_primary": 0.36706329367063295,
+          "ci_primary": [
+            -0.352112676056338,
+            2.816901408450704
+          ],
+          "p_mcnemar_holm": 0.375,
+          "p_signflip_primary_holm": 0.36706329367063295
+        }
+      ]
+    }
+  ]
+}

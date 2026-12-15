@@ -1,0 +1,151 @@
+{
+  "generated": "2026-12-15T10:32:49+00:00",
+  "source": "/kaggle/working/_paired_view/native",
+  "protocol_version": "shawaf-protocol-1.0",
+  "analysis_version": "shawaf-analysis-1.0",
+  "stats_config": {
+    "n_boot": 10000,
+    "n_perm": 10000,
+    "seed": 0,
+    "alpha": 0.05,
+    "noninferiority_margin_r1": 5.0
+  },
+  "sign": "delta = model - reference; points (x100)",
+  "tables": [
+    {
+      "dataset": "tvpreid:prid",
+      "caption_set": "default",
+      "level": "tracklet",
+      "reference": "siglip2@protocol",
+      "reference_label": "siglip2@protocol",
+      "reference_R1": 37.32394366197183,
+      "reference_ms_per_frame": 54.127,
+      "n_queries": 284,
+      "n_models": 2,
+      "clusters": {
+        "person": {
+          "how": "query track id = gallery person id (2 captions per person)",
+          "n": 142
+        }
+      },
+      "primary_cluster": "person",
+      "primary_test": "cluster sign-flip (person)",
+      "map_available": true,
+      "map_note": "one positive per query: AP = 1/rank, so delta mAP = delta MRR",
+      "top_group": [
+        "siglip2@protocol",
+        "siglip2@native_fit"
+      ],
+      "rows": [
+        {
+          "R1": 39.7887323943662,
+          "R1_ref": 37.32394366197183,
+          "delta": {
+            "R1": 2.464788732394366,
+            "R5": 3.1690140845070425,
+            "R10": -1.7605633802816902,
+            "RR": 1.053700896717963,
+            "AP": 1.053700896717963
+          },
+          "ci": {
+            "query": {
+              "R1": [
+                -1.056338028169014,
+                5.985915492957746
+              ],
+              "R5": [
+                -0.352112676056338,
+                6.690140845070423
+              ],
+              "R10": [
+                -4.225352112676056,
+                0.704225352112676
+              ],
+              "RR": [
+                -1.1772425583611512,
+                3.3349717319133054
+              ],
+              "AP": [
+                -1.1772425583611512,
+                3.3349717319133054
+              ]
+            },
+            "person": {
+              "R1": [
+                -1.408450704225352,
+                6.690140845070423
+              ],
+              "R5": [
+                -1.056338028169014,
+                7.394366197183099
+              ],
+              "R10": [
+                -4.577464788732394,
+                0.704225352112676
+              ],
+              "RR": [
+                -1.5546370755996826,
+                3.7239757714925803
+              ],
+              "AP": [
+                -1.5546370755996826,
+                3.7239757714925803
+              ]
+            }
+          },
+          "n_clusters": {
+            "query": 284,
+            "person": 142
+          },
+          "a_only": 16,
+          "ref_only": 9,
+          "p_mcnemar": 0.2295229434967041,
+          "cohens_h": 0.050646260288988776,
+          "odds_ratio_discordant": {
+            "or": 1.7777777777777777,
+            "low": 0.7397547784736442,
+            "high": 4.564309432764059
+          },
+          "p_signflip_person": 0.2976702329767023,
+          "p_signflip_query": 0.23617638236176383,
+          "noninferiority": {
+            "margin": 5.0,
+            "alpha": 0.05,
+            "observed": 2.464788732394366,
+            "lower_one_sided": -0.704225352112676,
+            "upper_one_sided": 5.985915492957746,
+            "noninferior": true,
+            "equivalent": false,
+            "p_noninferiority": 0.00029997000299970003,
+            "bootstrap_level": "person"
+          },
+          "model": "siglip2@native_fit",
+          "label": "siglip2@native_fit",
+          "ms_per_frame": 55.805,
+          "mAP": 54.132762607583274,
+          "p_mcnemar_holm": 0.2295229434967041,
+          "p_signflip_query_holm": 0.23617638236176383,
+          "p_signflip_person_holm": 0.2976702329767023,
+          "distinguishable": false
+        }
+      ],
+      "pairwise_top": [
+        {
+          "a": "siglip2@native_fit",
+          "b": "siglip2@protocol",
+          "delta_R1": 2.4647887323943687,
+          "a_only": 16,
+          "b_only": 9,
+          "p_mcnemar": 0.2295229434967041,
+          "p_signflip_primary": 0.2976702329767023,
+          "ci_primary": [
+            -1.408450704225352,
+            6.690140845070423
+          ],
+          "p_mcnemar_holm": 0.2295229434967041,
+          "p_signflip_primary_holm": 0.2976702329767023
+        }
+      ]
+    }
+  ]
+}

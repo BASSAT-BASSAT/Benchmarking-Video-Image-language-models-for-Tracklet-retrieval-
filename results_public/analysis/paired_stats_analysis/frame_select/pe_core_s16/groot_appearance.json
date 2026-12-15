@@ -1,0 +1,663 @@
+{
+  "generated": "2026-12-15T10:30:58+00:00",
+  "source": "/kaggle/working/_paired_view/frame_select",
+  "protocol_version": "shawaf-protocol-1.0",
+  "analysis_version": "shawaf-analysis-1.0",
+  "stats_config": {
+    "n_boot": 10000,
+    "n_perm": 10000,
+    "seed": 0,
+    "alpha": 0.05,
+    "noninferiority_margin_r1": 5.0
+  },
+  "sign": "delta = model - reference; points (x100)",
+  "tables": [
+    {
+      "dataset": "groot:appearance",
+      "caption_set": "default",
+      "level": "tracklet",
+      "reference": "pe_core_s16@uniform_8",
+      "reference_label": "pe_core_s16@uniform_8",
+      "reference_R1": 15.11627906976744,
+      "reference_ms_per_frame": 4.888,
+      "n_queries": 344,
+      "n_models": 9,
+      "clusters": {},
+      "primary_cluster": null,
+      "primary_test": "exact McNemar",
+      "map_available": true,
+      "map_note": "one positive per query: AP = 1/rank, so delta mAP = delta MRR",
+      "top_group": [
+        "pe_core_s16@uniform_8",
+        "pe_core_s16@quality_16",
+        "pe_core_s16@diverse_16",
+        "pe_core_s16@uniform_16",
+        "pe_core_s16@quality_8",
+        "pe_core_s16@diverse_8",
+        "pe_core_s16@quality_4"
+      ],
+      "rows": [
+        {
+          "R1": 15.11627906976744,
+          "R1_ref": 15.11627906976744,
+          "delta": {
+            "R1": 0.0,
+            "R5": 0.29069767441860467,
+            "R10": 0.0,
+            "RR": -0.18887560248638488,
+            "AP": -0.18887560248638488
+          },
+          "ci": {
+            "query": {
+              "R1": [
+                -2.9069767441860463,
+                2.9069767441860463
+              ],
+              "R5": [
+                -3.197674418604651,
+                3.7790697674418605
+              ],
+              "R10": [
+                -3.488372093023256,
+                3.488372093023256
+              ],
+              "RR": [
+                -2.183909547012148,
+                1.8457374328873313
+              ],
+              "AP": [
+                -2.183909547012148,
+                1.8457374328873313
+              ]
+            }
+          },
+          "n_clusters": {
+            "query": 344
+          },
+          "a_only": 12,
+          "ref_only": 12,
+          "p_mcnemar": 1.0,
+          "cohens_h": 0.0,
+          "odds_ratio_discordant": {
+            "or": 1.0,
+            "low": 0.4109183802748819,
+            "high": 2.433573303124222
+          },
+          "p_signflip_query": 1.0,
+          "noninferiority": {
+            "margin": 5.0,
+            "alpha": 0.05,
+            "observed": 0.0,
+            "lower_one_sided": -2.3255813953488373,
+            "upper_one_sided": 2.3255813953488373,
+            "noninferior": true,
+            "equivalent": true,
+            "p_noninferiority": 0.00039996000399960006,
+            "bootstrap_level": "query"
+          },
+          "model": "pe_core_s16@quality_16",
+          "label": "pe_core_s16@quality_16",
+          "ms_per_frame": 5.67,
+          "mAP": 23.85799885894194,
+          "p_mcnemar_holm": 1.0,
+          "p_signflip_query_holm": 1.0,
+          "distinguishable": false
+        },
+        {
+          "R1": 15.11627906976744,
+          "R1_ref": 15.11627906976744,
+          "delta": {
+            "R1": 0.0,
+            "R5": -0.872093023255814,
+            "R10": -1.1627906976744187,
+            "RR": -0.28293303245936735,
+            "AP": -0.28293303245936735
+          },
+          "ci": {
+            "query": {
+              "R1": [
+                -2.3255813953488373,
+                2.3255813953488373
+              ],
+              "R5": [
+                -3.7790697674418605,
+                2.0348837209302326
+              ],
+              "R10": [
+                -4.3604651162790695,
+                2.0348837209302326
+              ],
+              "RR": [
+                -1.9863928911759108,
+                1.4091017738102347
+              ],
+              "AP": [
+                -1.9863928911759108,
+                1.4091017738102347
+              ]
+            }
+          },
+          "n_clusters": {
+            "query": 344
+          },
+          "a_only": 8,
+          "ref_only": 8,
+          "p_mcnemar": 1.0,
+          "cohens_h": 0.0,
+          "odds_ratio_discordant": {
+            "or": 1.0,
+            "low": 0.3271578228849609,
+            "high": 3.0566287279385387
+          },
+          "p_signflip_query": 1.0,
+          "noninferiority": {
+            "margin": 5.0,
+            "alpha": 0.05,
+            "observed": 0.0,
+            "lower_one_sided": -2.0348837209302326,
+            "upper_one_sided": 2.0348837209302326,
+            "noninferior": true,
+            "equivalent": true,
+            "p_noninferiority": 9.999000099990002e-05,
+            "bootstrap_level": "query"
+          },
+          "model": "pe_core_s16@diverse_16",
+          "label": "pe_core_s16@diverse_16",
+          "ms_per_frame": 5.41,
+          "mAP": 23.763941428968955,
+          "p_mcnemar_holm": 1.0,
+          "p_signflip_query_holm": 1.0,
+          "distinguishable": false
+        },
+        {
+          "R1": 14.825581395348838,
+          "R1_ref": 15.11627906976744,
+          "delta": {
+            "R1": -0.29069767441860467,
+            "R5": 2.0348837209302326,
+            "R10": 2.0348837209302326,
+            "RR": 0.0041512189080835935,
+            "AP": 0.0041512189080835935
+          },
+          "ci": {
+            "query": {
+              "R1": [
+                -2.3255813953488373,
+                1.744186046511628
+              ],
+              "R5": [
+                -0.872093023255814,
+                5.232558139534884
+              ],
+              "R10": [
+                -0.872093023255814,
+                4.941860465116279
+              ],
+              "RR": [
+                -1.4479571477585906,
+                1.4836074154179029
+              ],
+              "AP": [
+                -1.4479571477585906,
+                1.4836074154179029
+              ]
+            }
+          },
+          "n_clusters": {
+            "query": 344
+          },
+          "a_only": 6,
+          "ref_only": 7,
+          "p_mcnemar": 1.0,
+          "cohens_h": -0.008147758077470368,
+          "odds_ratio_discordant": {
+            "or": 0.8571428571428571,
+            "low": 0.23797989885847645,
+            "high": 2.978587524101879
+          },
+          "p_signflip_query": 1.0,
+          "noninferiority": {
+            "margin": 5.0,
+            "alpha": 0.05,
+            "observed": -0.29069767441860467,
+            "lower_one_sided": -2.0348837209302326,
+            "upper_one_sided": 1.4534883720930232,
+            "noninferior": true,
+            "equivalent": true,
+            "p_noninferiority": 9.999000099990002e-05,
+            "bootstrap_level": "query"
+          },
+          "model": "pe_core_s16@uniform_16",
+          "label": "pe_core_s16@uniform_16",
+          "ms_per_frame": 8.224,
+          "mAP": 24.051025680336405,
+          "p_mcnemar_holm": 1.0,
+          "p_signflip_query_holm": 1.0,
+          "distinguishable": false
+        },
+        {
+          "R1": 13.953488372093023,
+          "R1_ref": 15.11627906976744,
+          "delta": {
+            "R1": -1.1627906976744187,
+            "R5": -0.29069767441860467,
+            "R10": -0.872093023255814,
+            "RR": -0.7313445560903113,
+            "AP": -0.7313445560903113
+          },
+          "ci": {
+            "query": {
+              "R1": [
+                -4.069767441860465,
+                1.744186046511628
+              ],
+              "R5": [
+                -3.7790697674418605,
+                3.197674418604651
+              ],
+              "R10": [
+                -4.3604651162790695,
+                2.3255813953488373
+              ],
+              "RR": [
+                -2.5480620297008256,
+                1.127256574192477
+              ],
+              "AP": [
+                -2.5480620297008256,
+                1.127256574192477
+              ]
+            }
+          },
+          "n_clusters": {
+            "query": 344
+          },
+          "a_only": 10,
+          "ref_only": 14,
+          "p_mcnemar": 0.5412561893463135,
+          "cohens_h": -0.03299748921389711,
+          "odds_ratio_discordant": {
+            "or": 0.7142857142857143,
+            "low": 0.28385675556352175,
+            "high": 1.7290293861987653
+          },
+          "p_signflip_query": 0.5344465553444655,
+          "noninferiority": {
+            "margin": 5.0,
+            "alpha": 0.05,
+            "observed": -1.1627906976744187,
+            "lower_one_sided": -3.488372093023256,
+            "upper_one_sided": 1.1627906976744187,
+            "noninferior": true,
+            "equivalent": true,
+            "p_noninferiority": 0.0035996400359964,
+            "bootstrap_level": "query"
+          },
+          "model": "pe_core_s16@quality_8",
+          "label": "pe_core_s16@quality_8",
+          "ms_per_frame": 10.533,
+          "mAP": 23.315529905338014,
+          "p_mcnemar_holm": 1.0,
+          "p_signflip_query_holm": 1.0,
+          "distinguishable": false
+        },
+        {
+          "R1": 13.08139534883721,
+          "R1_ref": 15.11627906976744,
+          "delta": {
+            "R1": -2.0348837209302326,
+            "R5": -2.616279069767442,
+            "R10": -4.069767441860465,
+            "RR": -2.1099189614792184,
+            "AP": -2.1099189614792184
+          },
+          "ci": {
+            "query": {
+              "R1": [
+                -4.069767441860465,
+                0.0
+              ],
+              "R5": [
+                -5.523255813953488,
+                0.29069767441860467
+              ],
+              "R10": [
+                -7.558139534883721,
+                -0.5813953488372093
+              ],
+              "RR": [
+                -3.561682984773229,
+                -0.706828235964319
+              ],
+              "AP": [
+                -3.561682984773229,
+                -0.706828235964319
+              ]
+            }
+          },
+          "n_clusters": {
+            "query": 344
+          },
+          "a_only": 3,
+          "ref_only": 10,
+          "p_mcnemar": 0.09228515625,
+          "cohens_h": -0.05850706858099419,
+          "odds_ratio_discordant": {
+            "or": 0.3,
+            "low": 0.05305399048476324,
+            "high": 1.1651186104840492
+          },
+          "p_signflip_query": 0.09309069093090691,
+          "noninferiority": {
+            "margin": 5.0,
+            "alpha": 0.05,
+            "observed": -2.0348837209302326,
+            "lower_one_sided": -3.7790697674418605,
+            "upper_one_sided": -0.29069767441860467,
+            "noninferior": true,
+            "equivalent": true,
+            "p_noninferiority": 0.0022997700229977,
+            "bootstrap_level": "query"
+          },
+          "model": "pe_core_s16@diverse_8",
+          "label": "pe_core_s16@diverse_8",
+          "ms_per_frame": 5.368,
+          "mAP": 21.936955499949107,
+          "p_mcnemar_holm": 0.46142578125,
+          "p_signflip_query_holm": 0.4654534546545346,
+          "distinguishable": false
+        },
+        {
+          "R1": 11.046511627906977,
+          "R1_ref": 15.11627906976744,
+          "delta": {
+            "R1": -4.069767441860465,
+            "R5": -3.488372093023256,
+            "R10": -6.686046511627907,
+            "RR": -4.136756899691675,
+            "AP": -4.136756899691675
+          },
+          "ci": {
+            "query": {
+              "R1": [
+                -6.976744186046512,
+                -1.1627906976744187
+              ],
+              "R5": [
+                -7.558139534883721,
+                0.5813953488372093
+              ],
+              "R10": [
+                -10.755813953488373,
+                -2.9069767441860463
+              ],
+              "RR": [
+                -6.450512121280676,
+                -1.824950011375721
+              ],
+              "AP": [
+                -6.450512121280676,
+                -1.824950011375721
+              ]
+            }
+          },
+          "n_clusters": {
+            "query": 344
+          },
+          "a_only": 6,
+          "ref_only": 20,
+          "p_mcnemar": 0.009355306625366211,
+          "cohens_h": -0.12103446688830966,
+          "odds_ratio_discordant": {
+            "or": 0.3,
+            "low": 0.09858735066507553,
+            "high": 0.7745444692370368
+          },
+          "p_signflip_query": 0.009299070092990702,
+          "noninferiority": {
+            "margin": 5.0,
+            "alpha": 0.05,
+            "observed": -4.069767441860465,
+            "lower_one_sided": -6.395348837209302,
+            "upper_one_sided": -1.744186046511628,
+            "noninferior": false,
+            "equivalent": false,
+            "p_noninferiority": 0.24027597240275972,
+            "bootstrap_level": "query"
+          },
+          "model": "pe_core_s16@quality_4",
+          "label": "pe_core_s16@quality_4",
+          "ms_per_frame": 7.075,
+          "mAP": 19.91011756173665,
+          "p_mcnemar_holm": 0.056131839752197266,
+          "p_signflip_query_holm": 0.05579442055794421,
+          "distinguishable": false
+        },
+        {
+          "R1": 9.593023255813954,
+          "R1_ref": 15.11627906976744,
+          "delta": {
+            "R1": -5.523255813953488,
+            "R5": -8.720930232558139,
+            "R10": -10.465116279069768,
+            "RR": -6.915956699104064,
+            "AP": -6.915956699104064
+          },
+          "ci": {
+            "query": {
+              "R1": [
+                -8.720930232558139,
+                -2.3255813953488373
+              ],
+              "R5": [
+                -12.5,
+                -4.941860465116279
+              ],
+              "R10": [
+                -14.825581395348838,
+                -6.395348837209302
+              ],
+              "RR": [
+                -9.549673498443298,
+                -4.357534809430862
+              ],
+              "AP": [
+                -9.549673498443298,
+                -4.357534809430862
+              ]
+            }
+          },
+          "n_clusters": {
+            "query": 344
+          },
+          "a_only": 7,
+          "ref_only": 26,
+          "p_mcnemar": 0.0013187271542847157,
+          "cohens_h": -0.16884029644116472,
+          "odds_ratio_discordant": {
+            "or": 0.2692307692307692,
+            "low": 0.09866475865686943,
+            "high": 0.6368779961276764
+          },
+          "p_signflip_query": 0.001999800019998,
+          "noninferiority": {
+            "margin": 5.0,
+            "alpha": 0.05,
+            "observed": -5.523255813953488,
+            "lower_one_sided": -8.13953488372093,
+            "upper_one_sided": -2.9069767441860463,
+            "noninferior": false,
+            "equivalent": false,
+            "p_noninferiority": 0.6007399260073992,
+            "bootstrap_level": "query"
+          },
+          "model": "pe_core_s16@diverse_4",
+          "label": "pe_core_s16@diverse_4",
+          "ms_per_frame": 5.796,
+          "mAP": 17.130917762324263,
+          "p_mcnemar_holm": 0.00923109007999301,
+          "p_signflip_query_holm": 0.013998600139986002,
+          "distinguishable": true
+        },
+        {
+          "R1": 9.011627906976743,
+          "R1_ref": 15.11627906976744,
+          "delta": {
+            "R1": -6.104651162790698,
+            "R5": -8.430232558139535,
+            "R10": -11.627906976744185,
+            "RR": -7.069462776256055,
+            "AP": -7.069462776256055
+          },
+          "ci": {
+            "query": {
+              "R1": [
+                -9.593023255813954,
+                -2.616279069767442
+              ],
+              "R5": [
+                -12.5,
+                -4.3604651162790695
+              ],
+              "R10": [
+                -16.27906976744186,
+                -6.976744186046512
+              ],
+              "RR": [
+                -9.89699646368197,
+                -4.400673763410931
+              ],
+              "AP": [
+                -9.89699646368197,
+                -4.400673763410931
+              ]
+            }
+          },
+          "n_clusters": {
+            "query": 344
+          },
+          "a_only": 8,
+          "ref_only": 29,
+          "p_mcnemar": 0.0007528970600105822,
+          "cohens_h": -0.18885861865216624,
+          "odds_ratio_discordant": {
+            "or": 0.27586206896551724,
+            "low": 0.10897403907467973,
+            "high": 0.6184804356988456
+          },
+          "p_signflip_query": 0.0006999300069993001,
+          "noninferiority": {
+            "margin": 5.0,
+            "alpha": 0.05,
+            "observed": -6.104651162790698,
+            "lower_one_sided": -9.011627906976743,
+            "upper_one_sided": -3.197674418604651,
+            "noninferior": false,
+            "equivalent": false,
+            "p_noninferiority": 0.7205279472052795,
+            "bootstrap_level": "query"
+          },
+          "model": "pe_core_s16@uniform_4",
+          "label": "pe_core_s16@uniform_4",
+          "ms_per_frame": 13.642,
+          "mAP": 16.97741168517228,
+          "p_mcnemar_holm": 0.006023176480084658,
+          "p_signflip_query_holm": 0.005599440055994401,
+          "distinguishable": true
+        }
+      ],
+      "pairwise_top": [
+        {
+          "a": "pe_core_s16@uniform_8",
+          "b": "pe_core_s16@quality_16",
+          "delta_R1": 0.0,
+          "a_only": 12,
+          "b_only": 12,
+          "p_mcnemar": 1.0,
+          "p_mcnemar_holm": 1.0
+        },
+        {
+          "a": "pe_core_s16@uniform_8",
+          "b": "pe_core_s16@diverse_16",
+          "delta_R1": 0.0,
+          "a_only": 8,
+          "b_only": 8,
+          "p_mcnemar": 1.0,
+          "p_mcnemar_holm": 1.0
+        },
+        {
+          "a": "pe_core_s16@uniform_8",
+          "b": "pe_core_s16@uniform_16",
+          "delta_R1": 0.2906976744186024,
+          "a_only": 7,
+          "b_only": 6,
+          "p_mcnemar": 1.0,
+          "p_mcnemar_holm": 1.0
+        },
+        {
+          "a": "pe_core_s16@uniform_8",
+          "b": "pe_core_s16@quality_8",
+          "delta_R1": 1.162790697674418,
+          "a_only": 14,
+          "b_only": 10,
+          "p_mcnemar": 0.5412561893463135,
+          "p_mcnemar_holm": 1.0
+        },
+        {
+          "a": "pe_core_s16@quality_16",
+          "b": "pe_core_s16@diverse_16",
+          "delta_R1": 0.0,
+          "a_only": 11,
+          "b_only": 11,
+          "p_mcnemar": 1.0,
+          "p_mcnemar_holm": 1.0
+        },
+        {
+          "a": "pe_core_s16@quality_16",
+          "b": "pe_core_s16@uniform_16",
+          "delta_R1": 0.2906976744186024,
+          "a_only": 7,
+          "b_only": 6,
+          "p_mcnemar": 1.0,
+          "p_mcnemar_holm": 1.0
+        },
+        {
+          "a": "pe_core_s16@quality_16",
+          "b": "pe_core_s16@quality_8",
+          "delta_R1": 1.162790697674418,
+          "a_only": 10,
+          "b_only": 6,
+          "p_mcnemar": 0.454498291015625,
+          "p_mcnemar_holm": 1.0
+        },
+        {
+          "a": "pe_core_s16@diverse_16",
+          "b": "pe_core_s16@uniform_16",
+          "delta_R1": 0.2906976744186024,
+          "a_only": 7,
+          "b_only": 6,
+          "p_mcnemar": 1.0,
+          "p_mcnemar_holm": 1.0
+        },
+        {
+          "a": "pe_core_s16@diverse_16",
+          "b": "pe_core_s16@quality_8",
+          "delta_R1": 1.162790697674418,
+          "a_only": 13,
+          "b_only": 9,
+          "p_mcnemar": 0.5234670639038086,
+          "p_mcnemar_holm": 1.0
+        },
+        {
+          "a": "pe_core_s16@uniform_16",
+          "b": "pe_core_s16@quality_8",
+          "delta_R1": 0.8720930232558155,
+          "a_only": 8,
+          "b_only": 5,
+          "p_mcnemar": 0.5810546875,
+          "p_mcnemar_holm": 1.0
+        }
+      ]
+    }
+  ]
+}
