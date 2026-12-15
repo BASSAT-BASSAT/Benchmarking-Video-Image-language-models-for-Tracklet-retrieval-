@@ -9,6 +9,7 @@ from shawaf_vlm.models.runtime import (
     imagenet_preprocess_btchw,
     l2_normalize_torch,
     load_pretrained,
+    pad_clip,
     place_model,
     resolve_device,
     to_numpy,
@@ -36,6 +37,7 @@ class XCLIPEncoder:
             self.processor = AutoProcessor.from_pretrained(self.checkpoint)
         self.model = load_pretrained(AutoModel.from_pretrained, self.checkpoint, dtype)
         place_model(self.model, self.device)
+        self.num_frames = int(getattr(self.model.config.vision_config, "num_frames", 8) or 8)
 
     def encode_videos(
         self,
@@ -48,7 +50,7 @@ class XCLIPEncoder:
             desc=f"{self.name} videos",
             unit="batch",
         ):
-            batch = videos[start : start + batch_size]
+            batch = [pad_clip(v, self.num_frames) for v in videos[start : start + batch_size]]
             # New transformers XCLIPProcessor maps videos through a processor
             # that no longer exposes pixel_values. Match VideoMAE ImageNet
             # stats ourselves: (B, T, C, H, W).

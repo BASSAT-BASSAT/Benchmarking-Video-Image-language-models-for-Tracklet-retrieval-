@@ -260,3 +260,17 @@ def imagenet_preprocess_btchw(
             frames.append(tensor)
         videos.append(torch.stack(frames, dim=0))
     return torch.stack(videos, dim=0)
+
+
+def pad_clip(paths: list, num_frames: int) -> list:
+    """Pad a clip shorter than a fixed-length video model's ``num_frames`` by repeating its last frame.
+
+    X-CLIP's MIT and LanguageBind's temporal embeddings only accept their trained length, so a one-frame
+    clip (the temporal analysis ``single`` condition) becomes the frame repeated, i.e. ``repeat8``.
+    Clips at or above the length are returned unchanged.
+    """
+
+    if not paths:
+        raise ValueError("encode_videos got an empty frame list")
+    paths = list(paths)
+    return paths + [paths[-1]] * max(0, num_frames - len(paths))

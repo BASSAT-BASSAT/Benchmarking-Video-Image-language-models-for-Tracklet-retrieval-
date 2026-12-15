@@ -9,6 +9,7 @@ from shawaf_vlm.models.runtime import (
     clip_preprocess_bcthw,
     ensure_cuda_healthy,
     l2_normalize_torch,
+    pad_clip,
     place_model,
     resolve_device,
     to_numpy,
@@ -93,6 +94,7 @@ class LanguageBindEncoder:
         place_model(self.model, self.device, dtype=dtype)
         vision = getattr(self.model.config, "vision_config", None)
         self.image_size = int(getattr(vision, "image_size", 224) or 224)
+        self.num_frames = int(getattr(vision, "num_frames", 8) or 8)
 
     def encode_videos(
         self,
@@ -105,7 +107,7 @@ class LanguageBindEncoder:
             desc=f"{self.name} videos",
             unit="batch",
         ):
-            batch = videos[start : start + batch_size]
+            batch = [pad_clip(v, self.num_frames) for v in videos[start : start + batch_size]]
             pixel_values = clip_preprocess_bcthw(
                 batch,
                 image_size=self.image_size,
