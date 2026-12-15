@@ -1,0 +1,37 @@
+{
+  "model": "pe_core_b16_ft",
+  "alpha": 0.5,
+  "format": "int4",
+  "tag": "int4_ptq",
+  "ft_checkpoint": "/kaggle/working/train/pe_core_b16_20261213/best.pt",
+  "torch": "2.11.0+cu130",
+  "quant": {
+    "format": "int4",
+    "cfg": "INT4_BLOCKWISE_WEIGHT_ONLY_CFG",
+    "label": "INT4 weight-only, block 128",
+    "deploy": "onnx_nbits",
+    "weight_quantizers": 54,
+    "input_quantizers": 0
+  },
+  "source": "ptq",
+  "layers_baked": 54,
+  "baked_weights_cosine_vs_fakequant": 0.999876,
+  "int4_matmuls_packed": 54,
+  "onnx": "/kaggle/working/onnx_q/vision_int4_ptq.onnx",
+  "onnx_mb": 52.97,
+  "min_cosine_vs_torch_cpu": 0.999876,
+  "bench": {
+    "ort_cuda": {
+      "ms_per_frame": 12.278,
+      "batch": 32,
+      "provider": "CUDAExecutionProvider"
+    },
+    "ort_cpu": {
+      "ms_per_frame": 225.343,
+      "batch": 32,
+      "provider": "CPUExecutionProvider"
+    }
+  },
+  "min_cosine_vs_torch_cuda": 0.999876,
+  "cpu_threads": 4
+}
