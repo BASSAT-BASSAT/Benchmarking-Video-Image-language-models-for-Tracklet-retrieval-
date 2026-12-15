@@ -33,6 +33,9 @@ import gen_zero_shot_all_notebook  # noqa: E402
 from notebook_common import md, write_notebook  # noqa: E402
 
 OUT_DIR = ROOT / "notebooks" / "run"
+# Finished on Kaggle: still generated (same source), but kept in run/done/ so run/ lists only what is left.
+DONE = {"2_finetune_mobileclip2_b.ipynb", "3_finetune_siglip2_b16.ipynb",
+        "5_finish_pe_core_b16.ipynb", "6_finish_mobileclip2_b.ipynb"}
 FAMILY_LINE = 'FAMILY = "pe_core_b16"'
 RUN_ID_LINE = "RUN_ID = None "
 FINISH_LINE = "FINISH_FROM_HUB = False "
@@ -111,8 +114,11 @@ def main() -> None:
                 "and TensorRT (FP16 and INT8). Replaces each run's `compression/deploy_cost.json`. About 30 min; "
                 "one GPU is enough.")),
     ]
+    (OUT_DIR / "done").mkdir(parents=True, exist_ok=True)
     for name, cells, head in plan:
-        write_notebook(OUT_DIR / name, [head, *cells])
+        dest = OUT_DIR / "done" / name if name in DONE else OUT_DIR / name
+        (OUT_DIR / name if name in DONE else OUT_DIR / "done" / name).unlink(missing_ok=True)
+        write_notebook(dest, [head, *cells])
 
 
 if __name__ == "__main__":

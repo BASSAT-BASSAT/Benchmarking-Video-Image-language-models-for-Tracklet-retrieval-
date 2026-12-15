@@ -17,7 +17,10 @@ def test_numbered_notebooks_are_current_and_configured():
     import shawaf_vlm
 
     for name, family in expect.items():
-        nb = json.loads((ROOT / "notebooks" / "run" / name).read_text(encoding="utf-8"))
+        path = ROOT / "notebooks" / "run" / name
+        if not path.is_file():
+            path = ROOT / "notebooks" / "run" / "done" / name
+        nb = json.loads(path.read_text(encoding="utf-8"))
         src = "\n".join("".join(c["source"]) for c in nb["cells"])
         assert f'EXPECTED_VERSION = "{shawaf_vlm.__version__}"' in src
         assert src.startswith(f"# Step {name[0]}:")
@@ -32,5 +35,5 @@ def test_numbered_notebooks_are_current_and_configured():
 
 
 def test_internvideo2_finetune_not_in_run_list():
-    names = {p.name for p in (ROOT / "notebooks" / "run").glob("*.ipynb")}
+    names = {p.name for p in (ROOT / "notebooks" / "run").rglob("*.ipynb")}
     assert not any("internvideo2" in n for n in names)

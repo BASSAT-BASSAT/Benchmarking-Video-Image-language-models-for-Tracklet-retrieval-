@@ -2,17 +2,17 @@
 
 ## Just want to run everything? Use `run/`
 
-[`run/`](run/) holds the ready-to-upload notebooks. Nothing inside needs editing. Upload them to Kaggle and press
+[`run/`](run/) holds the ready-to-upload notebooks; finished ones move to [`run/done/`](run/done/). Nothing inside needs editing. Upload them to Kaggle and press
 **Run All**, in this order:
 
 | Step | File | What it does | Note |
 |---|---|---|---|
 | 1 | [`run/1_zero_shot.ipynb`](run/1_zero_shot.ipynb) | Every zero-shot model on every dataset | Resumes: only missing models run |
-| 2 | [`run/2_finetune_mobileclip2_b.ipynb`](run/2_finetune_mobileclip2_b.ipynb) | Fine-tunes and evaluates MobileCLIP2-B | Can run alongside step 1 |
-| 3 | [`run/3_finetune_siglip2_b16.ipynb`](run/3_finetune_siglip2_b16.ipynb) | Fine-tunes and evaluates SigLIP2-B/16 (same recipe as PE-B and MobileCLIP2-B) | Takes about one 12 h session |
+| 2 | [`run/done/2_finetune_mobileclip2_b.ipynb`](run/done/2_finetune_mobileclip2_b.ipynb) (done) | Fine-tunes and evaluates MobileCLIP2-B | Can run alongside step 1 |
+| 3 | [`run/done/3_finetune_siglip2_b16.ipynb`](run/done/3_finetune_siglip2_b16.ipynb) (done) | Fine-tunes and evaluates SigLIP2-B/16 (same recipe as PE-B and MobileCLIP2-B) | Takes about one 12 h session |
 | 4 | [`run/4_analysis.ipynb`](run/4_analysis.ipynb) | All analysis experiments, deployment cost, statistics | Run All again after step 3 |
-| 5 | [`run/5_finish_pe_core_b16.ipynb`](run/5_finish_pe_core_b16.ipynb) | INT8, ONNX and pruning for the finished PE-B run (model from Hugging Face) | Any time |
-| 6 | [`run/6_finish_mobileclip2_b.ipynb`](run/6_finish_mobileclip2_b.ipynb) | INT8 and ONNX for the finished MobileCLIP2-B run | Any time |
+| 5 | [`run/done/5_finish_pe_core_b16.ipynb`](run/done/5_finish_pe_core_b16.ipynb) (done) | INT8, ONNX and pruning for the finished PE-B run (model from Hugging Face) | Any time |
+| 6 | [`run/done/6_finish_mobileclip2_b.ipynb`](run/done/6_finish_mobileclip2_b.ipynb) (done) | INT8 and ONNX for the finished MobileCLIP2-B run | Any time |
 | 7 | [`run/7_temporal_head_pe_b16.ipynb`](run/7_temporal_head_pe_b16.ipynb) | Temporal head on frozen PE-B (TVPReid), compared with plain frame averaging | Any time, one session |
 | 8 | [`run/8_deploy_cost.ipynb`](run/8_deploy_cost.ipynb) | Deploy speed only (PyTorch, ONNX Runtime, TensorRT FP16/INT8) for every fine-tuned model, from Hugging Face | Any time, about 30 min |
 
