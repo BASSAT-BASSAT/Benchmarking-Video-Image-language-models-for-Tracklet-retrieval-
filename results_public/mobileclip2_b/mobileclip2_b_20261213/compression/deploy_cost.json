@@ -5,24 +5,17 @@
   "gpu": "Tesla T4",
   "weights_mb": 164.7,
   "ms_per_frame": {
-    "torch_fp16": 2.3095,
-    "ort_cuda_fp32": 10.5325,
-    "torch_fp16_compile": 2.3046
+    "torch_fp16": 2.6502,
+    "ort_cuda_fp32": 12.3069,
+    "ort_trt_fp16": 3.1132,
+    "torch_fp16_compile": 3.0598
   },
   "errors": {
-    "ort_trt_fp16": "RuntimeError: TensorrtExecutionProvider not active (['CPUExecutionProvider'])",
-    "ort_trt_int8": "RuntimeError: TensorrtExecutionProvider not active (['CPUExecutionProvider'])"
+    "ort_trt_int8": "ValueError: No data is collected."
   },
   "note": "speed only; INT8 accuracy = eval_protocol --int8-fakequant (fake-quant, labelled). torch_fp16 = eager autocast; torch_fp16_compile = same after torch.compile",
   "torch_fp16_peak_mb": 439.7,
   "onnx_mb": 329.6,
-  "onnxruntime": "1.32.0",
-  "ort_providers": [
-    "TensorrtExecutionProvider",
-    "CUDAExecutionProvider",
-    "CPUExecutionProvider"
-  ],
-  "int8_onnx_mb": 83.5,
   "protocol_version": "shawaf-protocol-1.0",
   "protocol": {
     "version": "shawaf-protocol-1.0",
@@ -165,6 +158,12 @@
     },
     "alexandria_captions_note": "Audited captions (caption_v2) only. caption_v1 (original, flawed) is kept in data/alexandria/captions.csv for provenance and is never evaluated under this protocol."
   },
+  "onnxruntime": "1.32.0",
+  "ort_providers": [
+    "TensorrtExecutionProvider",
+    "CUDAExecutionProvider",
+    "CPUExecutionProvider"
+  ],
   "family": "mobileclip2_b",
   "run_id": "mobileclip2_b_20261213",
   "alpha": 0.5,
