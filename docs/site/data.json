@@ -88,6 +88,21 @@
      ]
     ],
     [
+     "Qwen3-VL-Embedding-2B",
+     [
+      29.58,
+      42.75
+     ],
+     [
+      12.0,
+      23.54
+     ],
+     [
+      14.34,
+      23.51
+     ]
+    ],
+    [
      "DFN2B-CLIP-L/14",
      [
       24.65,
@@ -266,21 +281,6 @@
       2.07,
       4.67
      ]
-    ],
-    [
-     "Qwen3-VL-Embedding-2B",
-     [
-      29.58,
-      42.75
-     ],
-     [
-      12.0,
-      23.54
-     ],
-     [
-      14.34,
-      23.51
-     ]
     ]
    ]
   },
@@ -318,6 +318,13 @@
      [
       28.75,
       23.38
+     ]
+    ],
+    [
+     "Qwen3-VL-Embedding-2B",
+     [
+      33.75,
+      23.88
      ]
     ],
     [
@@ -403,13 +410,6 @@
       6.45,
       6.19
      ]
-    ],
-    [
-     "Qwen3-VL-Embedding-2B",
-     [
-      33.75,
-      23.88
-     ]
     ]
    ]
   },
@@ -446,6 +446,12 @@
      20.93,
      1.76,
      25.0
+    ],
+    [
+     "Qwen3-VL-Embedding-2B",
+     21.22,
+     2.42,
+     23.84
     ],
     [
      "DFN2B-CLIP-L/14",
@@ -518,12 +524,6 @@
      0.29,
      0.22,
      0.87
-    ],
-    [
-     "Qwen3-VL-Embedding-2B",
-     21.22,
-     2.42,
-     23.84
     ]
    ]
   },
@@ -572,6 +572,15 @@
      ],
      null,
      64.7
+    ],
+    [
+     "Qwen3-VL-Embedding-2B",
+     [
+      71.4,
+      81.39
+     ],
+     null,
+     71.4
     ],
     [
      "DFN2B-CLIP-L/14",
@@ -680,15 +689,6 @@
      ],
      null,
      35.5
-    ],
-    [
-     "Qwen3-VL-Embedding-2B",
-     [
-      71.4,
-      81.39
-     ],
-     null,
-     71.4
     ]
    ],
    "note": "general video; protocol evaluates paragraph queries only (mean R1 = paragraph R1)"
@@ -716,6 +716,10 @@
     [
      "InternVideo2 CLIP-S",
      619.62
+    ],
+    [
+     "Qwen3-VL-Embedding-2B",
+     759.67
     ],
     [
      "DFN2B-CLIP-L/14",
@@ -845,6 +849,21 @@
      77.452,
      1.2392,
      1575.0
+    ],
+    [
+     "Qwen3-VL-Embedding-2B",
+     "letterbox, 16 frames, Tesla T4",
+     72.87,
+     "[65.1, 80.6]",
+     96.9,
+     83.16,
+     83.16,
+     83.72,
+     97.67,
+     80.68,
+     94.959,
+     1.5193,
+     4614.7
     ],
     [
      "DFN2B-CLIP-L/14",
@@ -1949,6 +1968,15 @@
      0.853
     ],
     [
+     "Qwen3-VL-Embedding-2B",
+     "Tesla T4",
+     null,
+     94.959,
+     1.5193,
+     4614.7,
+     53.063
+    ],
+    [
      "DFN2B-CLIP-L/14",
      "Tesla T4",
      null,
@@ -2416,6 +2444,12 @@
      "m": "Perception Encoder T/16",
      "ms": 21.185,
      "r1": 58.91,
+     "k": "zs"
+    },
+    {
+     "m": "Qwen3-VL-Embedding-2B",
+     "ms": 94.959,
+     "r1": 72.87,
      "k": "zs"
     },
     {
@@ -3212,90 +3246,126 @@
     [
      "INT8 PTQ (SmoothQuant)",
      "fake-quant",
-     81.4,
-     31.69,
-     52.15,
-     34.75,
-     57.04,
-     39.33,
-     37.81,
-     0.25
+     83.72,
+     32.85,
+     52.75,
+     34.61,
+     55.28,
+     38.67,
+     35.99,
+     0.21
     ],
     [
      "INT4 PTQ (weights)",
      "fake-quant",
      79.84,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     -2.33
+     29.07,
+     49.25,
+     30.71,
+     48.24,
+     36.0,
+     31.51,
+     -3.97
+    ],
+    [
+     "INT4 PTQ, AWQ",
+     "fake-quant",
+     78.29,
+     31.69,
+     47.45,
+     31.21,
+     52.82,
+     35.33,
+     33.0,
+     -3.23
+    ],
+    [
+     "W4A8 PTQ, AWQ (FP8 activations)",
+     "fake-quant",
+     79.07,
+     30.23,
+     47.1,
+     30.36,
+     50.35,
+     35.33,
+     32.09,
+     -3.98
+    ],
+    [
+     "INT8 QAT",
+     "fake-quant",
+     82.17,
+     32.56,
+     52.4,
+     34.83,
+     55.63,
+     38.0,
+     35.99,
+     -0.12
     ],
     [
      "INT4 QAT",
      "fake-quant",
-     80.62,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     -1.55
-    ],
-    [
-     "FP32 file",
-     "ONNX Runtime",
-     82.17,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     0.0
+     79.84,
+     30.52,
+     53.3,
+     33.19,
+     53.17,
+     38.0,
+     34.99,
+     -1.34
     ],
     [
      "INT8 PTQ file",
      "ONNX Runtime",
-     82.95,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     0.78
+     83.72,
+     32.56,
+     52.9,
+     34.58,
+     54.93,
+     38.0,
+     35.99,
+     0.04
     ],
     [
      "INT4 PTQ file",
      "ONNX Runtime",
      79.84,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     -2.33
+     29.36,
+     49.05,
+     30.71,
+     47.89,
+     35.33,
+     31.59,
+     -4.09
+    ],
+    [
+     "INT8 QAT file",
+     "ONNX Runtime",
+     83.72,
+     32.56,
+     52.9,
+     34.58,
+     54.93,
+     38.0,
+     35.99,
+     0.04
     ],
     [
      "INT4 QAT file",
      "ONNX Runtime",
-     80.62,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     -1.55
+     79.07,
+     30.52,
+     53.2,
+     33.2,
+     52.82,
+     38.0,
+     35.07,
+     -1.5
     ]
    ],
-   "provisional": true,
-   "note": "Tracklet Rank-1, frozen protocol, vision tower quantized (text FP16). PROVISIONAL: local smoke run on the RTX 5070 laptop, Alexandria only, QAT cut to 60 steps; the Kaggle notebook 9 numbers replace these. FP16 and INT8 PTQ rows: Kaggle T4, every dataset (INT8 PTQ = the earlier int8fq run, same SmoothQuant config); the other rows: local smoke run"
+   "provisional": false,
+   "note": "Tracklet Rank-1, frozen protocol, vision tower quantized (text FP16). Kaggle T4, every dataset."
   },
   "quant_files": {
    "columns": [
@@ -3312,48 +3382,63 @@
      359.95,
      1.0,
      1.0,
-     4.57,
-     45.6
+     11.065,
+     222.231
     ],
     [
      "INT8 PTQ",
      93.52,
      3.8,
-     0.998937,
-     5.13,
-     44.4
+     0.997794,
+     12.327,
+     168.763
+    ],
+    [
+     "INT8 QAT",
+     93.52,
+     3.8,
+     0.997794,
+     12.369,
+     165.668
     ],
     [
      "INT4 PTQ",
      52.97,
      6.8,
-     0.999912,
-     4.5,
-     43.2
+     0.999876,
+     12.278,
+     225.343
     ],
     [
      "INT4 QAT",
      52.97,
      6.8,
      1.0,
-     3.62,
-     44.4
+     12.274,
+     222.81
     ]
    ],
-   "provisional": true,
-   "note": "Vision tower ONNX files, batch 32, 224 px. PROVISIONAL: local smoke run on the RTX 5070 laptop, Alexandria only, QAT cut to 60 steps; the Kaggle notebook 9 numbers replace these. GPU = RTX 5070 laptop (ONNX Runtime 1.23 CUDA 12). CPU timings depend on the core count, so compare rows, not machines."
+   "provisional": false,
+   "note": "Vision tower ONNX files, batch 32, 224 px. Kaggle T4, every dataset. GPU = Tesla T4. CPU timings depend on the core count, so compare rows, not machines."
   },
   "quant_qat": {
    "rows": [
     [
      "int4",
-     53.824,
-     47.186,
-     52.092,
-     1.4
+     45.969,
+     39.579,
+     45.461,
+     4.3
+    ],
+    [
+     "int8_sq",
+     45.969,
+     45.243,
+     45.243,
+     5.5
     ]
    ],
-   "provisional": true,
+   "provisional": false,
    "note": "RSTPReid val Rank-1 (model selection set, not a test set): FP teacher, PTQ start, best QAT."
   },
   "analysis_overview": {
@@ -4756,9 +4841,9 @@
   "analysis_stats_alexandria": {
    "protocol": "Kaggle zero-shot results under the frozen protocol (origin/kaggle-results); not provisional",
    "source": "results_public/analysis/paired_stats/alexandria_all.json (tables[level=tracklet]); missing models = shawaf_vlm/models/groups.py MODEL_GROUPS['paper_zero_shot'] minus KNOWN_BROKEN minus the models in that table",
-   "generated": "2026-12-13T17:20:31+00:00",
+   "generated": "2026-12-15T10:21:58+00:00",
    "n_queries": 129,
-   "n_models": 14,
+   "n_models": 17,
    "clusters": {
     "person": 91,
     "clip": 45
@@ -4780,7 +4865,8 @@
     "SigLIP 2 So400m",
     "PE-B/16",
     "InternVideo2 CLIP-S",
-    "SigLIP 2 B/16",
+    "Qwen3-VL-Embedding-2B",
+    "SigLIP2-B/16",
     "DFN2B-CLIP-L/14",
     "Perception Encoder S/16",
     "MobileCLIP2-B",
@@ -4791,7 +4877,8 @@
     "SigLIP 2 So400m",
     "PE-B/16",
     "IRRA ViT-B/16",
-    "SigLIP 2 B/16",
+    "SigLIP2-B/16",
+    "Qwen3-VL-Embedding-2B",
     "Perception Encoder S/16",
     "InternVideo2 CLIP-S",
     "DFN2B-CLIP-L/14"
@@ -4804,12 +4891,8 @@
     6.1,
     8.7
    ],
-   "missing_models": [
-    "internvideo2_s2_1b",
-    "jina_clip_v2",
-    "qwen3_vl_embed_2b"
-   ],
-   "n_missing": 3,
+   "missing_models": [],
+   "n_missing": 0,
    "n_in_group": 17,
    "excluded_broken": [
     "mobileclip2_s2",
@@ -4888,15 +4971,32 @@
       -0.8
      ],
      "7 / 16",
-     0.2794,
-     0.1668,
+     0.3486,
+     0.2085,
      -0.17,
      -12.3,
      false,
      "not shown"
     ],
     [
-     "SigLIP 2 B/16",
+     "Qwen3-VL-Embedding-2B",
+     72.87,
+     94.959,
+     -7.8,
+     [
+      -15.4,
+      0.0
+     ],
+     "9 / 19",
+     0.3486,
+     0.2289,
+     -0.18,
+     -14.2,
+     false,
+     "not shown"
+    ],
+    [
+     "SigLIP2-B/16",
      72.09,
      18.342,
      -8.5,
@@ -4905,8 +5005,8 @@
       -2.4
      ],
      "4 / 15",
-     0.1341,
-     0.1088,
+     0.1533,
+     0.1224,
      -0.2,
      -13.6,
      false,
@@ -4922,8 +5022,8 @@
       -1.5
      ],
      "7 / 18",
-     0.1731,
-     0.1668,
+     0.2164,
+     0.2085,
      -0.2,
      -14.7,
      false,
@@ -4939,8 +5039,8 @@
       -3.0
      ],
      "6 / 19",
-     0.1171,
-     0.1088,
+     0.1317,
+     0.1224,
      -0.24,
      -16.0,
      false,
@@ -4956,8 +5056,8 @@
       -2.8
      ],
      "7 / 20",
-     0.1341,
-     0.1104,
+     0.1533,
+     0.1288,
      -0.24,
      -16.5,
      false,
@@ -4973,8 +5073,8 @@
       -3.1
      ],
      "11 / 25",
-     0.1441,
-     0.1104,
+     0.1729,
+     0.1288,
      -0.25,
      -17.6,
      false,
@@ -4990,8 +5090,8 @@
       -6.2
      ],
      "5 / 21",
-     0.0224,
-     0.0054,
+     0.0249,
+     0.006,
      -0.29,
      -17.7,
      true,
@@ -5008,7 +5108,7 @@
      ],
      "5 / 30",
      0.0002,
-     0.0013,
+     0.0016,
      -0.43,
      -25.9,
      true,
@@ -5025,9 +5125,26 @@
      ],
      "6 / 34",
      0.0001,
-     0.0013,
+     0.0016,
      -0.48,
      -28.5,
+     true,
+     "not shown"
+    ],
+    [
+     "Jina CLIP v2",
+     55.04,
+     168.016,
+     -25.6,
+     [
+      -33.9,
+      -17.6
+     ],
+     "4 / 37",
+     0.0,
+     0.0016,
+     -0.56,
+     -32.5,
      true,
      "not shown"
     ],
@@ -5042,7 +5159,7 @@
      ],
      "3 / 46",
      0.0,
-     0.0013,
+     0.0016,
      -0.71,
      -40.7,
      true,
@@ -5059,9 +5176,26 @@
      ],
      "3 / 83",
      0.0,
-     0.0013,
+     0.0016,
      -1.34,
      -69.5,
+     true,
+     "not shown"
+    ],
+    [
+     "InternVideo2-1B-s2",
+     14.73,
+     58.832,
+     -65.9,
+     [
+      -74.1,
+      -58.0
+     ],
+     "4 / 89",
+     0.0,
+     0.0016,
+     -1.44,
+     -72.8,
      true,
      "not shown"
     ]

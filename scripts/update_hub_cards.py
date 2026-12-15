@@ -80,20 +80,32 @@ def quant_section(run: Path) -> str:
     lines = ["\n## Quantized versions (`quantized/`)\n",
              "The vision tower quantized with NVIDIA ModelOpt, then written as real low-bit ONNX files (text tower stays FP16). "
              "Rank-1 below is measured with the vision tower running the file itself in ONNX Runtime.\n",
-             "| File | Size | Alexandria R1 | GroOT R1 | RSTPReid R1 | ORT GPU ms/frame (T4) |", "|---|---:|---:|---:|---:|---:|"]
-    for tag, label in [("fp32", "FP32 reference"), ("int8_ptq", "INT8, PTQ"), ("int8_qat", "INT8, QAT"),
+             "| File | Size | Alexandria R1 | GroOT R1 | RSTPReid R1 | ORT GPU ms/frame (T4) | ORT CPU ms/frame (4 cores) |",
+             "|---|---:|---:|---:|---:|---:|---:|"]
+    comp = run / "compression"
+    for tag, label in [("fp32", "FP32"), ("int8_ptq", "INT8, PTQ"), ("int8_qat", "INT8, QAT"),
                        ("int4_ptq", "INT4, PTQ"), ("int4_qat", "INT4, QAT")]:
         e = load(q / f"export_{tag}.json")
         if not e:
             continue
-        comp = run / "compression"
-        cells = [r1(comp / f"{ds}__a{ALPHA:.2f}__onnx_{tag}.json") for ds in ("alexandria_all", "groot_combined", "rstpreid_test")]
-        gpu = ((e.get("bench") or {}).get("ort_cuda") or {}).get("ms_per_frame")
-        name = "(not uploaded)" if tag == "fp32" else f"`quantized/vision_{tag}.onnx`"
-        lines.append(f"| {label} {name} | {e['onnx_mb']:.0f} MB | {f(cells[0])} | {f(cells[1])} | {f(cells[2])} | {f(gpu, 2)} |")
-    lines.append("\nINT4 uses ONNX Runtime's `MatMulNBits` (com.microsoft). The low-bit files are smaller, not faster on a GPU: ONNX "
-                 "Runtime's CUDA provider dequantizes before each matrix multiply. `qat_*_state.pt` are the ModelOpt QAT "
-                 "checkpoints (restore with the repo's `eval_protocol.py --quant-state`).\n")
+        if tag == "fp32":  # reference row: the shipped model's Rank-1 (the FP32 file matches it)
+            cells = [r1(run / "finetuned" / f"{ds}__a{ALPHA:.2f}.json") for ds in ("alexandria_all", "groot_combined", "rstpreid_test")]
+            name = "`onnx/vision_fp32.onnx` (reference; Rank-1 of the shipped model)"
+        else:
+            cells = [r1(comp / f"{ds}__a{ALPHA:.2f}__onnx_{tag}.json") for ds in ("alexandria_all", "groot_combined", "rstpreid_test")]
+            name = f"`quantized/vision_{tag}.onnx`"
+        bench = e.get("bench") or {}
+        gpu = (bench.get("ort_cuda") or {}).get("ms_per_frame")
+        cpu = (bench.get("ort_cpu") or {}).get("ms_per_frame")
+        lines.append(f"| {label} {name} | {e['onnx_mb']:.0f} MB | {f(cells[0])} | {f(cells[1])} | {f(cells[2])} | {f(gpu, 1)} | {f(cpu, 0)} |")
+    hist = load(q / "qat_int8_sq_history.json") or {}
+    same = hist and hist.get("best_val_r1") is not None and abs(hist["best_val_r1"] - (hist.get("history") or [{}])[0].get("val_r1", -1)) < 1e-9
+    lines.append("\n**Which to use:** INT8 keeps the shipped accuracy at a quarter of the size. INT4 is a seventh of the size; take the "
+                 "QAT file, which recovers most of the INT4 loss."
+                 + (" INT8 QAT did not improve on its PTQ start on validation, so the two INT8 files are the same model." if same else "")
+                 + "\n\nINT4 uses ONNX Runtime's `MatMulNBits` (com.microsoft). Low-bit files are not faster on a GPU: ONNX Runtime's "
+                 "CUDA provider dequantizes before each matrix multiply. On CPU, INT8 is about a quarter faster than FP32. "
+                 "`qat_*_state.pt` are the ModelOpt QAT checkpoints (restore with the repo's `eval_protocol.py --quant-state`).\n")
     return "\n".join(lines)
 
 
@@ -233,6 +245,7 @@ def main() -> None:
     parser.add_argument("--versions", type=Path, default=None, help="export_hub_versions.py output root")
     parser.add_argument("--families", nargs="*", default=list(FAMILIES))
     parser.add_argument("--publish", action="store_true", help="upload cards + version files and update the collection")
+    parser.add_argument("--card-only", action="store_true", help="with --publish: upload only README.md (files already up)")
     args = parser.parse_args()
 
     args.out.mkdir(parents=True, exist_ok=True)
@@ -253,7 +266,7 @@ def main() -> None:
             continue
         repo = f"{user}/{c['repo']}"
         uploads = [(args.out / f"{fam}_README.md", "README.md")]
-        if versions:
+        if versions and not args.card_only:
             if versions.get("shipped_mb"):
                 uploads.append((vdir / "shipped" / "open_clip_fp16.safetensors", "shipped/open_clip_fp16.safetensors"))
             if versions.get("onnx_mb"):

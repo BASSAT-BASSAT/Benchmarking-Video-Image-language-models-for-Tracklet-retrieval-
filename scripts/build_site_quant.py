@@ -88,7 +88,7 @@ def main() -> None:
         vals = [cells.get(ds) for ds, _ in DATASETS]
         deltas = [v - fp[ds] for (ds, _), v in zip(DATASETS, vals) if v is not None and fp.get(ds) is not None]
         mean_delta = round(sum(deltas) / len(deltas), 2) if deltas and suffix else None
-        if provisional and all(v is None for v in vals):
+        if all(v is None for v in vals):  # not run (e.g. the FP32 file before notebook 9 scored it)
             continue
         acc_rows.append([label, how, *vals, mean_delta])
     fp32_mb = (data["exports"].get("fp32") or {}).get("onnx_mb")
